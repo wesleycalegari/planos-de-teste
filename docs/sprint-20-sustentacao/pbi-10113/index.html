@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10113 · AXA — Faturamento automático: fechamento dos ramos nacionais</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10113 · Sprint 20 Sustentação</span>
+    <h1>AXA — Faturamento automático: fechamento dos ramos 54/55/56/58 atualiza e apaga averbações nas tabelas do RCV</h1>
+    <div class="sub">CITWEB Nacional — Fechamento Mensal · ramos 54/55/56/58 (e 21) e RCV (59) · AXA · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (01/12/2026) — card da Sustentação: sem aprovação de Produtos; plano liberado e nenhum CT executado (a execução começa com o card em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">11</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">11</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">7/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 11 executados · 11 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>11 CTs</strong> (7×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 11, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 11}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Quando o faturamento automático fecha o mês de uma apólice dos ramos de transporte nacional (54, 55, 56, 58 e 21) que tem averbações, ele precisa fazer três coisas: guardar as averbações no histórico, marcar nelas qual fatura as cobrou e tirá-las da lista de averbações ainda em aberto. O card informa que as duas últimas estão sendo feitas no lugar errado (nas tabelas do seguro RC-V, ramo 59, que tem tabelas próprias), então, para esses ramos, a averbação já cobrada continua aparecendo como em aberto. O risco é cobrar a mesma averbação duas vezes e deixar o histórico sem ligação com a fatura. O defeito está em produção da AXA desde 09/10/2026.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 11 situações: o fechamento automático de cada ramo nacional (conferindo que as averbações ficam ligadas à fatura certa e saem da lista em aberto); que averbação de outro mês continua em aberto; que fechar manualmente depois não encontra nada para cobrar de novo; que uma segunda passada da rotina não refaz o fechamento; que o seguro RC-V (ramo 59) continua funcionando como antes e sem misturar dados com os ramos nacionais; que não restam averbações afetadas no ambiente de testes; e que a cobrança do prêmio mínimo em apólice sem averbações segue igual.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está em desenvolvimento e a execução começa quando for liberado para homologação. Por ser da Sustentação, o plano não precisa de aprovação de Produtos. Ressalva já medida: no ambiente de testes a rotina não fechou nenhuma apólice nacional desde março, então não há exemplo antigo para comparar; o teste usa como referência o que o próprio card diz que é o correto.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o faturamento automático passa a ter, nos ramos nacionais, averbação cobrada ligada à sua fatura e fora da lista de averbações em aberto, sem risco de cobrança em duplicidade.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Como o card não descreve o que fazer com os dados já afetados em produção, a QA adotou: levantar e corrigir esses dados é trabalho do desenvolvimento em produção (fora do teste); no ambiente de testes a QA só confere que não sobrou nada em aberto. Produtos pode pedir outro tratamento ao ler o plano.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional</b>, tenant <b>AXA</b> — rotina de <b>faturamento automático</b> (fechamento mensal de apólice <b>com averbações</b>). O defeito: ao fechar o mês de uma apólice dos ramos <b>54, 55, 56 e 58</b> (e 21), a rotina copia as averbações para o histórico nacional (certo), mas o passo que grava o número do fechamento e a referência no histórico, e o passo que apaga as averbações do movimento aberto, são executados <b>na tabela do RCV</b>; por isso não alcançam nenhuma linha nacional. Resultado esperado do defeito: averbação faturada fica no histórico com fechamento zerado e <b>continua no movimento aberto</b>, mesmo com a fatura emitida.</td></tr><tr><th>Card</th><td>BUG-10113 — «AXA - Faturamento automático (AXA_FAT_AUTO): fechamento dos ramos 54/55/56/58 atualiza e apaga averbações nas tabelas do RCV» · board SUSTENTAÇÃO (CITWEB Sustentação) · estado <b>In Progress</b> · tags AXA e faturamento · sem tarefas filhas · sem comentários · 4 critérios de aceite (CA01 a CA04) · origem: achado durante a análise do Bug #9845 (relacionado, fora do escopo dele) · defeito em produção AXA desde 09/10/2026.</td></tr><tr><th>Escopo de ramos</th><td>Ramos nacionais <b>54</b> (RCTR-C), <b>55</b> (RC-DC, sincronizado com o 54), <b>56</b> (RCA-C), <b>58</b> (RCTA-C) e <b>21</b> (Transporte Nacional); regressão do <b>RCV (59)</b>, que usa tabelas próprias (CA03).</td></tr><tr><th>Tipo de fluxo</th><td><b>Bug da Sustentação — sem aprovação de Produtos</b>: plano publicado e liberado para execução; a execução começa quando o card estiver em Pronto para homologação / Em homologação.</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O faturamento automático fecha o mês anterior das apólices habilitadas, no dia de emissão configurado, por temporizador. Para uma apólice nacional <b>com averbações</b>, o esperado é: (1) as averbações do movimento são copiadas para o histórico nacional; (2) esse histórico recebe o <b>número do fechamento</b> e a <b>referência (ano/mês)</b> da fatura emitida; (3) as mesmas averbações são <b>removidas do movimento aberto</b> nacional. O card informa que os passos (2) e (3) estavam sendo aplicados às tabelas do RCV, sem efeito para os ramos nacionais.</p><p>O plano julga o <b>resultado</b> depois que a rotina fecha uma apólice de teste de cada ramo: a fatura emitida (Nacional › Fechamento Mensal › Impressão, com a quantidade de averbações), o <b>estado das averbações no histórico e no movimento aberto</b> (conferência somente leitura no banco do HML, com a tela confirmando quando existe consulta equivalente) e a <b>não regressão do RCV</b>. A tela de emissão manual do mesmo período é usada como prova adicional: depois do fechamento automático, não pode restar movimento para cobrar de novo.</p>
+  <div class="warn-box"><b>Verificação de DoR (01/12/2026).</b> Descrição (campo de reprodução do Bug: problema, desde quando, a confirmar com dados, correção proposta, ambiente) e os 4 critérios de aceite lidos por inteiro; card sem tarefas filhas e sem comentários; o card relacionado #9845 foi lido para contexto. <b>Tags:</b> AXA e faturamento (seguradora e módulo identificados; board da Sustentação do CITWEB). <b>Ramos declarados:</b> 54/55/56/58 (e 21), com regressão do RCV (59). Os critérios têm oráculo observável: número de fechamento e referência gravados no histórico, ausência no movimento aberto, fatura emitida e prova pela tela de emissão manual. <b>Não é débito técnico:</b> o defeito tem efeito observável pelo usuário (averbação faturada que continua como movimento aberto, risco de cobrança em duplicidade). <b>Bug sem a tag DEFEITO:</b> segue o fluxo de Bug, com plano e sem aprovação de Produtos. Sem lacuna de negócio a escalar: o comportamento esperado está nos critérios (copiar para o histórico, gravar fechamento e referência, remover do movimento) e no comportamento já correto do RCV.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — card em Pronto para homologação:</b> O card está em <b>In Progress</b>. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação); estados de desenvolvimento são espera legítima, sem veredito. <b>Bug da Sustentação: sem aprovação de Produtos</b> — nada mais a aguardar além do estado do card e da pré-verificação do ambiente.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Como o QA lê «o número do fechamento e a referência do fechamento» (CA01)</b></td><td>O card pede que as averbações do histórico recebam <b>o número do fechamento e a referência da fatura emitida</b>. <b>Posição do QA:</b> o valor esperado é o número de fechamento e a referência (ano/mês) <b>da fatura que a rotina acabou de emitir</b> (lidos na tela de Impressão e conferidos no banco por consulta somente leitura). Histórico com fechamento zerado, ou com fechamento de outra fatura, ou referência diferente da fatura = REPROVADO.</td></tr><tr><td><b>DC2</b></td><td><b>Como o QA lê «as mesmas averbações são removidas do movimento aberto» (CA02)</b></td><td><b>Posição do QA:</b> depois do fechamento, nenhuma das averbações <b>do período fechado</b> da apólice pode continuar no movimento aberto nacional; averbações de <b>outra referência</b> (por exemplo, de mês posterior ao fechado) <b>permanecem</b> no movimento. A contagem de averbações removidas é igual à quantidade de averbações da fatura. Prova adicional em tela: emissão manual do mesmo período não encontra movimento para cobrar.</td></tr><tr><td><b>DC3</b></td><td><b>Como o QA exercita a rotina no HML</b></td><td>A rotina fecha o <b>mês anterior</b> das apólices habilitadas para o faturamento automático no <b>dia de emissão</b> configurado, por temporizador. <b>Posição do QA:</b> a massa é montada pela tela (apólice nacional com faturamento automático habilitado, dia de emissão igual ao dia da execução, averbações de teste no mês anterior) e a QA aguarda o ciclo. Medido em 01/12/2026 no HML: a rotina não gerou fechamento nacional no HML desde março/2026 (o RCV rodou em 12/11/2026); por isso <b>não existe baseline recente</b> nacional, e o CT compara o resultado com o que o card define como correto. Se a rotina não rodar no HML (indisponibilidade medida com data da última emissão), o CT de fechamento automático fica <b>interrompido sem veredito</b> e retoma quando a rotina voltar; a emissão manual nunca substitui o CT automático, e a QA não depende de informação de versão ou de deploy do dev.</td></tr><tr><td><b>DC4</b></td><td><b>CA04 — dados já afetados desde 09/10/2026</b></td><td>O card pede levantar e corrigir, por script aprovado, as averbações nacionais já afetadas em produção. <b>Posição do QA:</b> produção é N/A (a QA não testa nem altera produção); o levantamento e o script em produção são <b>entrega do dev</b> (processo, sem CT). No HML o CT-FAT-010 verifica o <b>estado final</b>: a consulta de levantamento descrita no card, somente leitura, devolve zero linhas depois da correção e de qualquer script rodado no HML. Medido em 01/12/2026 no HML: zero linhas afetadas (a rotina não rodou para os ramos nacionais desde o deploy), então a correção de dados <b>não pode ser exercitada com dado real afetado no HML</b>; a QA não cria o estado defeituoso escrevendo no banco. Se o dev rodar o script no HML com linhas afetadas criadas por ele, o CT-FAT-010 confere o antes e o depois que ele anexar no card.</td></tr><tr><td><b>DC5</b></td><td><b>Ramo 21 e ramos 54 e 55</b></td><td>O card cita o 21 entre parênteses («e 21») sem listá-lo no título. <b>Posição do QA:</b> o 21 é testado (P2) porque o código descrito no card trata todo ramo diferente de 59 do mesmo jeito. 54 e 55 são sincronizados pelo sistema e testados juntos; cada ramo é conferido separadamente no histórico e no movimento.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Fechamento automático de apólice dos ramos 54, 55, 56, 58 e 21 <b>com averbações</b>: histórico nacional recebe número de fechamento e referência da fatura (CA01) e as averbações saem do movimento aberto nacional (CA02).</li><li>Limites da correção: só o período fechado é afetado; averbação de outra referência continua aberta; contagem de averbações movidas igual à da fatura; emissão manual posterior sem movimento (sem cobrança em duplicidade); segunda passagem da rotina sem reprocessar.</li><li>RCV (59) sem regressão: continua atualizando e removendo nas suas próprias tabelas e não grava nada nas tabelas nacionais (CA03); RCV e nacional no mesmo ciclo sem cruzamento.</li><li>Estado final dos dados no HML para o levantamento do card (CA04) e regressão do caminho de prêmio mínimo sem averbações dos ramos nacionais.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li>Produção AXA: nenhum CT é executado em produção (N/A); o levantamento e o script de correção dos dados de produção são entrega do dev, sem CT (a QA confere o que for anexado no card).</li><li>Causa raiz no código da rotina, versão ou publicação do executável: entregas do dev (processo); a QA testa o que está no HML e julga o resultado.</li><li>Valor do prêmio mínimo e regra de PMM do RCV (Bug #9845): fora deste card; aqui só a regressão do caminho de PMM sem averbações dos ramos nacionais (CT-FAT-011).</li><li>Outras seguradoras e o CITNET: fora do card. Escrever dado de negócio direto no banco do HML: a QA não escreve; a massa é pela tela e o banco é só leitura.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 01/12/2026:</b> nenhum CT foi executado por este plano e o card está em <b>In Progress</b>. Os passos seguem os fluxos já mapeados em tela no projeto (Nacional › Fechamento Mensal › Impressão; emissão de prêmio mínimo sem averbação; Averbação nacional; Cadastros › Apólice). Rótulos, ordem de campos e mensagens exatas são registrados na execução como observados no tenant AXA. <b>Medido em 01/12/2026 no HML da AXA (somente leitura):</b> existem apólices nacionais dos ramos 21, 54, 55, 56 e 58 com faturamento automático habilitado e com averbações em movimento aberto, em número suficiente para a massa; nenhuma averbação nacional afetada pelo defeito está no HML (a rotina não fechou ramo nacional no HML desde março/2026). Números concretos de apólice vão para o guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB Nacional, tenant AXA (endereços no arquivo de ambiente do time). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (interrompe sem veredito e retoma quando voltar).</li><li><b>Usuário</b> — Usuário de QA com perfil de gestor no tenant AXA (Cadastros, Averbação e Fechamento Mensal). Falta de usuário ou senha é massa: a QA cria ou ajusta pelo próprio sistema (credencial nunca em documento).</li><li><b>Banco do HML — somente leitura</b> — A conferência do histórico e do movimento é feita por consulta somente leitura ao banco do HML (as consultas ficam no guia privado de execução, não neste documento público). A QA nunca escreve dado de negócio no banco; a massa é montada pela tela.</li><li><b>Massa dos ramos nacionais</b> — Para cada ramo (21, 54, 55, 56 e 58), uma apólice de teste vigente com faturamento automático habilitado e <b>dia de emissão igual ao dia da execução</b> (ajustado pela tela), com averbações de teste no mês anterior (pela tela de Averbação) e, em uma delas, uma averbação de teste de <b>outra referência</b> (mês corrente) que não deve ser fechada.</li><li><b>Massa do RCV</b> — Uma apólice RCV vigente com faturamento automático habilitado, dia de emissão igual ao dia da execução e averbações de teste no mês anterior (CA03).</li><li><b>Referência de leitura antes do ciclo</b> — Antes do ciclo da rotina, registrar por apólice de teste: quantidade de averbações no movimento aberto, quantidade no histórico e número de fechamento do histórico (zero). É o estado «antes» que o CT compara com o «depois».</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li>Login do HML da AXA (única URL digitada) → menu <b>Nacional</b> → <b>Averbação</b> (RCTR-C, RCA-C, RCTA-C, Transporte Nacional): massa de averbações de teste, sempre por clique; o RCV usa o seu próprio caminho de averbação.</li><li>Cadastros › Apólice: abrir a apólice de teste, habilitar o faturamento automático e programar o dia de emissão para o dia da execução (rótulos exatos registrados na execução).</li><li>Depois do ciclo da rotina: <b>Nacional › Fechamento Mensal › Impressão</b> — critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar; a grade mostra a quantidade de averbações e os prêmios da fatura emitida (oráculo de tela do fechamento).</li><li>Prova de tela do movimento: <b>Fechamento Mensal › Emissão de prêmio mínimo sem averbação</b> para a mesma apólice e referência — sem movimento aberto, o sistema avisa que não existem movimentos para o período (texto exato capturado na execução); nunca emitir fatura em apólice de terceiros.</li><li>Conferência no banco (somente leitura, consultas no guia privado): histórico nacional da apólice/referência com o número de fechamento e a referência da fatura; movimento aberto nacional sem as averbações do período; para o RCV, as tabelas do RCV.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice N54 (RCTR-C, com 55 sincronizado):</b> apólice de teste da QA, vigente, faturamento automático habilitado, dia de emissão = dia da execução; averbações de teste no mês anterior em 54 e, se o sistema gerar o gêmeo, também em 55; uma averbação do mês corrente (fora da referência).</li><li><b>Apólice N56 (RCA-C):</b> mesma configuração, averbações de teste no mês anterior.</li><li><b>Apólice N58 (RCTA-C):</b> mesma configuração, averbações de teste no mês anterior.</li><li><b>Apólice N21 (Transporte Nacional):</b> mesma configuração, averbações de teste no mês anterior.</li><li><b>Apólice RCV (59):</b> apólice RCV de teste, faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior.</li><li><b>Apólice nacional com prêmio mínimo e sem averbações:</b> para o CT-FAT-011: apólice nacional (54) com PMM cadastrado, faturamento automático habilitado e mês anterior sem averbações.</li><li><b>Leitura do HML (sem alteração):</b> consulta de levantamento descrita no card para o CT-FAT-010: apenas leitura; nada é emitido, cancelado ou alterado.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente e leitura «antes»: registrar, por apólice de teste, movimento aberto, histórico e fechamento do histórico (zerado); confirmar a data da última emissão da rotina no HML.</li><li>Programar todas as apólices de teste (nacionais e RCV) para o mesmo dia de emissão e aguardar <b>um único ciclo</b> da rotina; depois do ciclo, Grupo A (CT-FAT-001 a 004) → Grupo B (005 a 007) → Grupo C (008 e 009) → Grupo D (010 e 011).</li><li>Cada CT usa a sua própria apólice de teste e referência; nenhum CT depende do resultado de outro, exceto o CT-FAT-006 (emissão manual do período já fechado pelo CT-FAT-001) e o CT-FAT-007 (segundo ciclo sobre a mesma apólice).</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Fechamento automático dos ramos nacionais: histórico recebe o fechamento e o movimento aberto é esvaziado (CA01, CA02)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-001</span><span class="ct-title">Fechamento automático do ramo 54 (e do 55): histórico recebe o fechamento e a referência da fatura e as averbações saem do movimento aberto</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 e CA02 (reprodução do defeito do card, depois da correção)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N54 da massa (54 com 55 sincronizado), faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior (quantidade N registrada) e uma averbação do mês corrente. Leitura «antes» registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes» do ramo 54 e do ramo 55: quantidade no movimento aberto (N), quantidade no histórico, fechamento do histórico (zero).</li><li>Aguardar o ciclo da rotina (DC3) e abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice e a referência: ler o número da fatura, a quantidade de averbações e os prêmios; capturar a grade.</li><li>Conferir no banco (somente leitura): para cada ramo, as N averbações no histórico com <b>número de fechamento e referência iguais aos da fatura</b>; e o movimento aberto do ramo <b>sem</b> essas N averbações. Capturar o resultado da conferência.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A fatura sai com <b>quantidade de averbações igual a N</b>; as N averbações do histórico nacional (54 e 55) têm <b>número de fechamento e referência iguais aos da fatura</b> (não zero) e <b>nenhuma</b> delas continua no movimento aberto. Histórico com fechamento zerado, ou qualquer das N ainda no movimento aberto = <b>REPROVADO</b> (é exatamente o defeito do card). Evidência: captura da grade da Impressão e da conferência antes/depois, anexadas ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-002</span><span class="ct-title">Fechamento automático do ramo 56: histórico recebe o fechamento e a referência e as averbações saem do movimento aberto</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 e CA02</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N56 da massa (56, faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior, quantidade N registrada). Leitura «antes» registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes»: movimento aberto (N), histórico e fechamento do histórico (zero).</li><li>Depois do ciclo da rotina, abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice e a referência; ler fatura e quantidade de averbações; capturar.</li><li>Conferir no banco (somente leitura) o histórico com fechamento e referência da fatura e o movimento aberto sem as N averbações; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Quantidade de averbações da fatura = N; as N averbações do histórico com <b>fechamento e referência da fatura</b>; <b>nenhuma</b> no movimento aberto. Fechamento zerado ou averbação ainda aberta = REPROVADO. Evidência: capturas da grade e da conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-003</span><span class="ct-title">Fechamento automático do ramo 58: histórico recebe o fechamento e a referência e as averbações saem do movimento aberto</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 e CA02</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N58 da massa (58, faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior, quantidade N registrada). Leitura «antes» registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes»: movimento aberto (N), histórico e fechamento do histórico (zero).</li><li>Depois do ciclo da rotina, abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice e a referência; ler fatura e quantidade de averbações; capturar.</li><li>Conferir no banco (somente leitura) o histórico com fechamento e referência da fatura e o movimento aberto sem as N averbações; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Quantidade de averbações da fatura = N; as N averbações do histórico com <b>fechamento e referência da fatura</b>; <b>nenhuma</b> no movimento aberto. Fechamento zerado ou averbação ainda aberta = REPROVADO. Evidência: capturas da grade e da conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-004</span><span class="ct-title">Fechamento automático do ramo 21 (Transporte Nacional): histórico recebe o fechamento e a referência e as averbações saem do movimento aberto</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 e CA02 (DC5)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N21 da massa (21, faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior, quantidade N registrada). Leitura «antes» registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes»: movimento aberto (N), histórico e fechamento do histórico (zero).</li><li>Depois do ciclo da rotina, abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice e a referência; ler fatura e quantidade de averbações; capturar.</li><li>Conferir no banco (somente leitura) o histórico com fechamento e referência da fatura e o movimento aberto sem as N averbações; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Quantidade de averbações da fatura = N; as N averbações do histórico com <b>fechamento e referência da fatura</b>; <b>nenhuma</b> no movimento aberto. Fechamento zerado ou averbação ainda aberta = REPROVADO. Evidência: capturas da grade e da conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Limites da correção: só o período fechado, sem duplicidade de cobrança e sem reprocessar (CA01, CA02)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-005</span><span class="ct-title">Só o período fechado é afetado: averbação de outra referência continua aberta e a contagem movida é igual à da fatura</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional de borda — escopo do fechamento (CA02, DC2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N54 do CT-FAT-001 com a averbação do mês corrente (fora da referência fechada), além das N do mês anterior. Leitura «antes» com o total de averbações abertas da apólice (N + 1).</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o total de averbações abertas da apólice antes do ciclo (N do mês anterior + 1 do mês corrente).</li><li>Depois do ciclo da rotina, conferir no banco (somente leitura) o movimento aberto da apólice: contar as averbações restantes e identificar a referência de cada uma.</li><li>Comparar com a quantidade de averbações da fatura da referência fechada (grade da Impressão); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Restou <b>exatamente 1</b> averbação aberta (a do mês corrente, <b>outra referência</b>); as N do mês anterior saíram do movimento e a quantidade de averbações da fatura é N. Averbação do mês corrente apagada do movimento, ou averbação do mês anterior ainda aberta = REPROVADO. Evidência: captura do «antes» (N + 1), do «depois» (1) e da grade.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-006</span><span class="ct-title">Depois do fechamento automático, a emissão manual do mesmo período não encontra movimento para cobrar (sem cobrança em duplicidade)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — prova de tela do CA02 (risco descrito no card: cobrança em duplicidade em fechamento manual)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N54 já fechada pela rotina no CT-FAT-001 (fatura emitida, sem prêmio mínimo configurado que justifique nova cobrança) — usar uma apólice de teste própria; nunca apólice de terceiros.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Nacional › Fechamento Mensal › Emissão de prêmio mínimo sem averbação; critério Apólice, filial, ramo, apólice e a mesma referência do CT-FAT-001; Selecionar.</li><li>Ler a mensagem exibida e o que o grid mostra para a apólice; capturar a tela sem emitir nenhuma fatura.</li><li>Abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) e confirmar que continua <b>uma única fatura</b> da referência; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Para a referência já fechada pelo ciclo o sistema <b>não encontra movimento aberto</b> (aviso de que não existem movimentos para o período, texto exato capturado) e <b>não oferece cobrar as mesmas averbações de novo</b>; a Impressão mostra uma única fatura da referência. Se o movimento do período aparecer de novo para fechamento manual = REPROVADO (cobrança em duplicidade). Evidência: captura da emissão manual sem movimento e da grade com uma fatura.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-007</span><span class="ct-title">Segunda passagem da rotina pela mesma apólice e referência não reprocessa: continua uma fatura e o histórico não muda</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — idempotência do fechamento (CA01 e CA02)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice N54 do CT-FAT-001 já fechada, com o estado «depois» do CT-FAT-001 registrado; ao menos mais um ciclo da rotina (temporizador) sobre a mesma apólice e referência.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o estado «depois» do CT-FAT-001 (fatura, fechamento e referência do histórico, movimento aberto).</li><li>Aguardar pelo menos mais um ciclo da rotina sobre a mesma apólice e referência (data do ciclo registrada).</li><li>Repetir a leitura (grade da Impressão e conferência somente leitura) e comparar com o estado registrado; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Continua <b>uma única fatura ativa</b> da referência, o histórico mantém o <b>mesmo número de fechamento e referência</b> e o movimento aberto mantém as mesmas averbações restantes (a do mês corrente). Segunda fatura, histórico alterado ou averbação reaberta = REPROVADO. Evidência: capturas antes e depois do segundo ciclo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — RCV (59) sem regressão (CA03)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-008</span><span class="ct-title">RCV (59) sem regressão: fechamento automático continua atualizando e removendo nas suas próprias tabelas</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA03</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice RCV da massa (faturamento automático habilitado, dia de emissão = dia da execução, averbações de teste no mês anterior, quantidade M registrada). Leitura «antes» do RCV registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes» do RCV: movimento aberto RCV (M), histórico RCV e fechamento do histórico (zero).</li><li>Depois do ciclo da rotina, abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice RCV e a referência (ramo RC-V); ler fatura e quantidade de averbações; capturar.</li><li>Conferir no banco (somente leitura): as M averbações do histórico RCV com <b>fechamento e referência da fatura</b> e o movimento aberto RCV sem elas; conferir também que <b>nada</b> da apólice RCV apareceu nas tabelas nacionais; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Fatura RCV com M averbações; as M do histórico RCV com <b>fechamento e referência da fatura</b>; <b>nenhuma</b> no movimento RCV; <b>nenhuma linha</b> da apólice RCV nas tabelas nacionais. Qualquer divergência = REPROVADO (regressão da correção do card). Evidência: capturas da grade e da conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-009</span><span class="ct-title">RCV e ramo nacional no mesmo ciclo: cada um fecha no seu histórico, sem cruzamento entre tabelas</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — separação RCV × nacional (CA01 a CA03)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice RCV (CT-FAT-008) e apólice N56 (CT-FAT-002) programadas para o mesmo ciclo da rotina; leituras «antes» de ambas registradas.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o «antes» das duas apólices (movimento, histórico e fechamento do histórico).</li><li>Depois do ciclo, conferir no banco (somente leitura) que as averbações da apólice RCV estão só nas tabelas do RCV e as da apólice N56 só nas tabelas nacionais, cada uma com o fechamento e a referência da própria fatura.</li><li>Confirmar que o número de fechamento do RCV e o do nacional são os das faturas respectivas (grade da Impressão de cada uma); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada apólice tem as averbações <b>só nas tabelas do seu tipo</b>, com o <b>fechamento e a referência da própria fatura</b>; nenhuma linha do RCV nas tabelas nacionais e nenhuma linha nacional nas tabelas do RCV. Cruzamento ou fechamento trocado = REPROVADO. Evidência: capturas da conferência e das duas grades.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-009"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Dados já afetados e caminho do prêmio mínimo (CA04 e regressão)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-010</span><span class="ct-title">Levantamento do card (averbações nacionais faturadas e ainda no movimento aberto) devolve zero linhas no HML depois da correção</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA04 (DC4; estado final dos dados no HML)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no HML e ao menos um ciclo da rotina fechando ramos nacionais (CT-FAT-001 a 004 executados). Consulta de levantamento descrita no card, <b>somente leitura</b>, no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Rodar a consulta de levantamento (averbações nacionais dos ramos 21, 54, 55, 56 e 58 com fechamento do histórico zerado que ainda estão no movimento aberto); capturar o resultado.</li><li>Rodar a segunda consulta do card (fechamentos nacionais gerados pelo usuário da rotina desde 09/10/2026, por ramo) e registrar que os fechamentos dos CTs do Grupo A aparecem e que cada um tem o histórico preenchido.</li><li>Se o dev tiver rodado o script de correção no HML e anexado antes/depois no card, conferir que o «depois» do anexo coincide com a consulta atual; senão registrar «sem script rodado no HML».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A consulta de levantamento devolve <b>zero linhas</b> (nenhuma averbação nacional faturada fica no movimento aberto); os fechamentos nacionais dos CTs do Grupo A aparecem na segunda consulta, cada um com o histórico preenchido. Qualquer linha devolvida = REPROVADO (defeito remanescente ou correção de dados incompleta). A correção em produção é N/A. Evidência: captura do resultado das duas consultas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAT-011</span><span class="ct-title">Ramo nacional com prêmio mínimo e sem averbações: o caminho do prêmio mínimo continua igual (sem regressão)</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — caminho de prêmio mínimo sem averbações dos ramos nacionais</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice nacional (54) com PMM cadastrado, faturamento automático habilitado, dia de emissão = dia da execução e mês anterior <b>sem</b> averbações; valor do PMM e IOF lidos e registrados.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o PMM, o IOF vigente e confirmar que o mês anterior não tem averbações.</li><li>Depois do ciclo da rotina, abrir (Nacional › Fechamento Mensal › Impressão: critério Apólice, ramo, número da apólice, mês e ano da referência, Selecionar) para a apólice e a referência; ler quantidade de averbações, prêmio líquido e total; capturar.</li><li>Conferir no banco (somente leitura) que nenhuma averbação nacional ou do RCV foi criada, alterada ou removida para esta apólice; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A fatura sai com <b>quantidade de averbações 0</b>, prêmio líquido igual ao <b>PMM</b> e total = líquido + IOF, como o sistema já fazia; nenhuma averbação é criada, alterada ou removida. Valor diferente, fatura zerada ou alteração em averbações = REPROVADO. Evidência: captura da grade e da conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAT-011"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA01 — Averbações nacionais copiadas ao histórico recebem o número do fechamento e a referência (54/55/56/58 e 21)</td><td>CT-FAT-001 · CT-FAT-002 · CT-FAT-003 · CT-FAT-004 · CT-FAT-009</td><td>Pendente</td></tr><tr><td>CA02 — As mesmas averbações são removidas do movimento aberto nacional</td><td>CT-FAT-001 · CT-FAT-002 · CT-FAT-003 · CT-FAT-004 · CT-FAT-005 · CT-FAT-006 · CT-FAT-007</td><td>Pendente</td></tr><tr><td>CA03 — RCV (59) continua atualizando e removendo nas tabelas do RCV, sem regressão</td><td>CT-FAT-008 · CT-FAT-009</td><td>Pendente</td></tr><tr><td>CA04 — Dados afetados desde 09/10/2026 levantados e corrigidos (estado final no HML)</td><td>CT-FAT-010</td><td>Pendente</td></tr><tr><td>CA04 (parte) — Levantamento e script em produção: entrega do dev no card (processo, produção N/A; sem CT; a QA confere o anexo)</td><td>—</td><td>N/A</td></tr><tr><td>Regressão — caminho de prêmio mínimo sem averbações dos ramos nacionais</td><td>CT-FAT-011</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 4 critérios de aceite do card mapeados a CTs (a parte do CA04 em produção é entrega do dev, sem CT), com oráculo na <b>fatura emitida (Impressão do Fechamento Mensal), na prova de tela da emissão manual do mesmo período e na conferência somente leitura do histórico e do movimento aberto</b>, contraprova positiva (RCV continua certo), bordas de escopo (outra referência permanece aberta) e repetição da rotina (idempotência). Causa raiz no código e publicação do executável ficam fora, por decisão do plano (princípio zero do QA: CT exige oráculo no produto).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>A rotina não roda para ramo nacional no HML no dia programado (último fechamento nacional no HML foi em março/2026)</td><td>Média</td><td>Alta</td><td>Massa programada para o dia da execução; pré-verificação mede a última emissão da rotina; indisponibilidade medida = interrompe sem veredito e retoma (DC3).</td></tr><tr><td>Sem baseline nacional recente: o «como era» não existe no HML</td><td>Alta</td><td>Média</td><td>Oráculo é o definido no card (fechamento e referência gravados, movimento esvaziado), não comparação com o passado; CT-FAT-010 confere o estado final dos dados.</td></tr><tr><td>Correção que acerta o nacional e quebra o RCV (ou o contrário, por trocar a condição do ramo)</td><td>Média</td><td>Alta</td><td>CT-FAT-008 e CT-FAT-009 conferem as tabelas do RCV e do nacional no mesmo ciclo.</td></tr><tr><td>Correção apaga ou fecha averbação de outra referência</td><td>Baixa</td><td>Alta</td><td>CT-FAT-005 mantém uma averbação do mês corrente e exige que ela continue aberta.</td></tr><tr><td>Cobrança em duplicidade em fechamento manual ou reprocessamento (risco do card)</td><td>Média</td><td>Alta</td><td>CT-FAT-006 (emissão manual sem movimento) e CT-FAT-007 (segunda passagem da rotina).</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (01/12/2026) · Sprint 20 Sustentação · card da Sustentação · sem aprovação de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
