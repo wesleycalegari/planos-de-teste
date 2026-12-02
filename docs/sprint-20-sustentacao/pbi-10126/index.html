@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10126 · Apólices suspensas com prévias disponíveis para aprovação no CITNET</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10126 · Sustentação · Sprint 20</span>
+    <h1>Apólices suspensas com prévias disponíveis para aprovação no CITNET</h1>
+    <div class="sub">CITNET Aprovação de Prévias + CITWEB Suspensão de Apólice / Liberação de prévia · Mitsui · RCV · Board Sustentação · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (02/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">13</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">13</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">7/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 13 executados · 13 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>13 CTs</strong> (7×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 13, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 13}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Uma apólice do ramo RCV (ramo 59) que está <b>suspensa por inteiro</b> continua mostrando, para o corretor, a prévia de faturamento pronta para aprovar no CITNET — no caso relatado, a prévia de outubro de uma apólice suspensa desde setembro — e alguns corretores já estão aprovando essas prévias. O card pede que, a partir do mês em que a suspensão integral começa, nenhuma prévia daquela apólice possa ser aprovada, e que as apólices sem suspensão continuem como hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos, no ambiente de testes da Mitsui, montar apólices de RCV com prévia já liberada, suspendê-las pela tela de cadastro e conferir no CITNET — com usuário interno e com usuário corretor — se a prévia some ou aparece bloqueada, sem botão de aprovar. Também vamos conferir o mês em que a suspensão começa no meio (continua com prévia proporcional), a suspensão com data de fim, a liberação de prévias no CITWEB, as apólices sem suspensão, outro ramo, outro cliente (AXA) e o CITNET Novo.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» e a correção ainda não está no ambiente de testes. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Corretores e usuários internos deixam de conseguir aprovar prévia de apólice suspensa, evitando fatura emitida indevidamente; apólices sem suspensão não mudam.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: usamos como regra de comportamento o que Produtos já definiu para a AIG e a AXA (#8798) — a prévia de mês 100% suspenso <b>não pode ser aprovada</b>: ou não aparece, ou aparece como linha bloqueada «Apólice Suspensa», sem botão de aprovar. Se Produtos preferir uma das duas formas para a Mitsui, basta indicar no card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET</b> (legado e Novo) — Faturamento › Aprovação de Prévias («Autorização de Prévia para Faturamento») · <b>CITWEB Nacional</b> — Cadastros › Apólice › RCV › «Suspensão de Apólice» e Fechamento Mensal › «Liberação de prévia para o corretor».</td></tr><tr><th>Card</th><td>BUG-10126 — «Apólices suspensas apresentando prévias disponíveis para aprovação no CITNET» · board Sustentação (kanban, sem sprint) · estado <b>Pronto para desenvolvimento</b> · tags CITNET, MITSUI · ramo RCV (59).</td></tr><tr><th>Tasks</th><td>#10127 [QA] Plano de teste — BUG #10126 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da Mitsui (CITWEB e CITNET, legado e Novo); HML da AXA só no CT de regressão do outro cliente. Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 02/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Apólices de RCV cadastradas como <b>suspensas</b> continuam exibindo, no CITNET, a prévia de faturamento disponível para aprovação do corretor, mesmo em competência posterior ao início da suspensão integral (exemplo do card: suspensão integral a partir de 09/2026 e prévia de 10/2026 ainda aprovável). O problema independe de haver averbações e foi reproduzido pelo time em homologação (CITWEB e CITNET).</p><p><b>Reconstituição do cenário pelas imagens anexas ao card</b> (o card diz que os passos exatos não foram informados): (1) no CITWEB, tela «Suspensão de Apólice — RCV» com período de início sem data de término («Indeterminada»); (2) no CITWEB, «Liberação de prévia para o corretor» lista a apólice na competência com Qtde de averbações 0; (3) no CITNET, «Autorização de Prévia para Faturamento» com a competência informada mostra a linha da apólice com Qtde Averbação 0, Situação pendente e o botão <b>Aprovar</b> habilitado; (4) em outra competência a mesma consulta devolve «Não há movimento para a competência informada!».</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — apólice com suspensão integral a partir da competência X: nenhuma prévia de competência igual ou posterior a X disponível para aprovação no CITNET</td><td>CT-PSU-001 · CT-PSU-002 · CT-PSU-003 · CT-PSU-004 · CT-PSU-005 · CT-PSU-006 · CT-PSU-007 · CT-PSU-008 · CT-PSU-010 · CT-PSU-012</td></tr><tr><td><b>CA2</b> — apólice sem suspensão: disponibilização de prévias sem regressão</td><td>CT-PSU-009 · CT-PSU-011</td></tr><tr><td><b>DoD</b> — sem regressão em apólices não suspensas e em outros ramos/clientes; investigar se afeta só o RCV e só a Mitsui</td><td>CT-PSU-009 · CT-PSU-010 · CT-PSU-011</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PSU-013</td></tr><tr><td>«Conferido em produção» e «Cliente avisado»</td><td>sem CT: a QA não testa produção; comunicação ao cliente é do suporte/Produtos</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 02/12/2026 por interpretação documentada:</b> seguradora e sistema pelas tags (Mitsui; CITNET, com o CITWEB citado no ambiente) ✓ · Bug com contexto, comportamento atual, comportamento esperado, ambiente e cliente afetado ✓ · critérios de aceite com oráculo observável na <b>tela</b> (prévia aprovável × não aprovável) ✓ · ramo RCV (59) declarado ✓ · descrição, critérios, comentários (um comentário automático de ferramenta, sem informação de negócio) e as 8 imagens do chamado lidos; o card não tem tarefas filhas. O item «passos para reproduzir» está marcado como «confirmar com o time», mas o cenário foi <b>reconstituído pelas imagens</b> (ver Descrição) e pelos fluxos já mapeados em tela em <code>features/</code> (Aprovação de Prévias; Suspensão de Apólice; Liberação de prévia para o corretor). <b>Não é débito técnico nem vulnerabilidade:</b> o comportamento é funcional e observável pelo usuário.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>O comportamento é funcional e observável pelo usuário (prévia aprovável ou não). O item «Conferido em produção» do DoD é de Produtos/desenvolvimento e não vira CT.</td></tr><tr><td><b>DI2</b></td><td><b>Passos de reprodução não informados no card</b></td><td>O cenário foi reconstituído pelas imagens anexas e pelos fluxos já mapeados em tela (features/): suspensão cadastrada no CITWEB, prévia liberada pelo CITWEB e consulta no CITNET. Nada a perguntar a Produtos.</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo</b></td><td>O critério de aceite do card e a regra que Produtos já definiu para AIG e AXA (#8798) e que o legado aplica (linha «Apólice Suspensa», valores zerados, sem seleção): prévia de competência 100% suspensa não pode ser aprovável. Aceitam-se as duas formas — linha ausente (com mensagem) ou linha bloqueada com «Aprovar» desabilitado. Reprovado = linha aprovável.</td></tr><tr><td><b>DI4</b></td><td><b>Competência X</b></td><td>X é a primeira competência <b>inteira</b> sob suspensão. No mês em que a suspensão começa no meio (ex.: 18/10) a suspensão é parcial: segue a regra existente (BUG-6248) — prévia disponível com prêmio mínimo proporcional (CT-PSU-006); do mês seguinte em diante, indisponível.</td></tr><tr><td><b>DI5</b></td><td><b>CITWEB incluído</b></td><td>O card lista CITWEB e CITNET como sistemas afetados e cita que o time reproduziu nos dois. O CITWEB entra pela liberação de prévia (origem da prévia exibida no CITNET), com a mesma regra de linha bloqueada (CT-PSU-008). O critério de aceite fala do CITNET; o CITWEB é verificação adicional.</td></tr><tr><td><b>DI6</b></td><td><b>Massa e acesso</b></td><td>Apólices, suspensões, prévias, usuário corretor e competências são massa da QA, criados pela tela em HML; a apólice e o cliente reais do chamado de produção não são usados. Nada vai a Produtos.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente: o critério de aceite tem oráculo na tela e a regra de AXA/AIG/legado decide o resto.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>CITNET legado: prévia de apólice RCV com suspensão integral (indeterminada e com término) nos filtros Segurado Principal e Ramo/Apólice/Subgrupo, com usuário interno e corretor, com e sem averbação (CA1).</li><li>Mês em que a suspensão começa no meio (suspensão parcial): a prévia segue disponível com prêmio mínimo proporcional (regra existente), e as competências seguintes ficam indisponíveis.</li><li>CITWEB: liberação de prévia para o corretor de apólice 100% suspensa (origem da prévia exibida no CITNET).</li><li>Regressão: apólice sem suspensão (CA2), outro ramo (RCTR-C), outro cliente (AXA) e CITNET Novo (referência: legado).</li><li>Exploratório: suspensão removida e recriada, duas apólices suspensas do mesmo segurado, consulta por competência (NOR_QA_002 §11).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); o item «Conferido em produção» do card é de Produtos/desenvolvimento.</li><li><b>Aviso ao cliente</b> («Cliente avisado» no DoD): comunicação do suporte, fora do plano de QA.</li><li><b>Prévias já aprovadas</b> antes da correção (limpeza de dados do cliente): não faz parte do pedido do card; a QA não altera fechamentos existentes.</li><li>Código, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card e das imagens do chamado em 02/12/2026 (nenhum CT executado por este plano):</b> os valores de apólice, prêmio mínimo e datas de massa são lidos na execução e registrados em cada CT. A mensagem exata de qualquer bloqueio é registrada como a <b>tela</b> mostra (janela «ATENÇÃO!», Situação e estado do botão «Aprovar»); o que decide é a tela, não a rede nem o banco.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Mitsui (CITWEB e CITNET, legado e Novo) com usuário de QA (endereço e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (execução interrompida, sem veredito, retomada quando voltar).</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — apólices, suspensão e prévias</b> — Apólices de RCV (ramo 59), filial 0001, <b>de massa própria da QA</b> (existentes no ambiente ou criadas pela tela em Cadastros › Apólice › RCV). Prévias são liberadas pelo CITWEB (Fechamento Mensal › Liberação de prévia para o corretor); a suspensão é cadastrada pelo CITWEB («Suspensão de Apólice»). Tudo pela tela; nada é escrito no banco. Competência de referência <b>X = 10/2026</b> (o mês anterior, 09/2026, é o controle positivo). Datas ajustadas se o ambiente recusar competência passada, com o motivo registrado.</li><li><b>Usuários</b> — Usuário interno de QA para o CITNET legado e para o Novo; para o perfil <b>corretor</b> a QA cria ou edita um usuário próprio de QA vinculado ao corretor da apólice (Segurança › Usuário CITNET, conta de gestor) — sem registrar senha em lugar algum.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, lê a grade e o estado do botão «Aprovar» e grava capturas em disco; imprime só veredito e caminho. O Playwright de exploração só entra se um seletor quebrar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> (login, menu, tela de filtros preenchida, grade, janela «ATENÇÃO!», estado do botão), e a tela de suspensão cadastrada.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Suspensão (CITWEB):</b> abrir o login do CITWEB, entrar, clicar em <b>Nacional</b> (abre em nova aba) › menu <b>Cadastros</b> › <b>Apólice</b> › <b>RCV</b> › filial 0001 › número da apólice › lupa › botão <b>Suspensão de Apólice</b>; informar «Período de Suspensão de» (e «até» quando houver) › <b>Incluir</b> › <b>Salvar</b>; registrar a grade (Data de Início da Suspensão, Data de Término da Suspensão — «Indeterminada» quando em aberto —, Usuário).</li><li><b>NB — Liberação (CITWEB):</b> menu <b>Fechamento Mensal</b> › <b>Liberação de prévia para o corretor</b> › seleção <b>Apólice</b> › filial 0001 MATRIZ › produto RC-V › número da apólice › Mês/Ano › <b>Buscar</b>; para liberar: marcar a linha › <b>Confirmar</b> › <b>Processar</b> (a opção «Reenviar Prévias» só nos CTs que a citam); registrar a grade e a mensagem final.</li><li><b>NC — Consulta (CITNET legado):</b> abrir o login do CITNET, entrar, menu <b>Faturamento</b> › <b>Aprovação de Prévias</b> › <b>Aprovação</b> («Autorização de Prévia para Faturamento»); escolher a filial, o modo de filtro (<b>Segurado Principal</b> ou <b>Ramo/Apólice/Subgrupo</b>), a competência <b>MM/AAAA</b> › <b>Consultar</b>; registrar a grade (Qtde Averbação, Situação, estado do botão «Aprovar»), a janela «ATENÇÃO!» (texto exato) e a contagem de linhas.</li><li><b>ND — Consulta (CITNET Novo):</b> login do CITNET Novo (usuário e senha, ambiente da Mitsui) › menu lateral <b>Faturamento</b> › <b>Aprovação de Prévias</b> › competência › <b>Consultar</b> (100 por página); registrar a grade (coluna «Sel», Situação) e o texto da página quando vazia.</li><li><b>O1 — Oráculo:</b> a <b>tela</b>. Competência igual ou posterior ao início de uma suspensão integral → a prévia <b>não pode estar aprovável</b>: a linha não aparece (com a mensagem da tela) <b>ou</b> aparece como linha bloqueada («Apólice Suspensa» / «ATENÇÃO - SUSPENSA»), sem seleção e com «Aprovar» desabilitado. Reprovado: linha com Situação pendente e «Aprovar» (ou seleção) habilitado. Todo CT tem <b>controle positivo</b> (a mesma apólice, em competência fora da suspensão, aparece aprovável) para provar que a ausência é efeito da suspensão e não falta de movimento.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>M1 — RCV sem averbação, com prêmio mínimo:</b> Apólice com prêmio mínimo cadastrado e nenhuma averbação em 09, 10 e 11/2026; prévias liberadas pelo CITWEB para 09/2026, 10/2026 e 11/2026 <b>antes</b> de qualquer suspensão (controle positivo no CITNET).</li><li><b>M2 — RCV com averbação na competência:</b> Apólice com ao menos uma averbação com data de saída em 10/2026, cadastrada antes da suspensão; prévia de 10/2026 liberada.</li><li><b>M3 — Suspensão antes da liberação:</b> Apólice sem prévia liberada em 10/2026; a suspensão integral é cadastrada primeiro e a liberação é tentada depois (CT-PSU-008).</li><li><b>M4 — Suspensão parcial:</b> Apólice com prêmio mínimo e prévia de 10/2026 ainda não liberada; suspensão a partir de 18/10/2026, sem término (mês de 31 dias: 17 dias válidos).</li><li><b>M5 — Suspensão com término:</b> Suspensão de 01/10/2026 a 31/10/2026; competência 11/2026 fora da suspensão.</li><li><b>M6 — Outro ramo e outro cliente:</b> Apólice do ramo 54 (RCTR-C) com prêmio mínimo na Mitsui; apólice RCV da AXA com prêmio mínimo ou averbação (massa da QA, pela tela).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação). Cada CT confere o seu próprio controle positivo: falha em um CT não implica falha nos demais, e CT que depende da suspensão de outro (002, 003, 004, 012) registra a grade da suspensão antes de consultar.</li><li>Montar a massa M1 a M6 pela tela e registrar o controle positivo (prévia aprovável no CITNET) <b>antes</b> de cadastrar qualquer suspensão. Grupo A (001 → 002 → 003 → 004 → 005 → 006 → 007) → Grupo B (008) → Grupo C (009 a 012) → exploratório (013) por último, 15 a 30 minutos.</li><li>Cada CT faz login e navega por clique do início; a suspensão é cadastrada e a consulta é refeita a cada passo (a ordem importa: controle positivo, suspensão, consulta).</li><li>Aprovar uma prévia só em massa PRÓPRIA da QA (CT-PSU-009); nos demais CTs a prévia de apólice suspensa nunca é aprovada de propósito além da tentativa do CT-PSU-003.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — CITNET: apólice com suspensão integral não pode ter prévia disponível para aprovação (CA1)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-001</span><span class="ct-title">Prévia já liberada e suspensão integral cadastrada depois: a prévia de 10/2026 e de 11/2026 deixa de estar disponível para aprovação (Segurado Principal)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M1 com prévias de 09, 10 e 11/2026 liberadas e <b>sem suspensão</b>. Correção no ar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Controle positivo (NC, filtro Segurado Principal): consultar 09/2026, 10/2026 e 11/2026 e registrar a linha da apólice (aprovável, «Aprovar» habilitado) em cada uma.</li><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão (NA): «Período de Suspensão de» = 01/10/2026, sem «até» › Incluir › Salvar; registrar a grade (início 01/10/2026, término «Indeterminada»).</li><li>No CITNET, refazer a consulta de 09/2026, 10/2026 e 11/2026 no mesmo filtro. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>09/2026 (antes da suspensão): a linha segue <b>aprovável</b> (controle positivo). 10/2026 e 11/2026: a prévia <b>não está disponível para aprovação</b> — a linha não aparece (mensagem da tela) <b>ou</b> aparece como «Apólice Suspensa» sem seleção e com «Aprovar» desabilitado. Linha aprovável em 10/2026 ou 11/2026 é REPROVADO (é o defeito do card). Evidência: capturas desde o login, grade antes e depois da suspensão, tela de suspensão cadastrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-002</span><span class="ct-title">Mesma massa, filtro Ramo/Apólice/Subgrupo: a apólice suspensa não oferece prévia aprovável em 10/2026 e 11/2026</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — segundo modo de consulta</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M1 já com a suspensão do CT-PSU-001 cadastrada (executar depois do 001).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>No filtro <b>Ramo/Apólice/Subgrupo</b> (NC): escolher o ramo RC-V, a apólice e o subgrupo 1, competência 09/2026 e Consultar (controle positivo, aprovável).</li><li>Repetir com 10/2026 e 11/2026. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>09/2026: linha aprovável (controle positivo). 10/2026 e 11/2026: a janela «ATENÇÃO!» informa o bloqueio (no AIG/AXA: «Apólice consta bloqueada para a competência informada») e/ou a linha aparece «Apólice Suspensa» <b>sem seleção e com «Aprovar» desabilitado</b>, ou a consulta não traz a apólice. Linha aprovável é REPROVADO. Evidência: capturas desde o login e texto exato da janela.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-003</span><span class="ct-title">Os controles de aprovação da prévia da apólice suspensa (botão «Aprovar», coluna «Sel» e aprovação em lote) estão indisponíveis</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — os corretores relataram já estar aprovando</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M1 suspensa (CT-PSU-001). Este CT <b>nunca clica em «Aprovar»</b> nem aciona a aprovação em lote da apólice suspensa: a prova é só o estado dos controles (habilitado × desabilitado) e a Situação; se algum estiver habilitado, o CT reprova sem aprovar nada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Consultar (NC) 10/2026 no filtro Segurado Principal e localizar a apólice suspensa.</li><li>Registrar o estado do botão «Aprovar» da linha (habilitado ou desabilitado, por captura e pelo atributo do botão) e se a coluna «Sel» existe e é marcável, <b>sem clicar</b> em «Aprovar» nem marcar a linha; registrar também o estado de «Aprovar Selecionados», se visível.</li><li>Refazer a consulta e registrar a Situação e a coluna de número de fechamento da linha (devem seguir como antes).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha está ausente ou bloqueada: «Aprovar» <b>desabilitado</b> e sem seleção; a Situação e o número de fechamento não mudam. Se algum controle estiver habilitado, o CT é REPROVADO (a prévia da apólice suspensa poderia ser aprovada) — sem que a QA a aprove. Evidência: captura do botão e da coluna «Sel», e da grade depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-004</span><span class="ct-title">Perfil corretor: o corretor da apólice suspensa não vê prévia aprovável em 10/2026 e 11/2026 (e vê a de 09/2026)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o relato é de corretores</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário corretor de QA vinculado ao corretor da apólice M1 (criado ou editado pela QA pela tela). Suspensão do CT-PSU-001 cadastrada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário corretor da QA e registrar a tela inicial.</li><li>Controle positivo: consultar (NC) 09/2026 e registrar a linha da apólice aprovável.</li><li>Consultar 10/2026 e 11/2026 e registrar a contagem de linhas, a Situação e o estado do botão «Aprovar»; registrar o texto da janela «ATENÇÃO!», se houver.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O corretor vê a prévia de 09/2026 aprovável e <b>não tem prévia aprovável</b> em 10/2026 e 11/2026 (sem linha, ou linha «Apólice Suspensa» com «Aprovar» desabilitado). Linha aprovável para o corretor é REPROVADO. Evidência: capturas desde o login do corretor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-005</span><span class="ct-title">Apólice suspensa com averbação na competência: a prévia de 10/2026 também não fica aprovável (o problema independe de averbação)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — com averbação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M2: averbação com data de saída em 10/2026 cadastrada antes da suspensão e prévia de 10/2026 liberada (controle positivo no CITNET: Qtde Averbação 1 ou mais, aprovável). Se o CITWEB recusar suspensão retroativa sobre averbação, registrar a mensagem exata e testar com suspensão a partir de 01/11/2026 e competência 11/2026 com averbação cadastrada em 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Controle positivo (NC): consultar a competência da averbação e registrar a linha aprovável (Qtde Averbação, Valor Segurado).</li><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão integral (NA) com início no dia 1 da competência da averbação (01/10/2026 ou, no fallback, 01/11/2026) e sem término; registrar a grade.</li><li>No CITNET, refazer a consulta da competência. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Depois da suspensão, a linha com averbação <b>não está aprovável</b> (ausente com mensagem ou «Apólice Suspensa», sem seleção, «Aprovar» desabilitado). Linha aprovável com averbação é REPROVADO. Evidência: grade antes e depois, tela de suspensão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-006</span><span class="ct-title">Suspensão a partir do meio do mês (18/10/2026, como no relato): 10/2026 segue com prévia proporcional e 11/2026 em diante fica indisponível</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e regra existente de suspensão parcial)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M4 (prêmio mínimo P lido na execução; mês de 31 dias; suspensão a partir de 18/10/2026 sem término). Correção no ar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão (NA): «Período de Suspensão de» = 18/10/2026, sem «até» › Incluir › Salvar; registrar a grade.</li><li>Liberar a prévia de 10/2026 pelo CITWEB (NB) e registrar a mensagem de sucesso.</li><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Consultar (NC) 10/2026 e registrar a linha, o prêmio mínimo do Resumo (botão da coluna Resumo) e o estado do botão «Aprovar».</li><li>Liberar 11/2026 no CITWEB (NB) e consultar 11/2026 no CITNET. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>10/2026 (mês de início, suspensão parcial): a prévia <b>segue disponível</b> e o prêmio mínimo é proporcional aos dias fora da suspensão: <b>(P ÷ 31) × 17</b> (regra existente: BUG-6248; o mês inteiro não pode ser bloqueado). 11/2026 (100% suspenso): <b>não aprovável</b> (ausente ou «Apólice Suspensa», sem «Aprovar»). Mês de início bloqueado indevidamente, valor diferente do proporcional, ou 11/2026 aprovável é REPROVADO. Evidência: grade, Resumo e tela de suspensão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-007</span><span class="ct-title">Suspensão com término (01/10 a 31/10/2026): 10/2026 fica indisponível e 11/2026 (fora da suspensão) volta a estar aprovável</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — suspensão temporária</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M5: apólice com prévias liberadas para 10/2026 e 11/2026 antes da suspensão (controle positivo).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Controle positivo (NC): consultar 10/2026 e 11/2026 e registrar as linhas aprováveis.</li><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão (NA): «de» 01/10/2026 «até» 31/10/2026 › Incluir › Salvar; registrar a grade com a data de término.</li><li>No CITNET, consultar 10/2026 e 11/2026. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>10/2026: <b>não aprovável</b> (ausente ou «Apólice Suspensa», sem «Aprovar»). 11/2026: linha <b>aprovável</b> como no controle positivo (a suspensão terminou). 10/2026 aprovável, ou 11/2026 bloqueada indevidamente, é REPROVADO. Evidência: capturas das duas consultas e da tela de suspensão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-007"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — CITWEB (origem): a liberação de prévia para o corretor respeita a suspensão</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-008</span><span class="ct-title">CITWEB — Liberação de prévia para o corretor com a apólice 100% suspensa: a prévia não é liberada para aprovação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — origem da prévia exibida no CITNET</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M3: apólice RCV com prêmio mínimo, <b>sem</b> prévia liberada em 10/2026; suspensão integral de 01/10/2026 em diante cadastrada <b>antes</b>. Regra de referência: a de AXA/AIG definida por Produtos (#8798): linha bloqueada, sem seleção.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão (NA): «Período de Suspensão de» = 01/10/2026, sem «até» › Incluir › Salvar; registrar a grade (início 01/10/2026, término «Indeterminada»).</li><li>Abrir a Liberação (NB) para a apólice e 10/2026; registrar a grade (a linha aparece? está bloqueada? marcação permitida?) e qualquer mensagem (texto exato).</li><li>Controle positivo: abrir a Liberação (NB) para uma apólice RCV sem suspensão na mesma competência e registrar a linha marcável (sem acionar «Processar»).</li><li>Repetir com a opção «Reenviar Prévias» marcada e registrar a grade; <b>não</b> acionar «Processar» se a linha estiver marcável (a prévia da apólice suspensa não deve ser gerada de propósito): nesse caso registrar e reprovar.</li><li>No CITNET (NC), consultar 10/2026 e registrar que não há prévia aprovável para a apólice.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice suspensa não pode ser liberada: a linha não aparece <b>ou</b> aparece bloqueada («ATENÇÃO - SUSPENSA» / «Apólice Suspensa») sem seleção, com e sem «Reenviar Prévias»; no CITNET não há prévia aprovável. Linha marcável e processável é REPROVADO. Evidência: grade da Liberação nas duas condições e consulta no CITNET.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-008"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: apólice sem suspensão, outro ramo, outro cliente, CITNET Novo (e exploratório, NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-009</span><span class="ct-title">Regressão (CA2): apólice sem suspensão mantém a prévia disponível e aprovável; aprovar uma prévia de massa própria continua funcionando</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — apólice não suspensa</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice RCV de massa própria, <b>distinta das usadas nos CTs de suspensão e nunca suspensa</b>, com prévia de 10/2026 liberada: é a <b>única aprovação real</b> do plano.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Consultar (NC) 10/2026 nos dois modos de filtro e registrar a linha aprovável e o estado do botão «Aprovar».</li><li>Clicar em «Aprovar» na linha da massa própria, informar a Data de Vencimento e confirmar; registrar a mensagem de sucesso (texto exato).</li><li>Refazer a consulta e registrar a Situação e o número de fechamento da linha.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha aparece com Situação pendente e «Aprovar» habilitado nos dois modos; a aprovação conclui com a mensagem de sucesso e a linha passa a mostrar a prévia aprovada (fechamento gerado). Bloqueio indevido (suspensão inexistente) ou erro é REPROVADO (regressão). Evidência: capturas desde o login, da linha antes e depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-010</span><span class="ct-title">Outro ramo (RCTR-C, ramo 54): apólice com suspensão integral também não tem prévia aprovável em 10/2026 (o problema não é só do RCV?)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / investigação pedida pelo card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M6: apólice do ramo 54 da Mitsui com prêmio mínimo e prévia de 10/2026 liberada (controle positivo) e suspensão integral de 01/10/2026 em diante cadastrada pelo CITWEB (a suspensão do 54 sincroniza com o 55).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Controle positivo (NC): consultar a competência antes de suspender e registrar a linha do ramo 54 aprovável.</li><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Cadastrar a suspensão integral no ramo 54 (NA, menu Apólice › RCTR-C) e registrar a grade (e a do ramo 55, se exibida).</li><li>No CITNET, consultar 10/2026 no filtro Ramo/Apólice/Subgrupo e no Segurado Principal. Consultar no CITNET (NC) a competência indicada no modo indicado; registrar a contagem de linhas, a Situação, o estado do botão «Aprovar» e a janela «ATENÇÃO!» (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A prévia do ramo 54 suspenso <b>não está aprovável</b> (mesma regra, O1). Linha aprovável é REPROVADO e vira achado do card (o card pede para verificar se o problema atinge outros ramos). Regra de um ramo não se generaliza (regra 9): o resultado deste CT vale só para o ramo 54. Evidência: grade antes e depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-011</span><span class="ct-title">Outro cliente (AXA, RCV): apólice suspensa segue sem prévia aprovável em 10/2026 e a não suspensa segue aprovável</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — outro cliente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M6 na AXA: apólice RCV com prévia liberada, uma com suspensão integral de 01/10/2026 em diante e outra sem suspensão (a QA cadastra pela tela).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML AXA) — único endereço digitado —, entrar com o usuário de QA e registrar a tela inicial.</li><li>Controle positivo: no CITNET da AXA, consultar (NC) 10/2026 no filtro Ramo/Apólice/Subgrupo para as duas apólices ainda sem suspensão e registrar as linhas aprováveis.</li><li>No CITWEB da AXA, cadastrar a suspensão integral de 01/10/2026 (NA) numa das duas; refazer a consulta no CITNET e registrar as linhas, a Situação e o estado do botão «Aprovar».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice suspensa <b>não está aprovável</b> (regra do legado e de AXA/AIG, referência) e a não suspensa continua aprovável como no controle positivo. Apólice suspensa aprovável na AXA, ou não suspensa bloqueada, é REPROVADO (regressão ou defeito também na AXA). Evidência: capturas desde o login.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-012</span><span class="ct-title">CITNET Novo (Mitsui): apólice com suspensão integral não tem prévia aprovável em 10/2026 e 11/2026 — referência: o legado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / paridade Novo × legado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa M1 suspensa (CT-PSU-001); resultado do legado (CT-PSU-001) registrado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir o login do CITNET Novo (HML Mitsui) — único endereço digitado —, entrar e registrar a tela inicial (ND).</li><li>Consultar (ND) 09/2026 (controle positivo: linha selecionável), 10/2026 e 11/2026; registrar a grade, a coluna «Sel» e o texto da página quando vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Novo se comporta <b>igual ao legado</b>: 09/2026 aprovável; 10/2026 e 11/2026 sem linha aprovável (texto «Nenhum fechamento encontrado para os filtros selecionados.» ou linha bloqueada sem «Sel»). Novo ≠ legado é defeito. Evidência: capturas desde o login.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PSU-013</span><span class="ct-title">Exploratório (NOR_QA_002 §11): suspensão removida e recriada, duas apólices do mesmo segurado e consulta por competência</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos, guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Concluídos os CTs formais. Acesso de gestor e de corretor da QA.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML Mitsui) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de módulos.</li><li>Remover a suspensão de uma apólice (Remover › Salvar) e consultar no CITNET: registrar se a prévia volta a ficar aprovável; recriar a suspensão e consultar de novo.</li><li>No filtro por Competência/Segurado Principal, com duas apólices do mesmo segurado (uma suspensa, outra não): registrar se só a suspensa some.</li><li>Alterar a data de início da suspensão (para depois e para antes) e registrar o efeito nas competências; cadastrar uma suspensão que cruza o mês (18/10/2026 a 05/11/2026) e registrar 10/2026 (parcial) e 11/2026 (parcial).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A prévia acompanha o estado da suspensão (removida → volta; recriada → bloqueada); só a apólice suspensa é afetada; nenhuma exceção ou tela de erro. Achado novo fora do escopo é registrado à parte (com prova de pré-existência se for o caso); sem ocorrências: comentário «Exploratório executado [data] HML. Sem ocorrências.» Evidência: capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PSU-013"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — suspensão integral a partir da competência X: nenhuma prévia de competência ≥ X aprovável no CITNET</td><td>CT-PSU-001 · CT-PSU-002 · CT-PSU-003 · CT-PSU-004 · CT-PSU-005 · CT-PSU-006 · CT-PSU-007 · CT-PSU-008 · CT-PSU-010 · CT-PSU-012</td><td>Pendente</td></tr><tr><td>CA2 — apólice sem suspensão: disponibilização de prévias sem regressão</td><td>CT-PSU-009 · CT-PSU-011</td><td>Pendente</td></tr><tr><td>DoD — sem regressão em apólices não suspensas e em outros ramos/clientes (investigar RCV × outros ramos e Mitsui × outros clientes)</td><td>CT-PSU-009 · CT-PSU-010 · CT-PSU-011</td><td>Pendente</td></tr><tr><td>Origem no CITWEB (liberação de prévia para o corretor)</td><td>CT-PSU-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PSU-013</td><td>Pendente</td></tr><tr><td>«Conferido em produção» e «Cliente avisado» (DoD do card)</td><td>— sem CT: produção é N/A; aviso ao cliente é do suporte/Produtos</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto pela suspensão integral cadastrada depois e antes da liberação da prévia, nos dois modos de consulta, com usuário interno e corretor, com e sem averbação, com suspensão parcial, com término, no CITWEB e no CITNET Novo; o CA2 e o DoD pelas apólices sem suspensão, outro ramo e outro cliente; o exploratório fecha com remoção e recriação da suspensão e duas apólices do mesmo segurado.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — os CTs do Grupo A reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito.</td></tr><tr><td>Ausência da linha ser falta de movimento e não efeito da suspensão (falso aprovado)</td><td>Média</td><td>Alto — aprovaria o defeito</td><td>Todo CT tem controle positivo: a mesma apólice, antes da suspensão ou fora dela, aparece aprovável; só então a ausência conta.</td></tr><tr><td>O ambiente recusar suspensão retroativa ou liberação de competência passada</td><td>Média</td><td>Médio — massa</td><td>A QA ajusta as datas (competências correntes) e registra a mensagem exata; massa é trabalho da QA, não é impeditivo.</td></tr><tr><td>O comportamento esperado (ausente × linha bloqueada) não estar fechado para a Mitsui</td><td>Média</td><td>Baixo — ambas atendem o critério de aceite</td><td>O plano aceita as duas formas (O1), como o definido para AXA/AIG; só linha aprovável reprova.</td></tr><tr><td>Massa volátil: aprovações de outros usuários removem prévias da grade</td><td>Média</td><td>Baixo</td><td>A QA registra a grade antes de cada CT e usa apólices próprias; a aprovação real só no CT-PSU-009.</td></tr><tr><td>Regra estar ligada por cliente e o defeito atingir outros clientes além da Mitsui</td><td>Baixa</td><td>Médio — escopo</td><td>CT-PSU-011 (AXA) e o exploratório; divergência em outro cliente vira achado e é registrada no card.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (02/12/2026) · Sprint 20 · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
