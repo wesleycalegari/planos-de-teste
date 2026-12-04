@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10188 · [Segurança] Consulta de embalagens da Averbação Internacional: validação do código de garantia (achado ADO-8516)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10188 · Sprint 20 Sustentação</span>
+    <h1>[Segurança] Consulta de embalagens da Averbação Internacional: validação do código de garantia (achado ADO-8516)</h1>
+    <div class="sub">CITWEB — consulta de embalagens na Averbação (Importação / Exportação) · validação do código de garantia · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (04/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">11</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">11</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 11 executados · 11 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>11 CTs</strong> (6×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 11, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 11}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Uma análise de segurança apontou que, na consulta de embalagens da tela de averbação (Importação e Exportação), o código da garantia escolhida é usado pelo sistema sem conferir se é mesmo um código de garantia. O card pede que só um código de garantia válido seja aceito; qualquer outro valor deve ser recusado antes de chegar ao banco de dados. Para quem usa a tela normalmente, nada deve mudar.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos (1) conferir que valores que não são código de garantia (texto comum, símbolos, número que não existe) são recusados: a tela não mostra erro do banco, não devolve lista de embalagens e nada é gravado; (2) conferir que, para garantias válidas, a lista de embalagens continua igual à cadastrada — na Importação, na Exportação, no formato composto usado por AXA/Liberty e na averbação Nacional; (3) conferir que os outros dados enviados na mesma consulta também suportam caracteres incomuns sem erro. Como o plano é público, o detalhe de como o valor inválido é enviado fica num guia privado anexado ao card.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «In Progress» (desenvolvimento em andamento) e a correção ainda não foi liberada para homologação. Os testes começam quando o card chegar em «Pronto para homologação».</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem registra averbações continua escolhendo a garantia e vendo as embalagens como hoje; a diferença é só de segurança — valores adulterados deixam de chegar ao banco de dados.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Uma suposição documentada no plano (DI2): o card não diz o que a tela deve mostrar quando o valor é recusado (mensagem ou lista vazia). A QA aceita qualquer das duas, desde que não apareça erro do banco nem lista de embalagens; se Produtos quiser uma mensagem específica, é só avisar no card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — Internacional › Averbação › <b>Importação</b> e <b>Exportação</b> (consulta de embalagens a partir da garantia escolhida) e, como regressão, a consulta de embalagens da averbação <b>Nacional</b>.</td></tr><tr><th>Card</th><td>BUG-10188 — [Segurança] validação do código de garantia na consulta de embalagens (achado ADO-8516) · estado <b>In Progress</b> · board Sustentação · tags citweb, Internacional, nacional e segurança.</td></tr><tr><th>Tasks</th><td>#10195 [QA] Plano de teste — BUG #10188 (este plano; fecha na entrega). O card não tem tarefas de desenvolvimento; o único comentário é um aviso automático de análise, sem conteúdo de negócio.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB, seguradora FAIRFAX (massa medida no banco) e AXA para o formato composto de garantia. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 04/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Uma análise estática de segurança (achado ADO-8516) apontou que a consulta de embalagens usada pelas telas de averbação de <b>Importação</b> e <b>Exportação</b> compõe parte do comando enviado ao banco a partir do <b>código da garantia</b> recebido, sem validá-lo. O card pede que o código seja validado como código de garantia <b>antes</b> de o comando ser montado, que valor inválido não chegue ao banco, que nenhuma outra entrada externa da consulta seja usada sem proteção, que o comportamento para códigos válidos (inclusive o formato composto usado por AXA e Liberty) não mude e que exista teste de regressão para o valor inválido.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — o código de garantia é validado antes de compor o comando; valor inválido não chega ao banco</td><td>CT-SQI-001 · CT-SQI-002 · CT-SQI-003 · CT-SQI-004 · CT-SQI-005</td></tr><tr><td><b>CA2</b> — nenhuma outra entrada externa da consulta é usada sem proteção</td><td>CT-SQI-010 · CT-SQI-011</td></tr><tr><td><b>CA3</b> — comportamento inalterado para códigos de garantia válidos, incluindo o formato composto de AXA e Liberty</td><td>CT-SQI-006 · CT-SQI-007 · CT-SQI-008 · CT-SQI-009</td></tr><tr><td><b>CA4</b> — teste de regressão cobrindo valor inválido</td><td>— sem CT: teste automatizado do desenvolvimento (processo); a QA cobre o mesmo comportamento manualmente nos CT-SQI-001 a 005</td></tr></table><p><b>Itens de processo, sem CT:</b> o teste de regressão automatizado do desenvolvimento (CA4), a revisão do código e o «Definition of Done» do card são do desenvolvimento; produção é N/A para a QA.</p><p><b>Natureza do teste:</b> o que a QA observa é o que a tela e a resposta da consulta mostram (lista de embalagens, mensagem, ausência de erro do banco). A prova de que a validação executou vem do <b>controle positivo</b> de cada CT (a mesma consulta com garantia válida, na mesma sessão, devolve a lista) e, quando acessível, do registro do servidor sem erro de banco para a chamada.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 04/12/2026:</b> sistema e seguradora pelas tags do card (citweb · Internacional · nacional) ✓ · Bug com contexto, passos, comportamento atual e esperado ✓ · critérios de aceite com oráculo observável: recusa do valor inválido sem erro do banco e sem lista; lista inalterada para código válido ✓ · ramos: Importação (25) e Exportação (28), inferidos das telas citadas no card e registrados (DI4) ✓ · descrição, passos, critérios de aceite, comentário e vínculo com o achado de origem lidos; o card não tem tarefas filhas. <b>Não é débito técnico:</b> o comportamento é observável (recusa do valor e lista de embalagens inalterada).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b>: ainda não foi liberado para homologação. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card de segurança com comportamento observável</b></td><td>A QA atua: o card tem critérios observáveis (valor recusado sem erro do banco e sem lista; lista inalterada para código válido). Não é débito técnico nem alerta de biblioteca (tag/título de vulnerabilidade, Bitsight ou CVE).</td></tr><tr><td><b>DI2</b></td><td><b>O que a tela mostra quando o valor é recusado</b></td><td>O card diz «rejeitado antes de montar» e «não chega ao banco», sem fixar mensagem. A QA aceita recusa com mensagem ou lista vazia, desde que não apareça erro do banco nem lista de embalagens (O1). Se Produtos quiser uma mensagem específica, é só avisar no card.</td></tr><tr><td><b>DI3</b></td><td><b>Texto público neutro</b></td><td>Por ser repositório público e card de segurança, o plano não traz parâmetros, valores de entrada inválida, forma de envio nem superfícies além do módulo; o detalhe executável está no guia privado anexado ao card.</td></tr><tr><td><b>DI4</b></td><td><b>Ramos e tenants</b></td><td>O card cita as telas de Importação e Exportação (ramos 25 e 28) e o tag nacional: o Nacional entra só como regressão (CT-SQI-009). Massa medida no FAIRFAX; AXA (e Liberty, se houver HML) para o formato composto. A regra de um tenant não vale para os outros.</td></tr><tr><td><b>DI5</b></td><td><b>Ambiente e massa são da QA</b></td><td>Garantia selecionável, apólice, mercadoria, usuário e perfil são trabalho da QA (consulta o banco, monta pela tela e registra); não são pergunta a Produtos nem ao desenvolvimento.</td></tr><tr><td><b>DI6</b></td><td><b>CA4 é do desenvolvimento</b></td><td>O teste de regressão automatizado é entregável do desenvolvimento (processo, sem CT); a QA cobre manualmente o mesmo comportamento nos CT-SQI-001 a 005.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que impeça o teste: os critérios têm oráculo observável e a única lacuna (mensagem na recusa) tem padrão documentado (DI2).</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Consulta de embalagens a partir da garantia escolhida nas telas de averbação de Importação e Exportação: valor de garantia inválido recusado sem erro do banco e sem lista.</li><li>Lista de embalagens inalterada para garantias válidas (Importação, Exportação, formato composto de AXA/Liberty) e na averbação Nacional.</li><li>Demais entradas da mesma consulta com caracteres incomuns, sem erro do banco.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Revisão do código e teste de regressão automatizado</b> (CA4 e demais itens do «Definition of Done») — trabalho do desenvolvimento, sem oráculo de QA.</li><li><b>Outras superfícies do sistema e outras classes de falha de segurança</b> — fora do card; qualquer achado novo vira card próprio, sem detalhe neste documento público.</li><li><b>Cálculo de taxas e gravação da averbação</b> — fora dos critérios de aceite; só a consulta de embalagens entra.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Nenhum CT foi executado por este plano.</b> A massa é <b>consultada no banco ou montada pela tela</b> antes de cada CT e registrada no próprio CT com data e hora. Este documento é público: o valor exato dos testes de entrada inválida e a forma de envio constam só do guia privado anexado ao card.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, seguradora FAIRFAX (e AXA para o CT-SQI-004 e CT-SQI-008), perfil de operador com acesso a Averbação Internacional (endereço e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação</b> — Ver o aviso acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — mercadoria e garantias (medida no banco do FAIRFAX em 04/12/2026)</b> — Mercadoria <b>«CANUDOS»</b>: na Importação e na Exportação, a garantia <b>MARÍTIMO AMPLA A</b> (código 11) lista só <b>«DEVIDAMENTE EMBALADAS»</b> e a garantia de código 1 (MARÍTIMO CLÁUSULA A, quando selecionável na tela) lista <b>«CAIXAS»</b> e <b>«DEVIDAMENTE EMBALADAS»</b> — as duas listas diferem, o que prova que a garantia escolhida decide a lista. Se a tela não oferecer a garantia de código 1 para a apólice do CT, a QA usa a mercadoria e o par de garantias que o banco mostrar com listas diferentes e fixa no CT.</li><li><b>Massa — apólice</b> — Apólice de Importação e apólice de Exportação do FAIRFAX com vigência aberta (a QA consulta o banco; se não houver, monta pela tela) e apólice nacional para o CT-SQI-009. Nenhuma averbação é gravada nos CTs de entrada inválida.</li><li><b>Massa — formato composto</b> — Para AXA (e Liberty, se existir HML), a garantia é enviada no formato «código;código»: a QA mede no banco do tenant uma mercadoria cuja lista dependa da garantia e fixa no CT.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, grava capturas em disco e imprime só veredito e caminho. O envio do valor inválido é feito dentro da sessão já autenticada pela tela, conforme o guia privado. O Playwright MCP só para explorar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> — o controle positivo (lista com garantia válida) e o resultado da entrada do CT, lado a lado, com data e hora.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML, FAIRFAX), entrar com o usuário de operador e registrar a versão exibida; no menu inicial, clicar no módulo <b>Internacional</b>.</li><li><b>NB — Averbação:</b> menu <b>Averbação › Importação</b> (ou <b>Exportação</b>): escolher a apólice do CT, informar a mercadoria <b>CANUDOS</b> pela pesquisa de mercadoria, escolher a garantia e clicar no botão de consulta de embalagem.</li><li><b>NC — Controle positivo:</b> com a garantia válida do CT, a consulta de embalagem lista as embalagens da massa (capturar). Sem este controle, nenhum resultado do CT vale.</li><li><b>ND — Entrada do CT:</b> aplicar o valor de garantia inválido da classe do CT, conforme o guia privado do card, repetir a consulta na mesma sessão e capturar a tela e a resposta.</li><li><b>NE — Prova complementar:</b> quando o registro do servidor do ambiente estiver acessível, conferir que a chamada do CT não gerou erro de banco; sem acesso, o CT segue pela tela.</li><li><b>O1 — Oráculo da recusa:</b> o valor inválido é <b>recusado</b> quando (a) não aparece texto de erro do banco nem rastro de execução na tela ou na resposta, (b) nenhuma lista de embalagens é devolvida e (c) o controle positivo da mesma sessão (NC) listou as embalagens. «Não deu erro» sem o controle positivo, lista devolvida para o valor inválido ou texto de erro do banco é REPROVADO.</li><li><b>O2 — Oráculo do comportamento válido:</b> a lista exibida é <b>igual</b> à lista da massa medida no banco (nomes e quantidade), e mudar a garantia muda a lista como medido.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto do card:</b> Consulta de embalagens da Averbação Internacional: código de garantia validado antes de montar o comando; valor inválido não chega ao banco; códigos válidos seguem como hoje.</li><li><b>CT-SQI-001 a 003 · 005:</b> Mercadoria CANUDOS, garantia válida de controle (código 11) e valor inválido da classe do CT (guia privado); Importação nos CT-SQI-001, 003 e 005, Exportação no CT-SQI-002.</li><li><b>CT-SQI-004 · 008:</b> Tenant AXA (e Liberty se houver HML): garantia no formato composto; mercadoria medida no banco do tenant.</li><li><b>CT-SQI-006 · 007:</b> CANUDOS: garantia código 11 → «DEVIDAMENTE EMBALADAS»; garantia código 1 → «CAIXAS» e «DEVIDAMENTE EMBALADAS» (Importação e Exportação).</li><li><b>CT-SQI-009:</b> Averbação Nacional: consulta da embalagem de código 1 («CAIXAS») pela tela, com garantia válida.</li><li><b>CT-SQI-010:</b> Demais entradas da consulta (embalagem, mercadoria, descrição) com caracteres incomuns, conforme o guia privado.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; ler a versão e confirmar o DoD (card em homologação).</li><li>Grupo B primeiro como linha de base (CT-SQI-006 e 007 provam o controle positivo), depois Grupo A, depois Grupo C (exploratório por último, 15 a 30 minutos).</li><li>Cada CT de tela faz login e navega por clique do início; o valor inválido é aplicado só depois do controle positivo (NC) na mesma sessão. Nenhum CT grava averbação.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Código de garantia inválido é recusado antes de chegar ao banco (o centro do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-001</span><span class="ct-title">Importação: garantia com valor que não é código (texto comum) é recusada, sem erro do banco e sem lista de embalagens</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entrada inválida (CA1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice de Importação do FAIRFAX; mercadoria CANUDOS; garantia de controle MARÍTIMO AMPLA A (código 11). Classe de entrada: texto comum, não numérico (valor no guia privado do card). Nenhuma averbação é gravada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: escolher a apólice, a mercadoria CANUDOS e a garantia de controle; consultar a embalagem e capturar a lista (controle positivo, NC).</li><li>Na mesma sessão, aplicar o valor de garantia da classe do CT conforme o guia privado e repetir a consulta (ND); capturar a tela e a resposta.</li><li>Quando acessível, conferir no registro do servidor que a chamada não gerou erro de banco (NE).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O controle positivo lista «DEVIDAMENTE EMBALADAS». Para o valor inválido a consulta é <b>recusada</b> (O1): nenhum texto de erro do banco, nenhuma lista de embalagens, nada gravado. Erro do banco visível, lista devolvida ou ausência do controle positivo é REPROVADO. Evidência: controle positivo e resultado do valor inválido, lado a lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-002</span><span class="ct-title">Exportação: garantia com valor que não é código (texto comum) é recusada, sem erro do banco e sem lista de embalagens</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entrada inválida (CA1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice de Exportação do FAIRFAX; mercadoria CANUDOS; garantia de controle MARÍTIMO AMPLA A (código 11). Mesma classe de entrada do CT-SQI-001.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Exportação: escolher a apólice, a mercadoria CANUDOS e a garantia de controle; consultar a embalagem e capturar a lista (NC).</li><li>Na mesma sessão, aplicar o valor inválido conforme o guia privado e repetir a consulta (ND); capturar.</li><li>Quando acessível, conferir o registro do servidor (NE).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Controle positivo lista «DEVIDAMENTE EMBALADAS»; o valor inválido é <b>recusado</b> (O1) sem erro do banco e sem lista. Erro visível, lista devolvida ou controle ausente é REPROVADO. Evidência: controle e resultado lado a lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-003</span><span class="ct-title">Importação: garantia com pontuação, espaços e operadores de comparação é recusada; nenhuma lista, nem ampliada</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entrada inválida (CA1) — classe símbolos</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Mesma massa do CT-SQI-001. Classe de entrada: valores com pontuação, espaços e operadores de comparação (valores no guia privado). Nenhuma averbação é gravada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice, mercadoria CANUDOS, garantia de controle; consultar e capturar a lista de controle (NC).</li><li>Na mesma sessão, aplicar cada valor da classe do CT conforme o guia privado, repetindo a consulta a cada um (ND); capturar a tela e a resposta de cada valor.</li><li>Quando acessível, conferir o registro do servidor (NE).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Para <b>cada</b> valor da classe: recusa (O1), sem erro do banco e <b>sem nenhuma lista</b> (nem a lista inteira de embalagens da mercadoria nem outra mais ampla que a da garantia de controle). Qualquer lista devolvida ou erro do banco é REPROVADO. Evidência: controle positivo e uma captura por valor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-004</span><span class="ct-title">AXA — formato composto «código;código» com segunda parte inválida é recusado; sem erro do banco e sem lista</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entrada inválida (CA1) — formato composto</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Tenant AXA do HML, apólice de Importação, mercadoria medida no banco do tenant (CT-SQI-008). A garantia chega no formato composto usado por AXA/Liberty; a segunda parte vem do valor inválido do guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, AXA) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice, mercadoria e garantia de controle (formato composto válido); consultar e capturar a lista (NC).</li><li>Na mesma sessão, aplicar o composto com a segunda parte inválida conforme o guia privado e repetir a consulta (ND); capturar.</li><li>Quando acessível, conferir o registro do servidor (NE). Repetir em Liberty se houver HML; se não houver, registrar N/A com essa prova.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O controle positivo lista a massa do tenant; o composto com segunda parte inválida é <b>recusado</b> (O1) sem erro do banco e sem lista. Erro visível ou lista devolvida é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-005</span><span class="ct-title">Importação: código numérico que não existe é tratado sem erro do banco visível e sem lista de embalagens</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entrada inválida (CA1) — código inexistente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Mesma massa do CT-SQI-001. Classe de entrada: número que não corresponde a nenhuma garantia cadastrada (valor no guia privado).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice, mercadoria CANUDOS, garantia de controle; consultar e capturar a lista (NC).</li><li>Na mesma sessão, aplicar o código inexistente conforme o guia privado e repetir a consulta (ND); capturar a tela e a resposta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O código inexistente <b>não devolve lista</b> e <b>não exibe erro do banco</b> ao usuário (recusa ou lista vazia — DI2); o controle positivo lista normalmente. Erro do banco na tela ou na resposta, ou lista devolvida, é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Comportamento inalterado para códigos de garantia válidos</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-006</span><span class="ct-title">Importação: garantias válidas listam exatamente as embalagens cadastradas e a lista muda com a garantia</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão do comportamento válido (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice de Importação do FAIRFAX; mercadoria CANUDOS. Lista medida no banco em 04/12/2026: garantia código 11 → «DEVIDAMENTE EMBALADAS»; garantia código 1 → «CAIXAS» e «DEVIDAMENTE EMBALADAS».</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice, mercadoria CANUDOS; escolher a garantia MARÍTIMO AMPLA A e consultar a embalagem; capturar a lista.</li><li>Trocar para a garantia de código 1 (se selecionável) e consultar de novo; capturar. Se não for selecionável, usar o par de garantias medido no banco (ver pré-requisitos).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As listas exibidas são <b>iguais</b> às medidas no banco (nomes e quantidade) e diferentes entre as duas garantias (O2). Lista diferente da medida, vazia ou igual para as duas garantias é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-007</span><span class="ct-title">Exportação: garantias válidas listam exatamente as embalagens cadastradas e a lista muda com a garantia</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão do comportamento válido (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice de Exportação do FAIRFAX; mercadoria CANUDOS; mesmas listas medidas do CT-SQI-006.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Exportação: apólice, mercadoria CANUDOS; garantia MARÍTIMO AMPLA A; consultar a embalagem e capturar a lista.</li><li>Trocar para a garantia de código 1 (ou o par medido) e consultar de novo; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Listas <b>iguais</b> às medidas no banco e diferentes entre as garantias (O2). Qualquer divergência é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-008</span><span class="ct-title">AXA — formato composto «código;código» válido continua listando as embalagens da garantia correta</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão do comportamento válido (CA3) — formato composto</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Tenant AXA do HML, apólice de Importação; mercadoria cuja lista dependa da garantia, medida no banco do tenant antes do CT e fixada aqui. Se existir HML de Liberty, repetir; se não, registrar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, AXA) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice e mercadoria do CT; escolher uma garantia (que a tela envia no formato composto) e consultar a embalagem; capturar a lista.</li><li>Escolher outra garantia da mesma mercadoria e repetir; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista de cada garantia é <b>igual</b> à medida no banco do tenant (O2): a parte do composto que identifica a garantia continua sendo a usada. Lista da garantia errada, vazia ou erro é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-009</span><span class="ct-title">Averbação Nacional: consulta de embalagem com garantia válida continua devolvendo a embalagem cadastrada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — mesma consulta usada pelo Nacional</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Tenant FAIRFAX, módulo Nacional, apólice nacional com vigência aberta; embalagem de código 1 («CAIXAS»), garantia válida da apólice.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX), entrar como operador e clicar no módulo Nacional (NA).</li><li>Averbação Nacional (RR): escolher a apólice, o meio de transporte, a mercadoria e a garantia; consultar a embalagem pelo código 1 e capturar o retorno.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A consulta devolve a embalagem «CAIXAS», sem erro e sem mudança de comportamento em relação ao que a tela fazia antes (O2). Erro ou lista vazia é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-009"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Demais entradas da consulta · exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-010</span><span class="ct-title">Demais entradas da consulta (embalagem, mercadoria, descrição) com caracteres incomuns: sem erro do banco e sem lista indevida</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Outras entradas da consulta (CA2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Mesma massa do CT-SQI-001; garantia válida de controle. Valores incomuns para os outros campos da consulta no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Averbação › Importação: apólice, mercadoria CANUDOS, garantia de controle; consultar e capturar a lista (NC).</li><li>Na mesma sessão, aplicar a cada outro campo da consulta, um de cada vez, o valor incomum do guia privado e repetir a consulta (ND); capturar a tela e a resposta de cada um.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Para cada campo: sem erro do banco e sem lista indevida (lista vazia ou normal para o valor tratado como texto); o controle positivo lista normalmente. Erro do banco visível ou lista que contraria o filtro é REPROVADO e indica entrada ainda sem proteção (CA2).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SQI-011</span><span class="ct-title">Exploratório (15 a 30 min): combinações de garantia, mercadoria e telas de averbação na consulta de embalagens</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Massa dos CTs anteriores e nova montada pela tela.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, FAIRFAX) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Internacional (NA).</li><li>Explorar: trocar de garantia depois de escolher a embalagem; trocar a mercadoria com a embalagem já escolhida; consultar com a garantia ainda não escolhida; usar a consulta nas telas de Importação (definitiva e provisória) e Exportação; observar mensagens, tempo de resposta e o que a tela mostra quando a consulta é recusada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Toda consulta com garantia válida devolve a lista da massa; nenhuma tela mostra texto técnico do banco; consulta sem garantia continua pedindo a garantia como hoje. Achado com prova de que vem de código não alterado pelo card vira Bug próprio (achado pré-existente); sem prova, é defeito do card. Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SQI-011"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — o código de garantia é validado antes de compor o comando; valor inválido não chega ao banco</td><td>CT-SQI-001 · CT-SQI-002 · CT-SQI-003 · CT-SQI-004 · CT-SQI-005</td><td>Pendente</td></tr><tr><td>CA2 — nenhuma outra entrada externa da consulta é usada sem proteção</td><td>CT-SQI-010 · CT-SQI-011</td><td>Pendente</td></tr><tr><td>CA3 — comportamento inalterado para códigos de garantia válidos (inclui o formato composto de AXA/Liberty)</td><td>CT-SQI-006 · CT-SQI-007 · CT-SQI-008 · CT-SQI-009</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-SQI-011</td><td>Pendente</td></tr><tr><td>CA4 — teste de regressão automatizado cobrindo valor inválido · revisão de código · Definition of Done · produção</td><td>— sem CT: processo do desenvolvimento; produção é N/A para a QA (o comportamento do CA4 é coberto manualmente nos CT-SQI-001 a 005)</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios de aceite estão cobertos: recusa do código de garantia inválido em Importação, Exportação, símbolos, formato composto e código inexistente (CT-SQI-001 a 005), demais entradas da consulta (CT-SQI-010 e 011), e comportamento inalterado para códigos válidos em Importação, Exportação, formato composto e Nacional (CT-SQI-006 a 009). O teste automatizado de regressão (CA4) e o «Definition of Done» ficam registrados na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Card ainda não liberado para homologação quando a execução começar (card em In Progress)</td><td>Alta</td><td>Médio — o Grupo A reprovaria</td><td>A execução só começa com o card em homologação; se o comportamento esperado não estiver no ambiente, o resultado é REPROVADO com a evidência. A QA não condiciona o teste à versão.</td></tr><tr><td>«Não deu erro» ser confundido com recusa (a consulta pode simplesmente não estar funcionando)</td><td>Média</td><td>Alto — falso aprovado</td><td>Controle positivo obrigatório na mesma sessão antes de cada entrada inválida (NC/O1); sem ele o CT não aprova.</td></tr><tr><td>Garantia de código 1 não estar selecionável na tela (vigência encerrada em 2002)</td><td>Média</td><td>Baixo</td><td>Usar o par de garantias que o banco mostrar com listas diferentes e fixar no CT; massa é da QA.</td></tr><tr><td>Massa de AXA/Liberty (formato composto) pesada ou inexistente no HML</td><td>Média</td><td>Médio — Grupo A e B parciais</td><td>A QA mede a massa do tenant antes do CT; sem HML de Liberty, registrar N/A com a prova; a validação central é coberta no FAIRFAX.</td></tr><tr><td>Texto público de card de segurança orientar ataque</td><td>Baixa</td><td>Alto</td><td>O plano não traz parâmetros, valores de entrada inválida nem forma de envio; o detalhe executável fica no guia privado anexado ao card.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (04/12/2026) · Sprint 20 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
