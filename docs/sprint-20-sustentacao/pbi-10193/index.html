@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10193 · Consulta de Suspensão/Reativação exibe o ramo no lugar do número da apólice</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10193 · Sustentação · Sprint 20</span>
+    <h1>Consulta de Suspensão/Reativação exibe o ramo no lugar do número da apólice</h1>
+    <div class="sub">CITWEB Internacional (AXA) · Cadastros › Apólice › Suspensão/Reativação › Consulta · Board Sustentação · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (04/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">7</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">7</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 7 executados · 7 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>7 CTs</strong> (4×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 7, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 7}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela «Consulta» de Suspensão/Reativação de apólice do módulo Internacional (AXA), a coluna «Apólice» da lista de resultados mostra o código do ramo (22 ou 32) em vez do número da apólice. O card pede que a coluna «Apólice» mostre o número da apólice consultada e que o ramo continue aparecendo só na sua própria coluna «Ramo».</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos, no ambiente de testes da AXA, abrir a consulta pelo menu, buscar por apólice, por ramo, por evento e por empresa e conferir, linha a linha, se a coluna «Apólice» traz o número da apólice (o mesmo que foi digitado na busca), se a coluna «Ramo» traz 22 ou 32 e se as demais colunas (empresa, descrição, evento, resultado, usuário) continuam como antes. Também vamos conferir as mensagens quando a busca não encontra nada.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «In Progress» e a correção ainda não está no ambiente de testes. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem consulta as suspensões e reativações passa a ver o número da apólice na coluna certa, em vez de ver o código do ramo repetido em duas colunas.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: a regra adotada é a do próprio card — a coluna «Apólice» mostra o número da apólice e o ramo fica na coluna «Ramo».</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Internacional (AXA)</b> — Cadastros › Apólice › Importação de Arquivo de Suspensão / Reativação de Apólice › <b>Consulta</b> (lista de resultados com as colunas Apólice, Ramo, Empresa, Descrição, Evento, Resultado e Usuário).</td></tr><tr><th>Card</th><td>BUG-10193 — «[Internacional] Suspensão/Reativação: consulta exibe o ramo no lugar do número da apólice — achado ADO-8516» · board Sustentação (kanban, sem sprint) · estado <b>In Progress</b> · origem: rodada de testes unitários do ADO-8516.</td></tr><tr><th>Tasks</th><td>#10201 [QA] Plano de teste — BUG #10193 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da AXA (CITWEB Internacional, perfil de gestor — o menu de Suspensão/Reativação só existe para a AXA com perfil de gestor). Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 04/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na consulta de Suspensão/Reativação do módulo Internacional, o resultado da busca é montado linha a linha: o número da apólice é carregado e, logo em seguida, <b>sobrescrito pelo código do ramo</b>. Efeito na tela: a coluna «Apólice» mostra 22 ou 32 (formatado com zeros à esquerda) e a coluna «Ramo» mostra o mesmo valor; o número da apólice some da lista. O defeito foi achado por análise de código na rodada de testes unitários do ADO-8516; a reprodução em tela é feita pela QA na execução como linha de base.</p><p>Fluxo percorrido por clique (menu do sistema, AXA, perfil de gestor): módulo <b>Internacional</b> › menu <b>Cadastros</b> › <b>Apólice</b> › <b>Importação de Arquivo de Suspensão / Reativação de Apólice</b> › botão <b>Consulta</b> do menu da tela. A tela oferece o «Tipo de Consulta» (Apólice, Ramo, Evento ou Empresa), o campo do critério e o botão <b>Consultar</b>; a lista mostra as colunas Apólice, Ramo, Empresa, Descrição, Evento, Resultado e Usuário.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — a consulta exibe o <b>número da apólice</b> solicitada na coluna «Apólice»</td><td>CT-SUS-001 · CT-SUS-002 · CT-SUS-004 · CT-SUS-005</td></tr><tr><td><b>CA2</b> — o <b>código do ramo</b> continua na sua própria coluna</td><td>CT-SUS-003 · CT-SUS-004</td></tr><tr><td>Regressão das demais colunas e das buscas sem resultado; exploratório (NOR_QA_002 §11)</td><td>CT-SUS-006 · CT-SUS-007</td></tr><tr><td><b>CA3</b> — «Teste de regressão cobrindo o mapeamento» (teste automatizado de engenharia)</td><td>sem CT: é processo/DoD do desenvolvimento, garantido fora da homologação da QA; a QA cobre o mesmo comportamento pela tela</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 04/12/2026 por interpretação documentada:</b> sistema e seguradora identificados pelo conteúdo do card (título «[Internacional]»; menu exclusivo da AXA) — o card não tem tags, a QA infere e registra ✓ · Bug com contexto, local do defeito, cenário atual (ramo no lugar da apólice) e cenário desejado (CA1 e CA2) ✓ · critérios de aceite funcionais com oráculo observável na <b>tela</b> (conteúdo das colunas «Apólice» e «Ramo» da lista) ✓ · ramos: o card cita 22 e 32 (Importação/Exportação e RCTR-VI), declarados ✓ · descrição, critérios e comentários lidos (o único comentário é automático de ferramenta, sem informação de negócio); o card não tem tarefas filhas nem anexos. <b>Não é débito técnico:</b> o comportamento é observável e validável pelo usuário (o que a coluna mostra). O card informa que o defeito veio de análise de código, sem reprodução em tela: a QA reproduz o defeito na execução como linha de base.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b>: a correção ainda não foi entregue ao ambiente de testes. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável e validável pelo usuário (colunas da lista). O teste automatizado de regressão (CA3) é do desenvolvimento e não vira CT.</td></tr><tr><td><b>DI2</b></td><td><b>Card sem tags</b></td><td>Seguradora e sistema foram inferidos do título («[Internacional]») e do menu da tela (exclusivo da AXA). Registrado aqui; não bloqueia o plano.</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo</b></td><td>O que a tela mostra: «Apólice» com o número da apólice (13 posições) e «Ramo» com 22 ou 32. Regra do próprio card (CA1 e CA2); nenhuma decisão de produto pendente.</td></tr><tr><td><b>DI4</b></td><td><b>Reprodução não feita em tela</b></td><td>O defeito veio de análise de código. A QA reproduz na execução como linha de base — se a correção já estiver no ar, os CTs passam e a execução registra o resultado.</td></tr><tr><td><b>DI5</b></td><td><b>Massa e acesso</b></td><td>Apólices com suspensão/reativação e usuário de gestor são massa da QA, localizadas ou geradas pela tela; nada vai a Produtos.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente: os critérios têm oráculo na tela.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Coluna «Apólice» da lista da consulta de Suspensão/Reativação do Internacional (AXA): número da apólice, e não o código do ramo (CA1), nas buscas por Apólice, Ramo, Evento e Empresa.</li><li>Coluna «Ramo» com o código do ramo (22 e 32) na sua própria coluna (CA2).</li><li>Regressão: demais colunas (Empresa, Descrição, Evento, Resultado, Usuário) e mensagens de busca sem resultado.</li><li>Exploratório: apólice com zeros à esquerda, ordenação pelo cabeçalho da coluna Apólice, buscas seguidas e a tela equivalente do módulo Nacional (NOR_QA_002 §11).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Teste automatizado de regressão do mapeamento</b> (CA3 do card): processo/DoD de engenharia, fora do plano de QA.</li><li><b>Importação do arquivo de suspensão/reativação e processamento das apólices</b> — outras telas do mesmo menu, fora deste card (usadas só para gerar massa, se necessário).</li><li><b>Módulo Nacional</b> — o card é do Internacional; a QA só olha a tela equivalente do Nacional no exploratório e, se mostrar o mesmo sintoma, registra como achado à parte (não reprova este card).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card em 04/12/2026 (nenhum CT executado por este plano):</b> o defeito foi achado por análise de código, sem reprodução em tela. O caminho de menu acima vem do próprio menu do sistema e é percorrido por clique na execução; cada CT registra o que a <b>tela</b> mostra (valor das colunas «Apólice» e «Ramo»).</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da AXA (CITWEB Internacional), perfil de gestor (endereço e usuário de QA no arquivo de ambiente do time; credenciais fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (execução interrompida, sem veredito, retomada quando voltar).</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — apólices com suspensão/reativação registrada</b> — A consulta só lista apólices que já têm suspensão/reativação processada. A QA localiza <b>pela própria tela</b> (busca por Ramo 22 e por Ramo 32, e por Evento) apólices AXA já presentes e anota o número, o ramo e o evento de cada linha antes de testar. Se um dos ramos (22 ou 32) não tiver nenhuma linha, a QA gera o registro pelo fluxo da tela «Importação de Arquivo de Suspensão / Reativação de Apólice» com arquivo próprio sobre uma apólice de massa da QA. Nada é escrito no banco.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, executa cada busca, lê o texto das colunas da lista e grava capturas em disco; imprime só veredito e caminho. O Playwright de exploração só entra se um seletor quebrar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> (login preenchido, menu, tela de consulta, critério digitado, lista de resultados com as colunas legíveis) e o texto lido das colunas.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML AXA), preencher o usuário de gestor da QA, entrar e registrar a tela de módulos.</li><li><b>NB — Consulta:</b> clicar no módulo <b>Internacional</b> (abre em nova aba) › menu <b>Cadastros</b> › <b>Apólice</b> › <b>Importação de Arquivo de Suspensão / Reativação de Apólice</b> › botão <b>Consulta</b> do menu da tela; registrar a tela «Consulta».</li><li><b>NC — Buscar:</b> escolher o <b>Tipo de Consulta</b> (Apólice, Ramo, Evento ou Empresa), digitar o critério e clicar em <b>Consultar</b>; registrar a lista (colunas Apólice, Ramo, Empresa, Descrição, Evento, Resultado, Usuário).</li><li><b>O1 — Oráculo:</b> a <b>tela</b>. Em toda linha: «Apólice» = número da apólice (13 posições, com zeros à esquerda) e «Ramo» = 22 ou 32 (2 posições); número da apólice nunca igual ao código do ramo; numa busca por apólice, a coluna «Apólice» é igual ao número digitado. Demais colunas iguais ao comportamento de hoje (regra padrão: o que o sistema já mostrava).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice com ramo 22 (CT-SUS-001):</b> Uma apólice AXA do ramo 22 (Importação/Exportação) com suspensão/reativação processada, localizada pela busca por Ramo e anotada antes do CT.</li><li><b>Apólice com ramo 32 (CT-SUS-002):</b> Uma apólice AXA do ramo 32 (RCTR-VI) com suspensão/reativação processada, localizada do mesmo modo.</li><li><b>Lista por ramo e por evento (CT-SUS-004 e 005):</b> Todas as linhas retornadas pelas buscas por Ramo 22, Ramo 32, Evento (S e R) e Empresa; o número de linhas é registrado em cada busca.</li><li><b>Buscas sem resultado (CT-SUS-006):</b> Um número de apólice sem registro de suspensão (por exemplo, sequência inexistente) e um ramo sem registro.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação).</li><li>Localizar a massa (buscas por Ramo 22 e 32) e registrar a lista antes de comparar. Grupo A (001 → 002 → 003 → 004 → 005) → Grupo B (006) → exploratório (007) por último, 15 a 30 minutos.</li><li>Cada CT faz login e navega por clique do início; a lista de resultados é registrada depois de cada «Consultar».</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Coluna «Apólice» mostra o número da apólice (buscas por apólice e por ramo, ramos 22 e 32) e o ramo fica na coluna «Ramo»</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-001</span><span class="ct-title">Consulta por Apólice (ramo 22): a coluna «Apólice» mostra o número da apólice digitado, e não o código do ramo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice AXA do ramo 22 com suspensão/reativação processada (localizada pela busca por Ramo e anotada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Escolher «Tipo de Consulta» = APÓLICE, digitar o número da apólice de massa do ramo 22 e clicar em «Consultar» (NC).</li><li>Registrar o texto das colunas «Apólice» e «Ramo» de cada linha retornada e a contagem de linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as linhas mostram em «Apólice» o <b>número digitado</b> (13 posições, zeros à esquerda) e em «Ramo» o <b>22</b>. «Apólice» igual a 22 (ou a qualquer código de ramo) é REPROVADO. Evidência: capturas desde o login, critério digitado e lista com as colunas legíveis.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-002</span><span class="ct-title">Consulta por Apólice (ramo 32): a coluna «Apólice» mostra o número da apólice digitado, e não o código do ramo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — segundo ramo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice AXA do ramo 32 com suspensão/reativação processada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Escolher «Tipo de Consulta» = APÓLICE, digitar o número da apólice de massa do ramo 32 e clicar em «Consultar».</li><li>Registrar o texto das colunas «Apólice» e «Ramo» de cada linha retornada e a contagem de linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as linhas mostram em «Apólice» o <b>número digitado</b> e em «Ramo» o <b>32</b>. «Apólice» igual a 32 é REPROVADO. Evidência: capturas desde o login e lista legível.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-003</span><span class="ct-title">O código do ramo continua na sua própria coluna: «Ramo» mostra 22 ou 32 (2 posições), distinto de «Apólice»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmas buscas dos CTs 001 e 002 (uma apólice do ramo 22 e uma do ramo 32).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Buscar a apólice do ramo 22 e registrar «Apólice» e «Ramo» da primeira linha; repetir com a apólice do ramo 32.</li><li>Comparar, em cada linha, o texto de «Ramo» com o texto de «Apólice».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Ramo» mostra <b>22</b> (apólice do ramo 22) e <b>32</b> (apólice do ramo 32), no formato de 2 posições, e nunca coincide com «Apólice». Coluna «Ramo» vazia ou diferente do ramo da apólice é REPROVADO. Evidência: uma captura por ramo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-004</span><span class="ct-title">Consulta por Ramo (22 e 32): em nenhuma linha a coluna «Apólice» repete o código do ramo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — lista completa por ramo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Ramo 22 e ramo 32 com ao menos uma linha cada (massa do plano).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Escolher «Tipo de Consulta» = RAMO, digitar 22 e clicar em «Consultar»; registrar a contagem de linhas e o texto de «Apólice» e «Ramo» de TODAS as linhas.</li><li>Repetir com o ramo 32.</li><li>Conferir linha a linha: «Ramo» igual ao ramo buscado e «Apólice» com número de apólice (13 posições), diferente de 22/32.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em todas as linhas de cada busca, «Ramo» é o buscado e «Apólice» é um <b>número de apólice</b> (não 22/32). Uma única linha com «Apólice» igual ao código do ramo é REPROVADO (o estado mudou como o método manda: o número da apólice foi carregado). Evidência: lista completa de cada busca.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-005</span><span class="ct-title">Consulta por Evento (S e R) e por Empresa: a coluna «Apólice» mostra o número da apólice</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — demais tipos de busca</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Linhas de suspensão (S) e de reativação (R) existentes; empresa 1 e/ou 2 existente na lista.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Escolher «Tipo de Consulta» = EVENTO, digitar S e consultar; repetir com R. Registrar «Apólice», «Ramo» e «Evento» das linhas.</li><li>Escolher «Tipo de Consulta» = EMPRESA, digitar 1 e consultar; repetir com 2 (se houver linhas). Registrar «Apólice», «Ramo» e «Empresa» das linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nas quatro buscas, «Apólice» mostra o número da apólice (não o código do ramo) e as colunas «Evento» e «Empresa» correspondem ao critério buscado. «Apólice» igual ao ramo é REPROVADO. Evidência: uma captura por busca.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Regressão: demais colunas e filtros, buscas sem resultado e exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-006</span><span class="ct-title">Regressão: demais colunas preservadas e buscas sem resultado mostram as mensagens da tela</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — comportamento de referência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com registro (massa) e um número de apólice sem registro.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Buscar a apólice de massa e registrar «Empresa», «Descrição», «Evento», «Resultado» e «Usuário» da linha (preenchidas, sem valor trocado entre colunas).</li><li>Buscar um número de apólice sem registro de suspensão e registrar o aviso exibido e o texto exato da lista vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As colunas «Empresa», «Descrição» (AXA SEGUROS ou AXA CS SEGUROS conforme a empresa), «Evento», «Resultado» e «Usuário» vêm preenchidas e coerentes, como hoje. A busca sem registro mostra o aviso <b>«Nenhuma Suspensão/Reativação encontrada!»</b> e a lista vazia mostra <b>«Não há resultados para esta consulta!»</b>. Coluna trocada, vazia ou mensagem diferente é REPROVADO (regressão). Evidência: capturas com texto exato.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SUS-007</span><span class="ct-title">Exploratório (NOR_QA_002 §11): zeros à esquerda, ordenação pela coluna Apólice, buscas seguidas e a tela equivalente do Nacional</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos, guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Concluídos os CTs formais. Acesso de gestor.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML AXA) — único endereço digitado —, entrar com o usuário de gestor da QA e registrar a tela de módulos (NA).</li><li>Clicar em «Internacional» › Cadastros › Apólice › «Importação de Arquivo de Suspensão / Reativação de Apólice» › botão «Consulta» e registrar a tela de consulta (NB).</li><li>Buscar a mesma apólice digitando com e sem zeros à esquerda e registrar a coluna «Apólice».</li><li>Clicar no cabeçalho «Apólice» (e em «Ramo») para ordenar e registrar a ordem das linhas e o conteúdo das colunas.</li><li>Trocar o «Tipo de Consulta» entre as quatro opções e consultar em sequência: registrar se o critério anterior é limpo e se a lista corresponde ao critério atual.</li><li>Abrir a tela equivalente no módulo Nacional (se o menu existir para o perfil) e registrar o conteúdo da coluna «Apólice» (achado à parte, se houver).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhum dos caminhos mostra o código do ramo na coluna «Apólice» nem erro de aplicação. Achado novo fora do escopo do card é registrado à parte (com prova de pré-existência se for o caso); sem ocorrências: comentário «Exploratório executado [data] HML. Sem ocorrências.» Evidência: capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SUS-007"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — a consulta exibe o número da apólice na coluna «Apólice»</td><td>CT-SUS-001 · CT-SUS-002 · CT-SUS-004 · CT-SUS-005</td><td>Pendente</td></tr><tr><td>CA2 — o código do ramo continua na sua própria coluna</td><td>CT-SUS-003 · CT-SUS-004</td><td>Pendente</td></tr><tr><td>Regressão das demais colunas e das buscas sem resultado</td><td>CT-SUS-006</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-SUS-007</td><td>Pendente</td></tr><tr><td>CA3 — teste de regressão do mapeamento (automatizado, do desenvolvimento)</td><td>— sem CT: processo/DoD de engenharia, fora do plano da QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto pelas buscas por apólice (ramos 22 e 32), por ramo, por evento e por empresa; o CA2 pela conferência da coluna «Ramo» ao lado de «Apólice»; a regressão pelas demais colunas e pelas mensagens de busca sem resultado, e o exploratório fecha com zeros à esquerda, ordenação, buscas seguidas e a tela equivalente do Nacional.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em In Progress)</td><td>Alta</td><td>Médio — os CTs do Grupo A reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito.</td></tr><tr><td>Não existir apólice com suspensão/reativação nos ramos 22 e/ou 32 na base de testes</td><td>Média</td><td>Baixo — é massa, não impeditivo</td><td>A QA gera o registro pela tela de importação do arquivo de suspensão/reativação com apólice de massa própria e confere a consulta antes dos CTs.</td></tr><tr><td>Menu de Suspensão/Reativação visível só para AXA com perfil de gestor</td><td>Média</td><td>Baixo — acesso é massa</td><td>A QA usa o usuário de gestor da AXA; se a senha estiver vencida, troca pela tela e segue.</td></tr><tr><td>A mesma tela do módulo Nacional ter o mesmo sintoma e não ser coberta</td><td>Média</td><td>Baixo — cobertura</td><td>Conferido no exploratório; se o sintoma existir, vira achado à parte, sem reprovar este card.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (04/12/2026) · Sprint 20 · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
