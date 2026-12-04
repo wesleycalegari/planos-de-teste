@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10187 · [CITWEB] Relatório de Análise de Produção: IS Total e Prêmio Total divergentes do fechamento</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10187 · Sprint 20 Sustentação</span>
+    <h1>[CITWEB] Relatório de Análise de Produção: IS Total e Prêmio Total divergentes do fechamento</h1>
+    <div class="sub">CITWEB (Zurich) — relatório de Análise de Produção: IS Total e Prêmio Total · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (04/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/5/2</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (3×P1 · 5×P2 · 2×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> O card pede que o relatório de Análise de Produção mostre, nas colunas «IS Total» e «Prêmio Total», os mesmos valores que aparecem na tela de Fechamento Mensal / Liberação de Prévia do corretor — hoje, em apólices com prêmio mínimo, o relatório mostra valores diferentes e, às vezes, prêmio zerado. O card também pede que a opção «Considerar Prêmio Mínimo» do filtro funcione (Sim/Não) e que as demais apólices, ramos e clientes continuem como estão.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos (1) montar uma apólice com prêmio mínimo e movimento pendente (prévia liberada ao corretor) e conferir, célula a célula, se o relatório mostra o mesmo IS Total e Prêmio Total da tela do fechamento; (2) repetir com a apólice já fechada e com movimento recebido; (3) conferir o caso em que o prêmio do mês fica abaixo do mínimo e o caso em que fica acima; (4) conferir que a opção «Considerar Prêmio Mínimo» aceita Sim e Não e o que cada uma muda no valor; (5) conferir que outras apólices, outros ramos e outra seguradora continuam iguais ao fechamento.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «In Progress». Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem emite o relatório passa a ver os mesmos valores do fechamento, sem precisar conferir à mão tela por tela; o prêmio deixa de sair zerado quando há prêmio mínimo.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). O comportamento esperado vem do próprio card (valores iguais ao fechamento) e da regra já documentada do prêmio mínimo (o faturamento nunca fica abaixo do mínimo). Ficou uma suposição documentada no plano (DI3): para o efeito de «Considerar Prêmio Mínimo» a referência é a regra do piso do prêmio mínimo — se o time tiver outra regra para o filtro, é só avisar no card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — Nacional › Relatórios › <b>Análise de Produção</b>, colunas <b>IS Total</b> e <b>Prêmio Total</b> (e a opção «Considerar Prêmio Mínimo» do filtro).</td></tr><tr><th>Card</th><td>BUG-10187 — relatório de Análise de Produção com IS Total e Prêmio Total divergentes do fechamento (chamado de cliente) · estado <b>In Progress</b> · board Sustentação · tags citweb e Zurich.</td></tr><tr><th>Tasks</th><td>#10191 [QA] Plano de teste — BUG #10187 (este plano; fecha na entrega). O card tem uma tarefa de desenvolvimento («Análise e desenvolvimento», em andamento).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB, seguradora Zurich (a do chamado) e, para regressão, uma segunda seguradora do HML. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 04/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Um cliente da Zurich relatou que o relatório de <b>Análise de Produção</b> mostra, nas colunas <b>IS Total</b> e <b>Prêmio Total</b>, valores diferentes dos da tela de <b>Fechamento Mensal / Liberação de Prévia do corretor</b>; num dos casos o Prêmio Total sai <b>0,00</b> embora o fechamento mostre um valor maior que o prêmio mínimo. A opção «Considerar Prêmio Mínimo» do filtro aparece fixa em «Não» (no sistema anterior era possível trocar). Segundo o card, a investigação indicou que o problema está nos <b>valores das colunas</b>, não na trava do campo.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — apólice com prêmio mínimo aplicado no fechamento: as colunas IS Total e Prêmio Total do relatório mostram os mesmos valores da tela de Fechamento / Liberação de Prévia do corretor</td><td>CT-APR-001 · CT-APR-002 · CT-APR-003 · CT-APR-004</td></tr><tr><td><b>CA2</b> — a seleção Sim/Não de «Considerar Prêmio Mínimo» funciona conforme a regra do time/produto</td><td>CT-APR-005 · CT-APR-006</td></tr><tr><td><b>CA3</b> — outras apólices, ramos e clientes: sem regressão</td><td>CT-APR-007 · CT-APR-008 · CT-APR-009 · CT-APR-010</td></tr></table><p><b>Critério de processo, sem CT:</b> o item «Definition of Done» do card (corrigido, validado em homologação, conferido em produção, cliente avisado) é garantido pelo desenvolvimento e por Produtos; produção é N/A para a QA.</p><p><b>Atenção ao texto do próprio filtro:</b> o relatório informa que, para status <b>Mov Recebido</b> ou <b>Pendente</b>, apresenta a <b>média</b> de IS e prêmio das faturas válidas da apólice. O critério de aceite do card (igual ao fechamento) é o oráculo deste plano; se o valor exibido seguir a média e divergir do fechamento, o resultado é REPROVADO (DI2).</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 04/12/2026:</b> sistema e seguradora pelas tags do card (citweb · Zurich) ✓ · Bug com contexto, passos para reproduzir, comportamento atual e esperado ✓ · critérios de aceite com oráculo observável: o valor de cada célula do relatório comparado com o valor exibido na tela de Fechamento / Liberação de Prévia da mesma apólice e período ✓ · ramo: o card não declara; o prêmio mínimo mensal é recurso do ramo RCV (59) — inferido e registrado (DI4); os demais ramos nacionais entram só na regressão ✓ · descrição, passos, critérios de aceite, anexos do chamado e comentários lidos; a única tarefa filha é a de desenvolvimento, sem detalhe adicional; o único comentário é uma nota automática sem informação de negócio. <b>Não é débito técnico:</b> o comportamento é observável no relatório.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b>: ainda não foi liberado para homologação. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável: valores nas colunas do relatório comparados com a tela do fechamento.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>O critério de aceite do card é o oráculo: IS Total e Prêmio Total do relatório iguais aos da tela de Fechamento / Liberação de Prévia (mesma apólice e período). O texto do filtro sobre a média para Pendente/Mov Recebido descreve o comportamento atual; se ele fizer o valor divergir do fechamento, o critério de aceite não foi atendido e o resultado é REPROVADO — nunca recomendado contra o critério.</td></tr><tr><td><b>DI3</b></td><td><b>Efeito de «Considerar Prêmio Mínimo»</b></td><td>O card pede a seleção funcionando «conforme a regra do time/produto» e não detalha o efeito. Regra padrão adotada (do documento de regras de negócio do prêmio mínimo: o faturamento nunca é menor que o mínimo): com «Sim», o Prêmio Total de apólice abaixo do mínimo mostra o mínimo; com «Não», mostra o prêmio apurado. Se o time definir outra regra para o filtro, o CT-APR-006 é ajustado — o CT-APR-005 (a seleção funciona) não depende dela.</td></tr><tr><td><b>DI4</b></td><td><b>Ramo e seguradora</b></td><td>O card não declara o ramo; o prêmio mínimo mensal é recurso do ramo RCV (59), então o centro do plano é RCV na Zurich (tag do card). RCTR-C (54), outra seguradora e apólice sem mínimo entram como regressão, cada um com o próprio CT (regra de um ramo não vale para os outros).</td></tr><tr><td><b>DI5</b></td><td><b>Texto público</b></td><td>O plano não traz número de apólice, nome de cliente nem valor do chamado; a massa concreta fica no script privado e no anexo do card.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que impeça o teste: o critério de aceite tem oráculo observável e a regra do filtro tem padrão documentado (DI3).</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Colunas IS Total e Prêmio Total do relatório de Análise de Produção comparadas com o fechamento / liberação de prévia, por status (Pendente, Fechamento, Mov Recebido), com prêmio acima e abaixo do mínimo.</li><li>Opção «Considerar Prêmio Mínimo» do filtro (seleção Sim/Não e efeito no Prêmio Total).</li><li>Regressão em apólice sem prêmio mínimo, em outros ramos nacionais (RCTR-C, Transporte Nacional) e em outra seguradora.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); o item «conferido em produção» do card é de Produtos/desenvolvimento.</li><li><b>Aviso ao cliente e investigação de causa</b> — itens de processo do card, fora da homologação.</li><li><b>Relatório internacional e de gestão</b> — o card trata do relatório nacional; só entram se o exploratório mostrar o mesmo comportamento (vira nota no resultado).</li><li><b>Outros relatórios que usam prêmio</b> (SLA, Prévia) — fora dos critérios de aceite.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Nenhum CT foi executado por este plano.</b> A massa (apólice com prêmio mínimo, filial, subgrupo, período) é <b>consultada ou montada pela tela</b> antes de cada CT; os valores esperados vêm sempre da <b>tela de Fechamento / Liberação de Prévia</b> da mesma apólice e período, lidos e registrados no próprio CT antes de gerar o relatório. Números reais do chamado de cliente não entram neste documento público.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, seguradora Zurich, perfil de operador com acesso a Fechamento Mensal e a Relatórios (endereço e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação</b> — Ver o aviso acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — apólice com prêmio mínimo</b> — Apólice nacional do ramo RCV (59) com prêmio mínimo mensal cadastrado (valor conhecido, lido na tela de cadastro). Duas situações de prêmio no mês: <b>acima</b> do mínimo (como o caso do card, prêmio ligeiramente maior que o mínimo) e <b>abaixo</b> do mínimo (o mínimo é aplicado). Se não houver apólice assim no ambiente, a QA monta pela tela (cadastro da apólice, averbações pelo Conversor/Averbação, fechamento e liberação de prévia ao corretor) e fixa o número no CT.</li><li><b>Massa — status do movimento</b> — Uma apólice/competência por status avaliado: <b>Pendente</b> (prévia liberada ao corretor, fechamento sinalizado), <b>Fechamento</b> (fechado) e <b>Mov Recebido</b>. A QA conduz o fechamento e a liberação pela tela; nenhuma apólice depende de outro CT.</li><li><b>Massa — regressão</b> — Apólice sem prêmio mínimo; apólice de RCTR-C (54) e de Transporte Nacional (21) com fechamento; uma apólice em outra seguradora do HML com fechamento. Descobertas pela tela/consulta somente leitura; falta de massa é da QA.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, grava capturas e a planilha gerada em disco e imprime só veredito e caminho; a leitura das células da planilha é por script. O Playwright MCP só para explorar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> (tela de fechamento com o valor, filtro preenchido, relatório gerado) e a planilha com as células IS Total e Prêmio Total lidas, lado a lado com o valor do fechamento.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML, Zurich), entrar com o usuário de operador e registrar a versão exibida; no menu inicial, clicar no módulo <b>Nacional</b> (abre em aba nova).</li><li><b>NB — Valor de referência (fechamento):</b> menu <b>Fechamento Mensal</b>, tela de Fechamento / Prévia da apólice e do período do CT: ler e registrar <b>IS Total</b> e <b>Prêmio Total</b> exibidos (e o prêmio mínimo da apólice); capturar.</li><li><b>NC — Relatório:</b> menu <b>Relatórios › Análise de Produção</b>: critério «Por Segurado» (ou Por Filial) para isolar a apólice, referência de/até = período do CT, <b>Considerar Prêmio Mínimo</b> conforme o CT, status marcados conforme o CT, formato do arquivo (quando houver a escolha), <b>Exportar</b> e confirmar. A geração pode levar de segundos a vários minutos.</li><li><b>ND — Leitura:</b> abrir a planilha gerada e ler, na linha da apólice/subgrupo/status do CT, as células das colunas <b>IS Total</b> e <b>Prêmio Total</b> (e a marcação de prêmio mínimo, quando existir).</li><li><b>O1 — Oráculo:</b> IS Total e Prêmio Total da planilha <b>iguais</b> aos de NB (mesmo centavo). Prêmio Total 0,00 com fechamento maior que zero é REPROVADO. «Arquivo gerado» ou «não deu erro» sem a comparação célula a célula não aprova; linha da apólice ausente do relatório também não aprova.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto do card:</b> Relatório de Análise de Produção (CITWEB Nacional): colunas IS Total e Prêmio Total comparadas com a tela de Fechamento / Liberação de Prévia do corretor, em apólices com prêmio mínimo.</li><li><b>CT-APR-001:</b> Apólice RCV com prêmio mínimo, prêmio do mês <b>acima</b> do mínimo, movimento <b>Pendente</b> (prévia liberada ao corretor). Reproduz o caso do card.</li><li><b>CT-APR-002:</b> Mesma situação com prêmio do mês <b>abaixo</b> do mínimo (o mínimo é aplicado).</li><li><b>CT-APR-003 / 004:</b> Apólice RCV com prêmio mínimo nos status <b>Fechamento</b> e <b>Mov Recebido</b>.</li><li><b>CT-APR-007 a 010:</b> Apólices sem prêmio mínimo e de outros ramos/seguradora, com fechamento; valores lidos na tela antes do relatório.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; ler a versão e confirmar o DoD (card em homologação).</li><li>Grupo A → B → C (exploratório por último, 15 a 30 minutos). Cada CT lê o valor do fechamento (NB) <b>antes</b> de gerar o relatório (NC).</li><li>Cada CT de tela faz login e navega por clique do início. Nenhum CT depende de outro: cada um monta a própria massa.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Relatório = fechamento, por status (o centro do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-001</span><span class="ct-title">Apólice com prêmio mínimo, prêmio do mês acima do mínimo e movimento Pendente: IS Total e Prêmio Total do relatório iguais aos do fechamento (e Prêmio Total diferente de 0,00)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Valor do relatório × fechamento (CA1) — reproduz o card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCV com prêmio mínimo e prêmio do mês acima dele, com a prévia liberada ao corretor (movimento Pendente) — montada pela tela se não existir. Período e apólice fixados no CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Menu Fechamento Mensal, tela de fechamento / prévia da apólice e do período: ler e registrar IS Total, Prêmio Total e prêmio mínimo; capturar (NB).</li><li>Menu Relatórios › Análise de Produção: isolar a apólice, referência = período, «Considerar Prêmio Mínimo» = Não (valor inicial), status Pendente marcado; Exportar e confirmar (NC).</li><li>Ler na planilha a linha da apólice e registrar IS Total e Prêmio Total (ND); comparar com o passo 2 (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha da apólice existe no relatório com status Pendente, e <b>IS Total e Prêmio Total são iguais</b> aos do fechamento (mesmo centavo); o Prêmio Total <b>não</b> sai 0,00. Valor diferente, zerado ou linha ausente é REPROVADO; «arquivo gerado» sem a comparação não aprova. Evidência: captura do fechamento, do filtro, e a planilha com as duas células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-002</span><span class="ct-title">Apólice com prêmio mínimo e prêmio do mês abaixo do mínimo (mínimo aplicado), movimento Pendente: relatório igual ao fechamento</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Valor do relatório × fechamento (CA1) — mínimo aplicado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCV com prêmio mínimo maior que o prêmio apurado do mês, com a prévia liberada ao corretor (Pendente) — montada pela tela se não existir.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Fechamento Mensal, tela da apólice/período: registrar IS Total, Prêmio Total (com o mínimo aplicado) e o prêmio mínimo; capturar (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, mesmo período, «Considerar Prêmio Mínimo» = Não, status Pendente; Exportar e confirmar (NC).</li><li>Ler IS Total e Prêmio Total da linha da apólice (ND) e comparar com o passo 2 (O1); registrar também se o relatório marca que o mínimo foi aplicado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos do fechamento — o Prêmio Total mostra o valor com o mínimo aplicado, nunca abaixo do prêmio mínimo e nunca 0,00. Qualquer diferença é REPROVADO (a regra do piso do prêmio mínimo é a do faturamento: nunca menor que o mínimo). Evidência: fechamento, filtro e planilha com as células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-003</span><span class="ct-title">Apólice com prêmio mínimo e status Fechamento (fechado): relatório igual à tela de Fechamento Mensal</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Valor do relatório × fechamento (CA1) — status Fechamento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCV com prêmio mínimo e competência fechada (fechamento concluído pela tela se necessário).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Fechamento Mensal, tela da apólice/competência: registrar IS Total, Prêmio Total e prêmio mínimo; capturar (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, referência = competência, status Fechamento marcado, «Considerar Prêmio Mínimo» = Não; Exportar e confirmar (NC).</li><li>Ler IS Total e Prêmio Total da linha com status Fechamento (ND) e comparar com o passo 2 (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos do fechamento. Diferença, valor zerado ou linha ausente é REPROVADO. Evidência: fechamento, filtro e planilha com as células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-004</span><span class="ct-title">Apólice com prêmio mínimo e status Mov Recebido: relatório igual ao valor exibido na tela para a apólice</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Valor do relatório × fechamento (CA1) — status Mov Recebido</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCV com prêmio mínimo com movimento recebido na competência (montada pela tela se não existir).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Tela da apólice/competência (Fechamento Mensal / prévia): registrar IS Total, Prêmio Total e prêmio mínimo exibidos; capturar (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, referência = competência, status Mov Recebido marcado, «Considerar Prêmio Mínimo» = Não; Exportar e confirmar (NC).</li><li>Ler IS Total e Prêmio Total da linha (ND) e comparar com o passo 1 (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos exibidos na tela para a apólice e competência (critério do card). Se o relatório mostrar um valor médio diferente do exibido na tela, é REPROVADO e o texto do filtro («apresentada a média…») entra na evidência como causa provável (DI2). Evidência: tela, filtro e planilha com as células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Opção «Considerar Prêmio Mínimo»</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-005</span><span class="ct-title">Filtro «Considerar Prêmio Mínimo» aceita Sim e Não (igual ao sistema anterior) e o relatório é gerado com cada opção</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Filtro (CA2) — seleção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Mesma apólice do CT-APR-001, período do CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Relatórios › Análise de Produção: abrir a tela e ler o estado do campo «Considerar Prêmio Mínimo» (habilitado/desabilitado e valor inicial); capturar (NC).</li><li>Trocar o campo para «Sim», conferir que o valor permanece selecionado, isolar a apólice, status Pendente; Exportar e confirmar; capturar o filtro preenchido e o arquivo gerado.</li><li>Voltar o campo para «Não», repetir a geração e confirmar que o arquivo é gerado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O campo <b>aceita as duas opções</b> (Sim e Não permanecem selecionados) e o relatório é gerado nos dois casos, sem mensagem de erro. Campo travado em «Não», que não troca para «Sim», é REPROVADO (o card pede a seleção funcionando, como no sistema anterior). Evidência: capturas do campo em cada opção e dos dois arquivos.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-006</span><span class="ct-title">Com «Considerar Prêmio Mínimo» = Sim, o Prêmio Total de apólice com prêmio abaixo do mínimo mostra o mínimo; com Não, mostra o prêmio apurado — e os dois casos batem com o fechamento onde ele se aplica</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Filtro (CA2) — efeito no valor</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice do CT-APR-002 (prêmio do mês abaixo do mínimo, Pendente) e apólice do CT-APR-001 (prêmio acima do mínimo).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Fechamento Mensal: registrar, para as duas apólices, o prêmio apurado, o prêmio mínimo e o Prêmio Total exibido (NB).</li><li>Relatórios › Análise de Produção: gerar a apólice abaixo do mínimo com «Considerar Prêmio Mínimo» = Sim e depois = Não (NC); ler o Prêmio Total de cada geração (ND).</li><li>Repetir com a apólice acima do mínimo (Sim e Não) e comparar os quatro valores com o passo 1.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Apólice <b>abaixo</b> do mínimo: com «Sim» o Prêmio Total é o <b>prêmio mínimo</b> (piso do faturamento — nunca abaixo do mínimo); com «Não» é o prêmio apurado, sem o piso. Apólice <b>acima</b> do mínimo: os dois valores são iguais ao do fechamento. O valor sem coerência com essa regra (ex.: mínimo aplicado com «Não» e igual ao apurado com «Sim»; ou 0,00) é REPROVADO. Regra padrão enquanto o time não definir outra para o filtro: o piso do prêmio mínimo (DI3). Evidência: quatro células lidas e valores do fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-006"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Sem regressão em outras apólices, ramos e seguradoras · exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-007</span><span class="ct-title">Apólice RCV sem prêmio mínimo aplicado: relatório igual ao fechamento (sem regressão)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — sem prêmio mínimo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCV sem prêmio mínimo cadastrado, com fechamento do período.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Fechamento Mensal: registrar IS Total e Prêmio Total da apólice/período (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, período, status Fechamento, «Considerar Prêmio Mínimo» = Não; Exportar e confirmar (NC).</li><li>Ler IS Total e Prêmio Total da linha (ND) e comparar com o passo 1 (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos do fechamento. Diferença é REPROVADO (regressão). Evidência: fechamento e planilha com as células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-008</span><span class="ct-title">RCTR-C (ramo 54): IS Total e Prêmio Total do relatório iguais ao fechamento</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — outro ramo nacional</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólice RCTR-C (54) vigente com fechamento do período (regra de um ramo não vale para os outros: este CT não herda a do RCV).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Fechamento Mensal: registrar IS Total e Prêmio Total da apólice RCTR-C/período (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, período, status Fechamento; Exportar e confirmar (NC).</li><li>Ler IS Total e Prêmio Total da linha (ND) e comparar (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos do fechamento. Diferença é REPROVADO. Evidência: fechamento e planilha com as células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-009</span><span class="ct-title">Outra seguradora do HML (ramo nacional com fechamento): IS Total e Prêmio Total iguais ao fechamento</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — outro cliente/seguradora</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Uma segunda seguradora do HML com apólice nacional fechada no período (a QA escolhe pela tela; o código do relatório é compartilhado, então o comportamento do relatório deve ser o mesmo).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da segunda seguradora (único endereço digitado), entrar como operador, registrar a versão e clicar em Nacional (NA).</li><li>Fechamento Mensal: registrar IS Total e Prêmio Total da apólice/período (NB).</li><li>Relatórios › Análise de Produção: isolar a apólice, período, status Fechamento; Exportar e confirmar (NC); ler e comparar (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>IS Total e Prêmio Total iguais</b> aos do fechamento na outra seguradora. Diferença é REPROVADO (a correção não pode quebrar quem não tem o problema). Evidência: fechamento e planilha.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APR-010</span><span class="ct-title">Exploratório (15 a 30 min): combinações de filtro e de status no relatório</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Apólices dos CTs anteriores.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML, Zurich) — único endereço digitado —, entrar como operador, registrar a versão exibida e clicar no módulo Nacional (NA).</li><li>Explorar: período com mais de um mês (cada mês igual ao seu fechamento); critério por filial e por corretor; todos os status marcados ao mesmo tempo; formato de arquivo (quando houver a escolha); apólice com subgrupos (cada subgrupo igual ao seu fechamento); apólice com nome de segurado de teste; valores extremos de prêmio; «Considerar Prêmio Mínimo» = Sim em apólices sem mínimo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada linha do relatório com IS Total e Prêmio Total iguais ao fechamento da apólice/subgrupo/competência e sem tela de erro. Achado com prova de que vem de código não alterado pelo card vira Bug próprio (achado pré-existente); sem prova, é defeito do card. Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APR-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — IS Total e Prêmio Total do relatório iguais ao fechamento / liberação de prévia, com prêmio mínimo aplicado (Pendente, Fechamento, Mov Recebido; prêmio acima e abaixo do mínimo)</td><td>CT-APR-001 · CT-APR-002 · CT-APR-003 · CT-APR-004</td><td>Pendente</td></tr><tr><td>CA2 — «Considerar Prêmio Mínimo» (Sim/Não) funciona</td><td>CT-APR-005 · CT-APR-006</td><td>Pendente</td></tr><tr><td>CA3 — sem regressão em outras apólices, ramos e clientes</td><td>CT-APR-007 · CT-APR-008 · CT-APR-009 · CT-APR-010</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-APR-010</td><td>Pendente</td></tr><tr><td>Definition of Done do card (corrigido, validado, conferido em produção, cliente avisado) · produção</td><td>— sem CT: processo do desenvolvimento e de Produtos; produção é N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios de aceite estão cobertos: valores iguais ao fechamento por status e por posição em relação ao mínimo (CT-APR-001 a 004), seleção e efeito de «Considerar Prêmio Mínimo» (005 e 006) e regressão em outras apólices, ramo e seguradora (007 a 010). O item «Definition of Done» e a produção ficam registrados na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Card ainda não liberado para homologação quando a execução começar (card em In Progress)</td><td>Alta</td><td>Médio — Grupo A reprovaria</td><td>A execução só começa com o card em homologação; se o comportamento esperado não estiver no ambiente, o resultado é REPROVADO com a evidência. A QA não condiciona o teste à versão.</td></tr><tr><td>Texto do filtro diz que Pendente/Mov Recebido mostram a média das faturas, o que pode divergir do fechamento</td><td>Média</td><td>Alto</td><td>O critério de aceite do card é o oráculo (igual ao fechamento); divergência é REPROVADO com o texto do filtro na evidência (DI2).</td></tr><tr><td>Massa com prêmio mínimo e prévia liberada não existe no HML da Zurich</td><td>Média</td><td>Médio</td><td>A QA monta pela tela (apólice, averbações, fechamento, liberação ao corretor); massa é da QA, não é impedimento.</td></tr><tr><td>Exportação lenta (de segundos a vários minutos) lida como falha</td><td>Média</td><td>Baixo</td><td>Timeout longo no script e leitura do arquivo final; lentidão não é veredito.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (04/12/2026) · Sprint 20 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
