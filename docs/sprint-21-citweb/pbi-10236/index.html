@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-10236 · CITWEB legado: o fechamento manual e a prévia passam a pedir o cálculo à API do NSSEG_CITNET</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-10236 · Sprint 21</span>
+    <h1>CITWEB legado: o fechamento manual e a prévia passam a pedir o cálculo à API do NSSEG_CITNET</h1>
+    <div class="sub">CITWEB legado — fechamento manual e prévia pela API do NSSEG-CITNET · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a funcionalidade publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">18</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">18</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/9/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 18 executados · 18 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>18 CTs</strong> (8×P1 · 9×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 18, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 18}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje as telas de prévia e de fechamento manual do CITWEB calculam o valor da fatura por conta própria. O card pede que elas passem a pedir o cálculo ao novo sistema (NSSEG_CITNET), o mesmo que o CITNET e o fechamento automático usam, para a mesma conta mostrar o mesmo valor em todos os lugares. Se o novo sistema estiver fora do ar, o usuário deve receber um aviso claro e nada deve ser gravado.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 18 situações: a prévia do CITWEB mostra os mesmos valores da prévia do CITNET (Nacional, RCV, Internacional e conta com prêmio mínimo proporcional); gerar a prévia não fecha nada; o fechamento manual fecha a conta, com os mesmos valores, registra quem fechou, respeita o vencimento e deixa a fatura pronta para a interface; novo sistema fora do ar (aviso claro, nada gravado, e tudo volta ao normal quando ele volta); conta já fechada e apólice suspensa no mês inteiro continuam sem fatura; o fechamento especial segue igual.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem desenvolvedor atribuído e sem a mudança no ambiente de testes. <b>Ressalva:</b> as situações de «novo sistema fora do ar» precisam ser montadas junto com o desenvolvimento, porque a QA não derruba serviço do ambiente de testes; sem isso ficam pendentes com o motivo e <b>não</b> serão aprovadas só porque «não deu erro».</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa passa a ver o mesmo valor de fatura no CITWEB e no CITNET, e, se o cálculo não puder ser feito, recebe um aviso em vez de uma fatura errada ou pela metade.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Onde o card não fecha o resultado, a QA adotou como regra <b>igual ao que o CITNET mostra para a mesma conta</b> e igual ao que o CITWEB fazia antes. Para ratificar no Gate 2: o card não escreve o texto da «mensagem clara» nem o que a prévia faz com o novo sistema fora do ar; a QA adotou «aviso em português dizendo que a operação não foi concluída, sem termo técnico» e «prévia sem nenhum valor, em vez de um número não confirmado», e registra o texto exato que o sistema mostrar.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB (legado, .NET 4.8)</b> — telas <b>Fechamento Mensal › Prévia</b> e <b>Fechamento Mensal › Emissão</b> (fechamento manual) — e <b>NSSEG_CITNET</b> (API de fechamento). Hoje o CITWEB calcula a prévia e o fechamento por conta própria; o card muda <b>quem calcula</b>: as duas telas passam a <b>chamar a API</b>, com autenticação, e usar a regra centralizada (decisão de refinamento de 03/12/2026, épico «Faturamento automático»). A conta fechada continua <b>seguindo para a interface</b> como hoje.</td></tr><tr><th>Card</th><td>PBI-10236 — «[CITWEB] Fechamento manual e prévia do CITWEB legado chamando a API do NSSEG_CITNET» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · tags citweb, Faturamento Automático e NSSEG-CITNET · 8 pontos · sem tarefas filhas · sem comentários de negócio · 3 critérios funcionais de aceite + critérios técnicos do DoD · feature pai «Fechamento automático sem aprovação pelo CITNET» (épico «Faturamento automático»).</td></tr><tr><th>Tasks de QA</th><td>#10270 [QA] Plano de teste — PBI #10236 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB e do NSSEG_CITNET; a prévia do CITNET (referência de comparação) aponta para a mesma base. O card está em <b>New</b>, sem tarefa de desenvolvimento e sem PR, e depende da chamada entre sistemas na API (cards irmãos do mesmo épico): a execução espera o card em «Pronto para homologação» e a mudança publicada no HML. <b>Produção e staging não entram</b>: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>As duas telas do CITWEB que mostram ou gravam o valor da fatura do mês — a <b>prévia</b> e o <b>fechamento manual</b> — deixam de calcular localmente: passam a <b>pedir o cálculo à API do NSSEG_CITNET</b>. O objetivo de negócio é <b>eliminar a divergência de cálculo entre o CITWEB e o CITNET</b> (medição de sucesso do card): a mesma conta, na mesma competência, tem de mostrar o <b>mesmo valor</b> nos dois sistemas e no fechamento automático. Para quem usa, o fluxo não muda: a prévia continua saindo pela mesma tela, o fechamento manual continua pedindo vencimento e confirmação, e a conta fechada <b>segue para a interface como hoje</b> (card: conta gravada com marca de envio «N» e enviada pela interface). Muda o comportamento quando a API não responde: o usuário recebe uma <b>mensagem clara</b>, o fechamento <b>não é feito</b> e <b>nada é gravado</b>.</p><p><b>Referência do teste:</b> onde o card não define o valor ou o resultado, vale o que o CITNET mostra para a mesma conta (card: «mesmos valores») e o que o CITWEB fazia <b>antes</b> da mudança. O CITWEB aponta para a mesma base do CITNET; a prévia de referência é a de <b>Faturamento › Aprovação de Prévias</b> (grade com quantidade de averbações, valor segurado e prêmio comercial).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-01</b> — A prévia mostra o valor calculado pela API, para conferir antes de fechar</td><td>CT-FMP-001 · CT-FMP-002 · CT-FMP-003 · CT-FMP-004 · CT-FMP-005 · CT-FMP-012</td></tr><tr><td><b>CA-02</b> — O fechamento manual grava pela API, e a conta segue para a interface como hoje</td><td>CT-FMP-006 · CT-FMP-007 · CT-FMP-008 · CT-FMP-009 · CT-FMP-010 · CT-FMP-014 · CT-FMP-015 · CT-FMP-016</td></tr><tr><td><b>CA-03</b> — Mensagem clara quando a API está indisponível, e o usuário sabe que o fechamento não foi feito</td><td>CT-FMP-011 · CT-FMP-012 · CT-FMP-013</td></tr><tr><td>Plano de testes do card — prévia igual à do CITNET · fechamento manual com marca «N» e envio pela interface · API indisponível com mensagem e nada gravado</td><td>CT-FMP-001 a 004 · CT-FMP-006 e 009 · CT-FMP-011</td></tr><tr><td>Monitoramento do card — registro das chamadas à API (sucesso, erro e tempo)</td><td>CT-FMP-010</td></tr><tr><td>Critérios técnicos do DoD do card — testes unitários e de integração, Sonar nível A, PR com 2 aprovadores, evidência anexada, homologação em RELEASE</td><td>— não geram CT: processo/engenharia, garantidos por política de branch e DoD do desenvolvimento</td></tr><tr><td>Regressão e exploratório (NOR_QA_002 seção 11)</td><td>CT-FMP-017 · CT-FMP-018</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (07/12/2026).</b> Descrição (Quem / O quê / Por quê / Onde), contexto, plano de testes, monitoramento, medição de sucesso, critérios de aceite, DoD, card pai (feature), épico e cards irmãos lidos por inteiro; card sem tarefas filhas e sem comentários de negócio (o único comentário é um aviso automático do motor da QA). <b>Tags:</b> citweb e NSSEG-CITNET identificam os sistemas; <b>não há tag de seguradora nem ramo declarado</b> porque o fechamento básico é multi-seguradora e multirramo: inferido do texto («fechamento especial fora do escopo»), sem necessidade de perguntar — o plano amostra Nacional (RCTR-C), RCV e Internacional, cada um com o seu esperado (regra de um ramo não vale para outro). Os critérios têm oráculo observável: <b>valores da prévia do CITNET</b> da mesma conta (card: «mesmos valores»), <b>banco em leitura</b> (conta fechada, fatura gravada e marca de envio «N» — como o card descreve), <b>mensagem exata em tela</b> e <b>registro das chamadas à API</b> (monitoramento do card). <b>Lacunas do próprio card (nenhuma trava o plano, ver DC1 a DC6):</b> texto da «mensagem clara» e comportamento da prévia com a API fora do ar não estão escritos; como provocar a API indisponível no HML; ramos e campos comparados. <b>Não é débito técnico:</b> há comportamento observável e validável pelo usuário (valor da prévia, conta fechada, mensagem de erro). Os critérios técnicos do DoD não viram CT.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — mudança publicada em homologação:</b> O card está em <b>New</b>, sem tarefa de desenvolvimento nem PR, e depende da chamada entre sistemas na API. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a mudança publicada no HML: o CT-FMP-001 registra data/hora e, se o CITWEB ainda calcular localmente (nenhuma chamada à API registrada), a execução fica fora do ciclo (espera legítima, sem veredito).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Referência de «mesmos valores» na prévia</b></td><td>O card manda comparar a prévia do CITWEB com a do CITNET da mesma conta. <b>Posição do QA:</b> usar a prévia de Faturamento › Aprovação de Prévias (CITNET) da mesma apólice, subgrupo e competência; quando a apólice não aparece ali (por exemplo, sem prévia para o corretor), o esperado é calculado das averbações da conta em leitura de banco e conferido com o fechamento anterior. Valor diferente, mesmo em centavos = REPROVADO, com os dois números no resultado. Fonte: features/CITNET/Faturamento/autorizacao-previa-axa-novo-x-legado.md.</td></tr><tr><td><b>DC2</b></td><td><b>Quais campos são comparados na prévia</b></td><td>O card não lista os campos. <b>Posição do QA:</b> comparar o que existe nos dois lados — quantidade de averbações, importância segurada, prêmio comercial e total. Campo que só existe em um dos lados é anotado no resultado e não reprova sozinho.</td></tr><tr><td><b>DC3</b></td><td><b>Ramos e seguradoras amostrados</b></td><td>O card não declara ramo nem seguradora e o fechamento básico vale para todos. <b>Posição do QA:</b> uma conta Nacional (RCTR-C), uma RCV e uma Internacional, de uma seguradora de HML com o CITWEB e o CITNET na mesma base; cada ramo com o seu esperado. Nada do que vale para o RCV é generalizado para os outros ramos.</td></tr><tr><td><b>DC4</b></td><td><b>API indisponível em homologação</b></td><td>A QA <b>não derruba nem altera serviço de HML</b>. <b>Posição do QA:</b> o cenário é montado com o desenvolvimento no card (por exemplo, a configuração do CITWEB apontando para um endereço sem resposta numa janela de teste). Sem um jeito de provocar a falha, os CT-FMP-011, 012 e 013 ficam <b>PENDENTES com o motivo</b>; teste de integração do desenvolvimento é apoio, nunca veredito.</td></tr><tr><td><b>DC5</b></td><td><b>Texto da «mensagem clara»</b></td><td>O card pede «mensagem clara» sem escrever o texto. <b>Posição do QA:</b> exigir mensagem <b>visível ao usuário, em português, que diga que a operação não foi concluída</b>, sem erro técnico (código de status, nome de serviço, rastro de exceção). O texto exato é registrado no resultado do CT e levado a Produtos para ratificar; não trava a execução.</td></tr><tr><td><b>DC6</b></td><td><b>Prévia com a API fora do ar</b></td><td>O card define a mensagem só para o fechamento. <b>Posição do QA (inferência documentada):</b> a prévia segue a mesma regra — mensagem clara e <b>nenhum relatório com valor calculado localmente ou zerado</b>, para não mostrar ao usuário um número que a API não confirmou. Se Produtos preferir outro comportamento, o CT-FMP-012 é ajustado antes da execução.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Prévia do CITWEB (Nacional e Internacional) com a API disponível: valores iguais aos da prévia do CITNET para a mesma conta e competência, e prévia que não fecha nem grava nada.</li><li>Fechamento manual do CITWEB com a API disponível: conta fechada, valores iguais aos da prévia e do CITNET, usuário que fechou, vencimento informado, envio pela interface e registro das chamadas à API.</li><li>API indisponível: mensagem clara ao usuário, nada gravado e recuperação quando a API volta (fechamento e prévia).</li><li>Regras do fechamento preservadas: conta já fechada, vencimento e apólice com suspensão total no mês.</li><li>Regressão (fechamento especial, mais de uma fatura no mês) e exploratório.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção; staging é de Produtos e do desenvolvimento (N/A).</li><li><b>Cards irmãos do épico:</b> habilitação da chamada entre sistemas na API (identidade de serviço), regras do fechamento na API, reforma tributária no cálculo, Hangfire do fechamento automático, regra FATAUT, estado de erro e reenvio, emissão online — cada um tem o seu plano.</li><li><b>Fechamento especial</b> (fora do escopo do épico) — só regressão: continua como hoje.</li><li><b>Teste de desempenho e estresse da API</b> — card próprio do épico.</li><li><b>Critérios técnicos do DoD do card</b> (testes unitários e de integração, Sonar, PR, homologação em RELEASE) — processo, fora da homologação.</li><li>Alteração de serviço, configuração ou dado de negócio do HML pela QA.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 07/12/2026:</b> nenhum CT foi executado por este plano e <b>a mudança ainda não está em homologação</b> (card em New, sem tarefa de desenvolvimento e sem PR; a chamada entre sistemas na API é de cards irmãos ainda em New). Quando houver execução, a QA registra em cada CT a seguradora, o ramo, a competência, a conta, a hora e o que as telas, o banco e o registro mostraram. Usuários, contas e valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB e do NSSEG_CITNET (endereços no arquivo de ambiente do time), prévia do CITNET e leitura do registro do servidor (Graylog). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>Massa de contas</b> — A QA resolve na pré-verificação, por leitura de banco e, quando faltar, pela tela: contas com averbações abertas na competência em Nacional (RCTR-C), RCV e Internacional; conta com prêmio mínimo e vigência parcial; conta já fechada; conta de apólice com suspensão total no mês. Valores no guia privado.</li><li><b>Falha controlada</b> — API indisponível montada com o desenvolvimento no card (DC4); a QA não derruba serviço.</li><li><b>Perfil e acesso</b> — Usuário interno da QA no CITWEB e no CITNET (login e senha de HML nunca são impeditivo: a QA cria ou edita o usuário pela tela, sem gravar senha em documento).</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): tela desde o login, relatório exportado, leitura das contas antes e depois, comparação com o CITNET e registro das chamadas; sem dado de cliente nem credencial.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Prévia (CITWEB):</b> login por clique → Nacional (ou Internacional) → Fechamento Mensal › Prévia → Filial, Ramo, Apólice, SubGrupo e Referência → Exportar → modal «Confirma a(s) impressão(ões)?» (exclusivo do Nacional) → Sim.</li><li><b>N2 — Fechamento manual (CITWEB):</b> Fechamento Mensal › Emissão → Tipo de Seleção Apólice, Filial, Ramo, Apólice e Referência → Selecionar → Editar na linha → Data de Vencimento → Confirmar → Processar → modal «Confirma o processamento do(s) Fechamento(s) Mensal(ais)?» → Sim.</li><li><b>N3 — Conferência do que foi fechado (CITWEB):</b> Fechamento Mensal › Impressão → fatura emitida; coluna «Usuario da inclusão» e valores da fatura.</li><li><b>N4 — Referência (CITNET):</b> login → Faturamento › Aprovação de Prévias → Consultar a mesma apólice, subgrupo e competência; ler quantidade de averbações, valor segurado e prêmio comercial. Somente consulta: nada é aprovado nem rejeitado.</li><li><b>N5 — Banco em leitura:</b> situação da conta antes e depois (conta fechada, fatura gravada, marca de envio «N» e vencimento); a QA não grava dado de negócio.</li><li><b>N6 — Registro do servidor:</b> buscar as linhas da chamada à API (sucesso, erro e tempo) no horário do CT, sem copiar dado de cliente.</li><li><b>N7 — Registro do CT:</b> data/hora, seguradora, ramo, competência, conta (mascarada), o que a tela, o banco e o registro mostraram e o resultado.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Conta Nacional (RCTR-C) com averbações abertas na competência:</b> CT-FMP-001, 005 a 010 e 014 a 016.</li><li><b>Conta RCV com averbações abertas na competência:</b> CT-FMP-002.</li><li><b>Conta Internacional com averbações na referência:</b> CT-FMP-003.</li><li><b>Conta com prêmio mínimo e vigência parcial no mês:</b> CT-FMP-004.</li><li><b>Conta já fechada na competência:</b> CT-FMP-014.</li><li><b>Conta de apólice com suspensão total no mês:</b> CT-FMP-016.</li><li><b>Cenário de API indisponível:</b> CT-FMP-011 a 013 (DC4).</li><li><b>Dados fixos nos CTs:</b> Valores concretos (seguradora, ramo, conta, competência, valores) ficam no guia privado e são reconfirmados no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação (acesso às duas telas, ao CITNET e ao registro; massa; acordo com o desenvolvimento para a API indisponível).</li><li>Grupo A (CT-FMP-001 a 005) → Grupo B (006 a 010) → Grupo D (014 a 016) → Grupo C (011 a 013) por último, pois exige API indisponível montada → Grupo E (017 e 018).</li><li>Uma conta por CT de fechamento: conta já fechada não serve de massa para o CT seguinte; conferir o estado antes de cada fechamento.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Prévia pela API: valores iguais aos da prévia do CITNET e prévia que só consulta</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-001</span><span class="ct-title">Prévia Nacional (RCTR-C) com averbações: os valores do relatório são iguais aos da prévia do CITNET para a mesma conta e competência</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (oráculo: prévia do CITNET × relatório exportado; discriminador: chamada à API registrada)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD). Conta Nacional RCTR-C com averbações abertas na competência (leitura em banco); valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a prévia da conta no CITNET e ler quantidade de averbações, valor segurado e prêmio comercial (N4).</li><li>Gerar a prévia da mesma conta e competência no CITWEB, Relação de Embarques, e abrir o arquivo exportado (N1).</li><li>Buscar no registro do servidor a chamada à API do mesmo horário (N6) e comparar os valores, campo a campo (DC1 e DC2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Quantidade de averbações, importância segurada, prêmio comercial e total do relatório do CITWEB são <b>iguais aos do CITNET</b> (mesmos centavos), e o <b>registro mostra a chamada à API daquela prévia</b>. Qualquer diferença de valor, ou prévia gerada sem nenhuma chamada registrada (cálculo local), = REPROVADO, com os dois números no resultado. Evidência: relatório, tela do CITNET e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-002</span><span class="ct-title">Prévia RCV (ramo 59): os valores do relatório são iguais aos da prévia do CITNET, com o prêmio no padrão do RCV</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (ramo específico; regra de um ramo não vale para os outros)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta RCV com averbações abertas na competência (leitura em banco). No CITNET, escolher o Ramo 59 na consulta para listar as averbações do RCV.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a prévia da conta RCV no CITNET com o Ramo 59 escolhido e ler os valores (N4).</li><li>Gerar a prévia da mesma conta no CITWEB, Relação de Embarques Simplificada (RCV não exibe campo de mês e ano), e abrir o arquivo (N1).</li><li>Comparar os valores e conferir a chamada no registro (N6).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Valores do relatório do CITWEB <b>iguais aos do CITNET</b> para a conta RCV e chamada à API registrada. Diferença de valor, conta RCV sem averbação listada ou prévia sem chamada à API = REPROVADO. Evidência: relatório, tela do CITNET e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-003</span><span class="ct-title">Prévia Internacional: os valores do relatório são iguais aos da prévia do CITNET para a mesma conta e competência</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (módulo Internacional)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta Internacional com averbações na referência (leitura em banco). No CITWEB Internacional, o mês e ano da referência é obrigatório e a prévia não tem o modal de confirmação do Nacional.</li></ul>
+      <h4>Passos</h4><ol><li>Ler os valores da conta no CITNET (N4).</li><li>No CITWEB, Internacional › Fechamento Mensal › Prévia, informar a referência, gerar Relação ou Resumo de Embarques e abrir o arquivo (N1).</li><li>Comparar os valores e conferir a chamada no registro (N6).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Valores do relatório <b>iguais aos do CITNET</b>, com chamada à API registrada. Diferença de valor ou prévia sem chamada = REPROVADO. Evidência: relatório, tela do CITNET e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-004</span><span class="ct-title">Prévia de conta com prêmio mínimo e vigência parcial no mês: o valor segue a regra do prêmio mínimo proporcional e é igual ao do CITNET</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (borda de cálculo; oráculo: regra do prêmio mínimo proporcional × CITNET)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta com prêmio mínimo e vigência que começa ou termina no meio do mês (leitura em banco ou montada pela tela). Esperado calculado pela regra: prêmio mínimo ÷ dias do mês × dias válidos (fonte: regras de prêmio mínimo do projeto).</li></ul>
+      <h4>Passos</h4><ol><li>Calcular o esperado pela regra e ler a linha da conta na prévia do CITNET (N4).</li><li>Gerar a prévia da mesma conta no CITWEB (N1) e abrir o arquivo.</li><li>Comparar os três números: regra, CITNET e CITWEB.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os três números são <b>iguais</b> (mesmos centavos). Diferença entre o CITWEB e o CITNET, ou entre os dois e a regra, = REPROVADO, com os números no resultado. Sem conta com essa característica e sem como montá-la pela tela = PENDENTE com o motivo. Evidência: cálculo, tela do CITNET e relatório; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-005</span><span class="ct-title">Gerar a prévia só consulta: nenhuma conta é fechada e nenhuma fatura é gravada</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (discriminador: a prévia não pode fechar de verdade ao chamar a API; banco em leitura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta com averbações na competência. Leitura de banco antes e depois.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a situação da conta antes: aberta, sem fatura gravada (N5).</li><li>Gerar a prévia da conta no CITWEB (N1) e repetir a geração uma segunda vez.</li><li>Ler a situação da conta depois (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta continua <b>aberta, sem fatura gravada e sem marca de envio</b> depois das duas gerações, e o relatório sai normalmente. Conta fechada, fatura criada ou marca de envio gravada pela prévia = REPROVADO. Evidência: leituras antes e depois e o relatório; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Fechamento manual pela API: conta fechada, valores, usuário, envio pela interface e registro da chamada</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-006</span><span class="ct-title">Fechamento manual Nacional conclui: conta fechada, fatura gravada com marca de envio «N» e mensagem de sucesso igual à de hoje</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (positivo; banco em leitura + tela; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD). Conta Nacional aberta com averbações, a mesma do CT-FMP-001 quando ainda aberta; vencimento a informar no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a situação da conta antes: aberta, sem fatura (N5).</li><li>Fechar a conta pela tela: Fechamento Mensal › Emissão, Editar, vencimento, Confirmar, Processar e Sim (N2).</li><li>Ler a conta depois (N5) e a fatura na reimpressão (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O fechamento conclui com a <b>mesma mensagem e o mesmo download de antes</b>, a conta fica <b>fechada, com fatura gravada e marca de envio «N»</b> (pronta para a interface, como descreve o card). Conta que continua aberta, fatura sem marca «N» ou mensagem diferente da de hoje = REPROVADO. Evidência: tela desde o login, leituras antes e depois e a reimpressão; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-007</span><span class="ct-title">Os valores da fatura fechada são iguais aos da prévia, aos do CITNET e ao cálculo anterior do CITWEB</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (medição de sucesso do card: sem divergência em relação ao CITNET)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta fechada no CT-FMP-006, com a prévia do CT-FMP-001 já guardada. Valores do CITNET lidos antes do fechamento.</li></ul>
+      <h4>Passos</h4><ol><li>Ler os valores da fatura gravada na reimpressão e no banco (N3 e N5).</li><li>Comparar, valor a valor, com a prévia do CT-FMP-001 e com a prévia do CITNET (N4).</li><li>Comparar com o resultado do cálculo anterior do CITWEB para a mesma conta (DC1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Prêmio, importância segurada e total da fatura são <b>iguais</b> aos da prévia e aos do CITNET (mesmos centavos). Qualquer diferença entre prévia e fatura, ou entre o CITWEB e o CITNET = REPROVADO, com os números no resultado. Evidência: comparação valor a valor; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-008</span><span class="ct-title">O fechamento manual grava o usuário logado como quem fechou, e não o usuário do fechamento automático</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (regra do épico: fechamento manual grava o usuário logado; oráculo: coluna da reimpressão)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Fatura do CT-FMP-006, fechada pelo usuário interno da QA logado no CITWEB.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Fechamento Mensal › Impressão e localizar a fatura fechada no CT-FMP-006 (N3).</li><li>Ler a coluna «Usuario da inclusão».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A coluna mostra o <b>usuário que fechou pela tela</b> e <b>não</b> o usuário do fechamento automático (FATAUT). Usuário diferente do logado, coluna vazia ou FATAUT = REPROVADO. Evidência: grade da reimpressão; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-009</span><span class="ct-title">A conta fechada segue para a interface como hoje: a interface manual envia a fatura e o estado de envio muda</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (plano de testes do card: conta enviada pela interface; EXECUTAR SE: interface manual disponível no tenant)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Fatura do CT-FMP-006 com marca de envio «N». Interface manual de envio de faturas disponível no HML do tenant.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a marca de envio da fatura antes (N5).</li><li>Acionar a interface manual de envio da fatura, como hoje, e esperar o envio.</li><li>Ler a marca de envio e o retorno da fatura depois (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A fatura <b>sai do estado «pronta para envio» e segue o fluxo de hoje</b> (envio e retorno iguais aos de uma fatura fechada antes do card). Fatura fechada pela API que a interface não enxerga, que não muda de estado ou com envio diferente do de hoje = REPROVADO. Interface indisponível no tenant = PENDENTE com o motivo. Evidência: leituras antes e depois e a tela da interface; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-010</span><span class="ct-title">O registro do CITWEB mostra a chamada à API de cada prévia e fechamento (sucesso, erro e tempo), sem credencial nem dado sigiloso</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — monitoramento do card (oráculo: registro do servidor)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Execuções dos CT-FMP-001, 006 e 011 com horário anotado. Acesso de leitura ao registro do HML.</li></ul>
+      <h4>Passos</h4><ol><li>Buscar no registro as linhas das execuções (N6).</li><li>Conferir, para cada uma, o resultado (sucesso ou erro) e o tempo de resposta.</li><li>Procurar senha, token ou dado de cliente nas linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada prévia e cada fechamento tem <b>uma linha com o resultado e o tempo</b> da chamada (e o motivo, quando erro); <b>nenhuma credencial ou token</b> nas linhas. Chamada sem linha, resultado ausente ou credencial exposta = REPROVADO. Registro inacessível = PENDENTE com o motivo. Evidência: busca e contagem, sem dado de cliente; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-010"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — API indisponível: mensagem clara ao usuário e nada gravado</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-011</span><span class="ct-title">API indisponível no fechamento manual: o usuário recebe mensagem clara, o fechamento não é feito e nada é gravado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (negativo; EXECUTAR SE: API indisponível montada com o desenvolvimento, DC4; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Cenário de API sem resposta montado com o desenvolvimento (DC4). Conta aberta com averbações; valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a situação da conta antes: aberta, sem fatura (N5).</li><li>Tentar fechar a conta pela tela até o fim do processar (N2) e ler a mensagem exata exibida.</li><li>Ler a situação da conta depois (N5) e a reimpressão (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela mostra <b>mensagem clara, em português, dizendo que o fechamento não foi concluído</b>, sem erro técnico (DC5), e a conta continua <b>aberta, sem fatura e sem marca de envio</b>; nada aparece na reimpressão. Fechamento feito sem a API, conta gravada pela metade, tela sem resposta ou mensagem com erro técnico = REPROVADO. Sem como provocar a API indisponível = PENDENTE com o motivo (DC4). Evidência: mensagem exata, leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-012</span><span class="ct-title">API indisponível na prévia: o usuário recebe mensagem clara e nenhum relatório com valor calculado localmente ou zerado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (inferência documentada DC6; EXECUTAR SE: API indisponível montada, DC4)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Cenário de API sem resposta (DC4). Conta com averbações na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Gerar a prévia da conta no CITWEB (N1) com a API sem resposta.</li><li>Ler a mensagem exata e conferir se algum arquivo foi gerado ou baixado.</li><li>Conferir no registro o erro da chamada (N6).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Mensagem clara</b> (DC5) e <b>nenhum arquivo com valores</b> gerado ou baixado; o registro mostra o erro da chamada. Relatório com valor calculado localmente, relatório com valores zerados ou tela travada = REPROVADO. Sem como provocar a falha = PENDENTE com o motivo. Evidência: mensagem exata e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-013</span><span class="ct-title">Quando a API volta, a mesma conta fecha normalmente, com uma só fatura, sem resíduo da tentativa que falhou</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (recuperação; EXECUTAR SE: CT-FMP-011 executado)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta do CT-FMP-011 ainda aberta e API restabelecida.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a conta antes (N5).</li><li>Repetir o fechamento pela tela (N2).</li><li>Ler a conta depois e contar as faturas gravadas (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O fechamento conclui como no CT-FMP-006, com <b>uma única fatura</b> e marca de envio «N», e os valores iguais aos do CITNET. Fatura duplicada, resíduo da tentativa anterior ou nova falha sem causa = REPROVADO. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-013"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Regras do fechamento preservadas: conta já fechada, vencimento e suspensão</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-014</span><span class="ct-title">Conta já fechada na competência não é fechada de novo pelo fechamento manual, como hoje</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (regra preservada; referência: comportamento de hoje)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta fechada no CT-FMP-006.</li></ul>
+      <h4>Passos</h4><ol><li>Em Fechamento Mensal › Emissão, selecionar a mesma apólice e referência (N2).</li><li>Observar se a conta aparece para fechar e, se aparecer, tentar processar.</li><li>Ler a conta depois (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Comportamento <b>igual ao de antes da mudança</b>: a conta fechada não gera segunda fatura. Fatura duplicada ou erro técnico novo = REPROVADO. Evidência: tela e leitura de banco; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-014"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-015</span><span class="ct-title">A data de vencimento informada no fechamento manual é a gravada na fatura</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (dado que segue para a interface; oráculo: banco em leitura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta, diferente da usada nos CTs anteriores. Data de vencimento diferente da sugerida pela tela, no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Fechar a conta informando um vencimento diferente do sugerido (N2).</li><li>Ler o vencimento da fatura no banco e na reimpressão (N3 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O vencimento gravado é <b>exatamente o informado</b>. Vencimento diferente do informado ou vazio = REPROVADO. Evidência: tela do modal e leitura da fatura; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-015"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-016</span><span class="ct-title">Apólice com suspensão total no mês inteiro não gera fatura no fechamento manual, como hoje</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (regra de negócio: suspensão do mês inteiro não gera fatura; fonte: regras de negócio do projeto)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com suspensão cobrindo o mês inteiro da competência (leitura em banco ou montada pela tela).</li></ul>
+      <h4>Passos</h4><ol><li>Em Fechamento Mensal › Emissão, selecionar a apólice e a referência (N2).</li><li>Observar o que a tela oferece e tentar fechar se for possível.</li><li>Ler a situação da conta (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma fatura é gerada</b> para a apólice suspensa o mês inteiro, com o mesmo comportamento da tela de antes. Fatura gerada para apólice com suspensão total no mês = REPROVADO. Sem apólice assim e sem como montá-la = PENDENTE com o motivo. Evidência: tela e leitura de banco; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-016"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Regressão e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-017</span><span class="ct-title">Sem regressão: o fechamento especial continua funcionando como hoje</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — fechamento especial fora do escopo do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com averbações abertas e subgrupos, fora das contas dos CTs anteriores.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no CITWEB por clique e abrir Fechamento Mensal › Emissão especial.</li><li>Selecionar a apólice, a referência, o subgrupo e as averbações e processar, com vencimento (N2 e variante especial).</li><li>Conferir a mensagem e o download.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O fechamento especial conclui com a <b>mesma mensagem e os mesmos valores de antes</b>. Falha nova ou valor diferente do esperado = REPROVADO. Evidência: tela desde o login; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-017"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FMP-018</span><span class="ct-title">Exploratório (15 a 30 min): clique duplo em Processar, API lenta, sessão expirada durante o fechamento e usuário sem permissão</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada e massa dos CTs anteriores. Guiado por risco: duplo clique em Processar, API lenta, sessão que expira no meio, perfil sem acesso a Fechamento Mensal, prévia de conta sem averbação.</li></ul>
+      <h4>Passos</h4><ol><li>Clicar duas vezes seguidas em Processar e ver se há fatura duplicada.</li><li>Fechar com API lenta e observar a tela e o tempo; deixar a sessão expirar e tentar processar.</li><li>Registrar qualquer travamento, erro técnico ou valor divergente.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem fatura duplicada, sem tela travada e sem erro técnico sem tratamento. O que divergir do comportamento de hoje é registrado como observado. Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: capturas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FMP-018"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-01 — A prévia mostra o valor calculado pela API, para conferir antes de fechar</td><td>CT-FMP-001 · CT-FMP-002 · CT-FMP-003 · CT-FMP-004 · CT-FMP-005 · CT-FMP-012</td><td>Pendente</td></tr><tr><td>CA-02 — O fechamento manual grava pela API e a conta segue para a interface como hoje</td><td>CT-FMP-006 · CT-FMP-007 · CT-FMP-008 · CT-FMP-009 · CT-FMP-010 · CT-FMP-014 · CT-FMP-015 · CT-FMP-016</td><td>Pendente</td></tr><tr><td>CA-03 — Mensagem clara quando a API está indisponível (o usuário sabe que o fechamento não foi feito)</td><td>CT-FMP-011 · CT-FMP-012 · CT-FMP-013</td><td>Pendente</td></tr><tr><td>Plano de testes do card — prévia igual à do CITNET · marca «N» e envio pela interface · API indisponível com mensagem e nada gravado</td><td>CT-FMP-001 · CT-FMP-002 · CT-FMP-003 · CT-FMP-004 · CT-FMP-006 · CT-FMP-009 · CT-FMP-011</td><td>Pendente</td></tr><tr><td>Monitoramento do card — registro das chamadas à API (sucesso, erro e tempo)</td><td>CT-FMP-010</td><td>Pendente</td></tr><tr><td>Medição de sucesso — fechamento manual e prévia sem divergência em relação ao CITNET</td><td>CT-FMP-001 · CT-FMP-007</td><td>Pendente</td></tr><tr><td>Regressão e exploratório (NOR_QA_002 seção 11)</td><td>CT-FMP-017 · CT-FMP-018</td><td>Pendente</td></tr><tr><td>Critérios técnicos do DoD do card (testes unitários e de integração, Sonar, PR com 2 aprovadores, evidência anexada, homologação em RELEASE)</td><td>— não geram CT: processo/engenharia, garantidos fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 3 critérios de aceite funcionais do card, o plano de testes, o monitoramento e a medição de sucesso do próprio card mapeados a CTs (100%), com oráculo na prévia do CITNET, banco em leitura, mensagem exata em tela e registro das chamadas à API, mais discriminadores (chamada registrada na API; a prévia não fecha conta), controles positivos, regressão e exploratório. Os critérios técnicos do DoD (testes unitários, Sonar, PR, RELEASE) ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto). Os CTs de API indisponível (011 a 013) dependem de cenário montado com o desenvolvimento.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Mudança não publicada em homologação (card em New, sem tarefa nem PR; chamada entre sistemas na API em cards irmãos ainda em New) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a mudança publicada (DoD do dev); sem isso, espera legítima, sem veredito.</td></tr><tr><td>Não haver jeito de provocar a API indisponível no HML sem derrubar serviço</td><td>Alta</td><td>Alta</td><td>Cenário montado com o desenvolvimento no card (DC4); sem ele, CT-FMP-011, 012 e 013 ficam PENDENTES com o motivo, nunca aprovados por «não deu erro».</td></tr><tr><td>Aprovar prévia ou fechamento sem provar que a API foi chamada (o cálculo local continuaria respondendo)</td><td>Média</td><td>Alta</td><td>CT-FMP-001 a 003 e 010 exigem a chamada registrada na API; prévia ou fechamento sem chamada = REPROVADO.</td></tr><tr><td>A prévia chamar a API e, sem querer, fechar a conta</td><td>Média</td><td>Alta</td><td>CT-FMP-005 lê o banco antes e depois da prévia; conta fechada pela prévia = REPROVADO.</td></tr><tr><td>Diferença de valor só aparecer em contas de perfil particular (prêmio mínimo proporcional, RCV, Internacional)</td><td>Média</td><td>Alta</td><td>CT-FMP-002, 003 e 004 comparam valor a valor com o CITNET em perfis diferentes; divergência é REPROVADO com os dois números.</td></tr><tr><td>Interface manual de envio indisponível no tenant de teste</td><td>Média</td><td>Média</td><td>CT-FMP-009 fica PENDENTE com o motivo; os demais CTs seguem.</td></tr><tr><td>Conta usada em um CT deixa de servir de massa nos seguintes (já fechada)</td><td>Alta</td><td>Baixa</td><td>Uma conta por CT de fechamento, estado conferido antes de cada um; massa montada pela tela quando faltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
