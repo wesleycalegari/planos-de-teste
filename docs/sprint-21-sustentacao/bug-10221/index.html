@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10221 · [CITNET] Corretor logado: a lista de apólices mostra só as apólices da própria corretora, e todas elas</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10221 · Sprint 21 Sustentação</span>
+    <h1>[CITNET] Corretor logado: a lista de apólices mostra só as apólices da própria corretora, e todas elas</h1>
+    <div class="sub">CITNET — lista de apólices do corretor (averbações e aprovação de prévias) · Ambiente: HML (Berkley) · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">12</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">12</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 12 executados · 12 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>12 CTs</strong> (8×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 12, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 12}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Uma corretora usuária do CITNET (Berkley) relatou duas coisas: primeiro, ao escolher a apólice na tela de cadastro de averbações, apareciam apólices de <b>outra</b> corretora; depois, nas telas de cadastro de averbações e de aprovação de prévias, <b>nenhuma</b> apólice passou a aparecer — nem as dela, nem com um usuário novo. O card pede que cada corretora veja <b>somente as suas apólices e todas elas</b>, sem mudar nada para as outras corretoras.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos entrar no CITNET como corretor e conferir, nas telas de averbação (nacional e importação) e de aprovação de prévias, que a lista é exatamente a das apólices daquela corretora: nenhuma de outra corretora e nenhuma faltando. Também com um usuário recém-criado, com corretoras que têm o mesmo código SUSEP, com um corretor de muitas apólices e com corretores de filiais diferentes que têm o mesmo código. Depois conferimos que segurado, usuário interno e uma segunda seguradora seguem como sempre.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» (a correção ainda não foi entregue). Os testes começam quando o card for liberado para homologação. <b>Ressalva do ambiente de testes:</b> a corretora do card não existe no ambiente de testes da Berkley; a reprodução usa corretores equivalentes que já existem lá (inclusive um caso em que corretores diferentes compartilham o mesmo código SUSEP e outro em que o mesmo número de corretor existe em filiais diferentes).</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Cada corretora passa a ver só as apólices dela, completas. Quem já via certo não percebe diferença.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: o card pergunta se o vínculo corretor × apólice é pelo SUSEP ou pelo código do corretor; a QA leu no sistema que o vínculo é pelo <b>código do corretor</b> (o SUSEP é só um dado do cadastro) e testa assim. Se Produtos quiser outra regra, basta avisar no card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET</b> (legado) — Averbações (nacional e internacional/importação) e Faturamento › Aprovação de Prévias: <b>lista de apólices oferecida ao corretor logado</b>.</td></tr><tr><th>Card</th><td>BUG-10221 — «CITNET exibe apólices de outras corretoras e depois deixa de exibir apólices da própria corretora» (chamado de suporte do cliente) · board <b>Sustentação</b> · estado <b>Pronto para desenvolvimento</b> · tag BERKLEY · sem tarefas filhas · 3 critérios de aceite.</td></tr><tr><th>Tasks</th><td>#10223 [QA] Plano de teste — BUG #10221 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML do CITNET da Berkley (perfil corretor) e, para regressão, de uma segunda seguradora. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O card relata, para uma corretora do cliente Berkley, <b>dois sintomas</b> na escolha da apólice do CITNET: (1) a lista incluía apólice vinculada a <b>outra</b> corretora, mesmo com o código SUSEP da corretora preenchido corretamente no cadastro; (2) depois das validações do suporte, <b>nenhuma</b> apólice passou a aparecer nas telas de cadastro de averbações e de aprovação de prévias, inclusive com um usuário e senha novos. O esperado é que o corretor veja <b>somente e todas</b> as apólices vinculadas à própria corretora, sem regressão para as demais corretoras.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — corretor com cadastro correto, nas telas de cadastro de averbações e de aprovação de prévias, vê somente as apólices vinculadas à sua corretora</td><td>CT-CAC-001 · 002 · 003 · 005 · 006 · 007</td></tr><tr><td><b>CA2</b> — nenhuma apólice de outra corretora aparece na lista</td><td>CT-CAC-001 · 002 · 003 · 004 · 007 · 008</td></tr><tr><td><b>CA3</b> — outro corretor qualquer não sofre regressão</td><td>CT-CAC-004 · 009 · 010 · 011</td></tr><tr><td>Segundo sintoma («nenhuma apólice exibida», inclusive com usuário novo) — não faz parte dos 3 critérios, mas está no relato e na descrição do card</td><td>CT-CAC-005 · 006 · 007 · 008</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CAC-012</td></tr></table><p><b>Critérios de processo, sem CT:</b> «correção implementada», «cliente avisado» e a conferência em produção (Definition of Done do card) são do desenvolvimento/suporte; produção é N/A para a QA.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 07/12/2026:</b> seguradora identificada pela tag do card (BERKLEY) ✓; sistema (CITNET) pelo título e pela descrição (o card não traz tag de sistema) ✓ · Bug com contexto, passos para reproduzir, comportamento atual, comportamento esperado, ambiente e evidências anexadas ✓ · critérios de aceite com oráculo observável: a lista de apólices exibida na tela comparada com a lista de apólices vinculadas ao corretor lida por consulta somente leitura ✓ · ramos: o card cita a importação e a aprovação de prévias; o plano cobre importação e o nacional (RCTR-C) pela tela, sem generalizar regra de um ramo para os outros ✓ · descrição, passos, comportamento atual/esperado, critérios, 10 anexos do chamado e o único comentário (nota automática sem informação de negócio) lidos; o card não tem tarefas filhas. <b>As duas perguntas «a confirmar com o time» do card não bloqueiam o plano:</b> (a) a regra de vínculo corretor × apólice foi <b>derivada do sistema</b> (código do corretor da filial, não o SUSEP — ver decisão DI2); (b) os passos exatos do segundo sintoma não foram informados — o plano cobre as duas telas citadas, usuário novo e as combinações de massa que o ambiente permite. <b>Não é débito técnico</b> (a lista exibida é observável na tela) <b>e não é vulnerabilidade tratada fora da QA</b>: o card é bug funcional da lista, com oráculo de tela.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: ainda sem correção entregue nem liberado para homologação. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade «fora da QA»</b></td><td>A lista exibida é observável na tela e comparável com o vínculo lido do banco; é bug funcional com oráculo de produto. Entra no fluxo de Bug da Sustentação.</td></tr><tr><td><b>DI2</b></td><td><b>Regra de vínculo corretor × apólice (pergunta do card)</b></td><td>Derivada do sistema: o corretor logado só enxerga apólices cujo <b>código de corretor</b> (por filial) é o dele — o SUSEP não entra no vínculo (é dado do cadastro do corretor, lido de 07/12/2026: corretores diferentes com o mesmo SUSEP existem). O critério de aceite do card («somente as apólices da própria corretora») é o oráculo; a regra é a de uso no sistema. Se Produtos quiser outra, avisa no card.</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo da lista</b></td><td>Igualdade com (B) ∩ (L): a lista do interno na mesma tela (base) restrita ao que o banco diz que é do corretor. Cobre as duas direções do card: «apólice de outra corretora aparece» e «apólice da própria some».</td></tr><tr><td><b>DI4</b></td><td><b>Segundo sintoma sem passos</b></td><td>O card não traz passos do «nenhuma apólice»; o plano o cobre com usuário novo, volume, SUSEP repetido e número igual em filiais diferentes — o que o ambiente permite. O que não reproduzir é registrado como limite, não como aprovado.</td></tr><tr><td><b>DI5</b></td><td><b>Mesmo número de corretor em filiais diferentes</b></td><td>O cadastro de corretor é por filial + código; corretor de outra filial com o mesmo número é <b>outra corretora</b> e, por isso, não entra na lista (CA2). Se a execução mostrar que a própria tela filtra por filial, o CT-CAC-008 aprova pela lista, sem inventar defeito.</td></tr><tr><td><b>DI6</b></td><td><b>Massa e usuário</b></td><td>A corretora do card não existe no HML da Berkley: a reprodução usa corretores equivalentes. Usuário de corretor inexistente é massa da QA: cria usuário próprio pela tela (senha só no arquivo de ambiente), sem mexer em conta compartilhada e sem criar usuário no provedor de login corporativo.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente: os critérios têm oráculo observável e a regra padrão (vínculo pelo código do corretor, lido no sistema) cobre a dúvida do card.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Lista de apólices oferecida ao corretor: averbação nacional (RCTR-C), averbação de importação (provisória e definitiva) e aprovação de prévias — só as apólices dele, todas elas.</li><li>Usuário novo de corretor; corretores com SUSEP repetido; corretor de volume alto; corretores com o mesmo número em filiais diferentes.</li><li>Regressão nos perfis segurado e interno e em uma segunda seguradora.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); a conferência «em produção» da Definition of Done do card é do desenvolvimento/suporte.</li><li><b>O que se faz depois de escolher a apólice</b> (gravar averbação, aprovar prévia, cálculos) — fora deste card.</li><li><b>Cadastros do CITWEB</b> (corretor, apólice) — usados só como massa e leitura; a QA não altera o cadastro de corretor de HML compartilhado (cria apenas usuário próprio).</li><li><b>Regra de um ramo não vale para os outros:</b> o RCTR-C (nacional) e a importação são exercidos separadamente; o plano não generaliza um para o outro.</li><li><b>Outros relatórios do corretor</b> (consultas e relatórios do CITNET) — só no exploratório; se houver achado pré-existente, vira Bug próprio com prova.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Nenhum CT foi executado por este plano.</b> A massa foi <b>medida em 07/12/2026 por consulta somente leitura</b> ao banco do HML da Berkley (contagens abaixo) e é reconfirmada antes de cada CT. <b>A corretora do card não existe no HML da Berkley</b> (nenhum corretor com o nome ou o SUSEP do card): a reprodução usa corretores equivalentes que já existem. O caminho de menu foi lido da camada de tela do CITNET (build de maio/2026) e é <b>conferido por clique na execução</b> — o nome exato de cada item é registrado no resultado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET da Berkley, perfil <b>corretor</b>, e HML de uma segunda seguradora (regressão); perfis <b>segurado</b> e <b>interno</b> para o contraste (endereços e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor ou banco fora do ar ≠ CT reprovado (banco sem resposta = VPN desligada: a QA religa e segue).</li><li><b>⛔ DoD do dev — card em homologação</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Usuários de corretor</b> — Usuários de corretor que já existem no ambiente (medido em 07/12/2026): <b>1 com 2 apólices</b> na filial dele, <b>1 com 1 apólice</b> (outra filial), <b>1 com 2</b> (outra filial) e <b>1 com 51</b> (filial de testes). Para corretores sem usuário (volume alto e SUSEP repetido) a QA <b>cria um usuário próprio de QA pela tela</b> (CITWEB › Segurança › Usuário CITNET, perfil corretor, vinculado ao código do corretor); credencial só no arquivo de ambiente. Não cria usuário no provedor de login corporativo.</li><li><b>Oráculo da lista</b> — Dois instrumentos, sempre juntos: <b>(L) lista esperada</b> = apólices vinculadas ao corretor do usuário (vínculo pelo código do corretor na filial, incluindo corretor adicional da apólice), lida por consulta somente leitura antes do CT; <b>(B) lista de base da tela</b> = o que o usuário <b>interno</b> vê na mesma tela, com o mesmo ramo e a mesma filial (mostra o que a tela oferece com os filtros dela). Esperado para o corretor = (B) ∩ (L): <b>nenhuma</b> apólice fora de (L) e <b>nenhuma</b> de (B) ∩ (L) faltando.</li><li><b>Massa de contraste (medida em 07/12/2026)</b> — Filial 1: corretor com 184 apólices (sem usuário: a QA cria); corretor com 79; corretor com 7; corretor com 5 · os corretores de 79, 7 e mais dois sem apólice compartilham o <b>mesmo SUSEP</b> no cadastro (4 corretores com o mesmo SUSEP). Existe corretor de <b>número 1</b> na filial 1 (5.447 apólices) e outro corretor de <b>número 1</b> na filial de testes da seguradora (3 apólices); o mesmo vale para o <b>número 2</b>. Há usuários de corretor em filiais onde o número deles <b>não existe como corretor</b> (0 apólices na própria filial; 1 a 5.450 apólices com o mesmo número em outras filiais).</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, extrai a lista de apólices do campo (valores e quantidade), grava capturas e arquivos em disco e imprime só veredito e caminho; consulta somente leitura ao banco para (L). O Playwright MCP só para explorar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b>, a lista extraída da tela (arquivo) e a lista esperada (L) e (B), com a comparação.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB, NC e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITNET atual do ambiente do CT, entrar com o usuário do perfil indicado e registrar a versão exibida no rodapé.</li><li><b>NB — Averbação nacional pela tela:</b> menu <b>Averbações</b> › <b>Nacional</b> › <b>RCTR-C</b> › botão <b>Novo</b> · escolher a filial (quando o campo existir) · abrir o campo de <b>apólice/subgrupo</b> e extrair todas as opções.</li><li><b>NC — Averbação de importação pela tela:</b> menu <b>Averbações</b> › <b>Internacional</b> › <b>Importação-Provisória</b> (e, na repetição, <b>Importação-Definitiva</b>) › escolher a filial › abrir o campo de <b>apólice/subgrupo</b> e extrair todas as opções.</li><li><b>ND — Aprovação de prévias pela tela:</b> menu <b>Faturamento</b> › <b>Aprovação de Prévias</b> › <b>Aprovação</b> › consultar sem informar apólice (lista todas as do usuário) e extrair as apólices que a tela devolve.</li><li><b>O1 — Oráculo da lista:</b> igualdade entre a lista exibida e (B) ∩ (L): <b>nenhuma a mais</b> (apólice de outro corretor) e <b>nenhuma a menos</b> (apólice do corretor que a tela oferece ao interno). Lista vazia só é válida se (B) ∩ (L) for vazia. Quantidade e identificadores registrados.</li><li><b>O2 — Contraprova:</b> a mesma tela com o usuário interno (B) prova que a tela está populada e que o código executou; um corretor com lista vazia, ou com a lista do interno inteira, falha por contraste.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto do card:</b> Lista de apólices do corretor no CITNET (nacional, importação, prévias). O foco é <b>quem aparece na lista</b>, não o que se faz com a apólice depois.</li><li><b>CT-CAC-001/002/003:</b> Corretor com vínculo normal (corretor cadastrado na filial dele, apólices na própria filial): o de 2 apólices e o de 1 apólice; depois o de 51 apólices. Identificação concreta no script privado.</li><li><b>CT-CAC-004:</b> Dois corretores com apólices na mesma filial, em usuários diferentes (o de 2 e o de 51, ou o de 7 e o de 79 com usuário da QA).</li><li><b>CT-CAC-005:</b> Usuário novo da QA vinculado ao mesmo corretor de um usuário que já existe (o de 2 apólices); comparar as duas listas.</li><li><b>CT-CAC-006:</b> Corretor de maior volume (184 apólices): usuário da QA; conferir a contagem.</li><li><b>CT-CAC-007:</b> Os 4 corretores com o mesmo SUSEP (7 e 79 apólices, mais dois sem apólice): usuários da QA para o de 7 e o de 79.</li><li><b>CT-CAC-008:</b> Usuário de corretor de filial onde o número dele não é corretor, com o mesmo número existindo em outras filiais (casos de 1 apólice e de milhares de apólices).</li><li><b>CT-CAC-009/010:</b> Segurado com apólice própria; usuário interno de filial com várias apólices.</li><li><b>CT-CAC-011:</b> Usuário corretor da segunda seguradora (a QA confirma que existe e que tem apólices).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (VPN/banco); ler a versão, medir (L) e (B) de cada CT e confirmar o DoD (card em homologação).</li><li>Grupo A → B → C → D (exploratório por último, 15 a 30 minutos). Cada CT de tela faz login e navega por clique do início; nenhum CT depende de outro (cada um monta a própria massa).</li><li>Primeiro rodar a lista do interno (B) e a lista esperada (L) <b>antes</b> de entrar com o corretor, para não ajustar o esperado ao que a tela mostrou.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — O que o card relata: corretor vê só as apólices da própria corretora nas telas de averbação e de aprovação de prévias (CA1, CA2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-001</span><span class="ct-title">Averbação de importação: o corretor vê na lista de apólices só as da própria corretora, e todas elas</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Lista de apólices (CA1, CA2) — centro do card, importação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Corretor com vínculo normal (de 2 apólices na filial dele). (L) e (B) medidos antes, na filial do usuário, para importação.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor) e, antes, o mesmo caminho com o usuário interno para registrar (B).</li><li>Averbações › Internacional › Importação-Provisória (NC): escolher a filial e abrir o campo de apólice/subgrupo; extrair todas as opções (valor e quantidade); capturar.</li><li>Comparar com (B) ∩ (L) (O1): listar o que sobra e o que falta. Repetir em Importação-Definitiva.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista é <b>exatamente</b> (B) ∩ (L): nenhuma apólice de outro corretor e nenhuma apólice do corretor faltando. Apólice de outra corretora na lista é REPROVADO (primeiro sintoma do card); lista vazia onde (B) ∩ (L) não é vazia é REPROVADO (segundo sintoma). «Sem erro» sem a lista extraída não aprova; sem (B) o CT é inconclusivo. Evidência: capturas desde o login, lista da tela, (L) e (B) e a comparação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-002</span><span class="ct-title">Averbação nacional (RCTR-C): o corretor vê na lista de apólices só as da própria corretora, e todas elas</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Lista de apólices (CA1, CA2) — nacional</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo corretor do CT-CAC-001; (L) e (B) medidos para o RCTR-C na filial do usuário.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor) e, antes, o mesmo caminho com o usuário interno para registrar (B).</li><li>Averbações › Nacional › RCTR-C › Novo (NB): escolher a filial (se houver o campo) e abrir o campo de apólice/subgrupo; extrair todas as opções; capturar.</li><li>Comparar com (B) ∩ (L) (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista é exatamente (B) ∩ (L), sem apólice de outro corretor e sem faltar apólice dele. Qualquer sobra ou falta é REPROVADO. Regra do RCTR-C: não aprova a importação nem o contrário — cada tela tem o seu CT. Evidência: capturas desde o login, lista da tela, (L) e (B).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-003</span><span class="ct-title">Aprovação de prévias: a consulta do corretor devolve só as apólices da própria corretora, e todas elas</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Lista de apólices (CA1, CA2) — aprovação de prévias</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo corretor; existe movimento de prévia nas apólices dele e (se a massa permitir) em apólice de outro corretor na mesma filial. (L) e (B) medidos para a consulta sem filtro de apólice.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor) e, antes, o mesmo caminho com o interno para registrar (B).</li><li>Faturamento › Aprovação de Prévias › Aprovação (ND): consultar sem informar apólice; extrair as apólices devolvidas; capturar.</li><li>Comparar com (B) ∩ (L) (O1). Se não houver prévia na massa, a QA gera uma pela tela na apólice do corretor (e outra em apólice de outro corretor) e repete.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A consulta devolve só prévias de apólices do corretor, e todas as que o interno vê para ele; prévia de apólice de outra corretora é REPROVADO; tela sem nenhuma apólice quando (B) ∩ (L) tem é REPROVADO. Evidência: capturas desde o login, lista devolvida e (L)/(B).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-004</span><span class="ct-title">Duas corretoras na mesma filial: as listas são disjuntas e cada uma é a sua</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Lista de apólices (CA2, CA3) — contraprova cruzada</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Dois corretores com apólices na mesma filial (de 2 e de 51 apólices, ou 7 e 79 com usuário da QA); (L) de cada um medida antes.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor 1), extrair a lista pelo caminho NB e pelo NC; sair pelo botão do usuário.</li><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor 2), extrair as listas pelo mesmo caminho.</li><li>Cruzar: nenhuma apólice do corretor 1 na lista do 2 e vice-versa; cada lista igual a (B) ∩ (L) do respectivo corretor (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As duas listas não têm nenhuma apólice em comum e cada uma é exatamente a esperada para o seu corretor. Apólice de um aparecendo para o outro é REPROVADO (reproduz o primeiro sintoma do card: apólice de outra corretora). Evidência: as duas listas extraídas, (L)/(B) e o cruzamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — «Deixa de exibir as da própria»: nenhuma apólice legítima some (usuário novo, volume, SUSEP repetido)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-005</span><span class="ct-title">Usuário novo da corretora: vê as mesmas apólices que o usuário antigo (e a lista não vem vazia)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>«Nenhuma apólice exibida, inclusive com usuário novo» — segundo sintoma</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário de corretor já existente com apólices (o de 2 apólices). A QA cria, pela tela, um usuário novo de perfil corretor vinculado ao <b>mesmo</b> corretor (usuário próprio de QA, senha só no arquivo de ambiente).</li></ul>
+      <h4>Passos</h4><ol><li>Registrar as listas (NB, NC, ND) do usuário antigo.</li><li>Criar o usuário novo pela tela de usuários do CITWEB (Segurança › Usuário CITNET), vinculado ao mesmo corretor; primeiro acesso e troca de senha pela tela do login do CITNET.</li><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (usuário novo) e extrair as listas pelos três caminhos (NB, NC, ND); comparar com as do usuário antigo e com (B) ∩ (L).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As listas do usuário novo são <b>idênticas</b> às do antigo e iguais a (B) ∩ (L): nenhuma apólice de outro corretor e nenhuma faltando. Lista vazia para o usuário novo é REPROVADO (reproduz o segundo sintoma do card). O CT registra a alteração feita (usuário criado, vínculo; nunca o valor da senha). Evidência: capturas desde o login dos dois usuários e as listas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-006</span><span class="ct-title">Corretor com muitas apólices: nenhuma some da lista (contagem igual)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Completude da lista — volume alto</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor com 184 apólices na filial 1 (sem usuário; a QA cria usuário próprio). (L) e (B) medidos para cada tela.</li></ul>
+      <h4>Passos</h4><ol><li>Criar o usuário da QA para esse corretor (como no CT-CAC-005) e logar (NA).</li><li>Extrair a lista pelos caminhos NB e NC (e ND se houver prévia); contar as opções e comparar com (B) ∩ (L) (O1).</li><li>Anotar qualquer limite de itens, rolagem ou busca da tela, para distinguir «sumiu» de «paginado».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A contagem e os identificadores da lista são iguais a (B) ∩ (L): nenhuma das 184 some e nenhuma de outro corretor entra. Lista menor sem explicação de tela (limite documentado) é REPROVADO. Evidência: capturas desde o login, lista extraída e contagens.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-007</span><span class="ct-title">Corretores com o mesmo SUSEP no cadastro: cada um vê só as apólices dele</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Vínculo por código, não por SUSEP (CA1, CA2) — referência à dúvida do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Quatro corretores da filial 1 com o <b>mesmo SUSEP</b> no cadastro (dois com apólices — 7 e 79 — e dois sem). A QA cria usuário próprio para o de 7 e para o de 79; (L) de cada um medida antes.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir pela tela do CITWEB (Cadastros › Corretor) que os dois corretores têm o mesmo SUSEP (capturar; sem alterar o cadastro).</li><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor de 7 apólices) e extrair as listas pelos caminhos NB e NC; sair.</li><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor de 79 apólices) e extrair as listas pelos mesmos caminhos; comparar cada lista com (B) ∩ (L) (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada usuário vê <b>só</b> as apólices do seu corretor (7 e 79), mesmo com o SUSEP igual ao dos outros: lista que mistura corretores de mesmo SUSEP é REPROVADO. Esperado derivado do critério do card (só as apólices da própria corretora) e do vínculo por código lido no sistema; SUSEP repetido é só massa. Evidência: captura do cadastro, capturas desde o login e as listas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Corretores diferentes com o mesmo número em filiais diferentes</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-008</span><span class="ct-title">Corretor de uma filial não vê apólices de outro corretor de outra filial que tem o mesmo número</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Isolamento por filial (CA2) — hipótese do primeiro sintoma</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário de corretor de filial em que o número dele <b>não existe</b> como corretor, com o mesmo número existindo como <b>outro</b> corretor em outras filiais (medido: um caso com 1 apólice e um com milhares). Conferir pela tela do CITWEB (Cadastros › Corretor) que o nome/cadastro do corretor do outro lado é diferente.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir (capturar) no cadastro de corretor que o número existe nas outras filiais com cadastro diferente e não existe na filial do usuário.</li><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (esse corretor); extrair as listas pelos caminhos NB, NC e ND, escolhendo a filial dele e, se o campo oferecer, as outras filiais; comparar com (B) ∩ (L) (O1), onde (L) considera filial + número.</li><li>Registrar se a tela oferece outras filiais ao usuário e o que lista para cada uma.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhuma apólice do outro corretor (outra filial, mesmo número) aparece; se o corretor não tem apólices na própria filial, a lista vem vazia <b>porque (B) ∩ (L) é vazia</b> e a tela segue utilizável. Apólice de outro corretor aparecendo é REPROVADO (reproduz «exibe apólices de outras corretoras»). Se a tela não oferecer a filial de outro corretor, o CT registra a cadeia de filtros e conclui pela lista; nunca aprova por «sem erro». Evidência: capturas do cadastro e desde o login, listas extraídas e (L)/(B).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-008"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Regressão (CA3) e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-009</span><span class="ct-title">Segurado: a lista continua só com as apólices do próprio segurado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — perfil segurado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segurado com apólice própria na filial; (L) por segurado e (B) medidos.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (segurado).</li><li>Extrair a lista pelos caminhos NB e NC; comparar com as apólices do segurado em (B) ∩ (L) (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista é igual à esperada para o segurado, sem apólice de outro segurado e sem faltar a dele. Qualquer divergência é REPROVADO. Regra do perfil segurado — não se confunde com a do corretor. Evidência: capturas desde o login e a lista.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-010</span><span class="ct-title">Interno: continua vendo todas as apólices da filial escolhida</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — perfil interno</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário interno de filial com várias apólices.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (interno).</li><li>Extrair a lista pelos caminhos NB e NC para a filial escolhida; conferir contra as apólices da filial lidas por consulta somente leitura.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista é igual à da filial (todas as apólices do ramo), sem recusa e sem filtro de corretor. Interno vendo menos ou filtrado por corretor é REPROVADO. Evidência: capturas desde o login e a lista.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-011</span><span class="ct-title">Outra seguradora: o corretor de lá continua vendo as apólices dele</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — outra seguradora (o vínculo pode ser gravado de outro jeito)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário corretor de uma segunda seguradora de HML com apólices (existência e apólices conferidas por leitura antes).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor da segunda seguradora).</li><li>Extrair a lista pelos caminhos NB e NC e comparar com (B) ∩ (L) (O1), com (L) conforme a regra de vínculo daquela seguradora lida antes.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista é igual a (B) ∩ (L) da seguradora, sem apólice de outro corretor e sem faltar. O CT não generaliza a regra da Berkley: onde o vínculo é gravado de outra forma, (L) segue a forma daquela seguradora. Qualquer divergência é REPROVADO. Evidência: capturas desde o login e a lista.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAC-012</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (corretor e, por último, assessoria).</li><li>Explorar: usuário de assessoria com corretores atribuídos; corretor com apólice cancelada ou vencida; corretor adicional na apólice (mais de um corretor na mesma apólice); mesma lista antes e depois de trocar de filial no campo; sessão antiga reaproveitada depois do logout; as consultas e relatórios do CITNET para o mesmo corretor.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada tentativa mostra só apólices a que o corretor tem direito. Achado que venha de código não alterado pelo card, com prova, abre Bug próprio (pré-existente); sem prova, é defeito do card. Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAC-012"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — corretor vê somente as apólices vinculadas à sua corretora (averbações e aprovação de prévias)</td><td>CT-CAC-001 · CT-CAC-002 · CT-CAC-003 · CT-CAC-005 · CT-CAC-006 · CT-CAC-007</td><td>Pendente</td></tr><tr><td>CA2 — nenhuma apólice de outra corretora aparece</td><td>CT-CAC-001 · CT-CAC-002 · CT-CAC-003 · CT-CAC-004 · CT-CAC-007 · CT-CAC-008</td><td>Pendente</td></tr><tr><td>CA3 — outro corretor/perfil/seguradora sem regressão</td><td>CT-CAC-004 · CT-CAC-009 · CT-CAC-010 · CT-CAC-011</td><td>Pendente</td></tr><tr><td>Segundo sintoma do relato — nenhuma apólice exibida (usuário novo, volume, SUSEP repetido, filiais)</td><td>CT-CAC-005 · CT-CAC-006 · CT-CAC-007 · CT-CAC-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CAC-012</td><td>Pendente</td></tr><tr><td>Correção implementada · cliente avisado · conferência em produção (Definition of Done do card)</td><td>— sem CT: do desenvolvimento/suporte; produção é N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios de aceite estão cobertos: lista só da própria corretora nas telas de averbação e de aprovação de prévias (CT-CAC-001, 002, 003, 004), usuário novo, volume, SUSEP repetido e filiais (005 a 008), regressão por perfil e seguradora (009 a 011) e o exploratório (012). Correção, aviso ao cliente e produção ficam registrados na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Card ainda em Pronto para desenvolvimento: sem correção no ambiente quando a execução começar</td><td>Alta</td><td>Médio — Grupos A a C reprovariam</td><td>A execução só começa com o card em homologação; se a lista errada estiver no ar, o resultado é REPROVADO com a evidência. A QA não condiciona o teste à versão.</td></tr><tr><td>A corretora do card não existe no HML: a causa real (cadastro/vínculo da corretora do cliente) pode não se reproduzir</td><td>Média</td><td>Médio</td><td>Massa equivalente por combinações (SUSEP repetido, mesmo número em filiais, volume, usuário novo); o que não reproduzir fica registrado como limite da massa, sem aprovar por «sem erro».</td></tr><tr><td>Regra de vínculo difere por seguradora (código do corretor × documento)</td><td>Média</td><td>Alto</td><td>CT-CAC-011 exercita outra seguradora com (L) pela regra dela; não generalizar a regra da Berkley.</td></tr><tr><td>Lista legítima vazia confundida com defeito (corretor sem apólice na própria filial)</td><td>Média</td><td>Baixo</td><td>Esperado derivado de (B) ∩ (L): vazia só é correta se a interseção é vazia; o interno prova que a tela está populada.</td></tr><tr><td>Massa mudou (apólice cancelada, usuário inativo, usuário da QA ausente)</td><td>Média</td><td>Baixo</td><td>Reconferir por leitura antes do CT; usuário e massa são da QA: cria pela tela.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
