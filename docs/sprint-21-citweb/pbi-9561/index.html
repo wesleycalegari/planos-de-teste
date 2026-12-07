@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-9561 · Worker RetornoCaixaAtm funciona com CNPJ alfanumérico (e continua funcionando com CNPJ só de números)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-9561 · Sprint 21</span>
+    <h1>Worker RetornoCaixaAtm funciona com CNPJ alfanumérico (e continua funcionando com CNPJ só de números)</h1>
+    <div class="sub">CITWEB / NSOne — serviço RetornoCaixaAtm (retorno dos pedidos de caixa ATM) · seguradora Allianz · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a correção rodando no ambiente)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">7</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">7</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">5/1/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 7 executados · 7 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>7 CTs</strong> (5×P1 · 1×P2 · 1×P3) — pedido com CNPJ alfanumérico (CT-WRK-001 a 003), CNPJ só de números nos dois bancos (CT-WRK-004 e 005), integridade e exploratório (CT-WRK-006 e 007).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 7, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 7}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Quando a Allianz pede uma caixa postal à AT&M, existe um serviço que depois pergunta o resultado e atualiza o pedido no CITWEB. Esse serviço quebra quando o CNPJ do segurado tem letras e números, e o card pede que ele funcione com CNPJ com letras e com CNPJ só de números. Em 07/12 a Produtos confirmou que o card vale para as seguradoras com CNPJ com letras e que a Allianz precisa aderir para entrar em produção; por isso testamos na Allianz.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 7 situações: o pedido de um segurado com CNPJ com letras é concluído e o resultado aparece na tela Gerenciamento de Caixas ATM; a caixa fica ligada ao segurado quando a atualização dá certo; um pedido com letras não trava os outros pedidos da mesma rodada; quem tem CNPJ só de números continua funcionando, nos dois tipos de banco de teste; pedidos já concluídos e o CNPJ não mudam; e um teste exploratório.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem desenvolvedor atribuído e sem a correção no ambiente de testes. O serviço só roda quando alguém dispara uma rodada, então cada teste espera por ela. <b>Ressalva:</b> hoje o CITWEB tira as letras do CNPJ ao enviar o pedido para a AT&M; por isso talvez não seja possível provar o caso com letras de ponta a ponta, e o teste da ligação da caixa pode ficar pendente. Isso é do envio, não deste card. <b>Dois testes podem ficar sem prova</b> e pendentes com o motivo: a ligação da caixa para CNPJ com letras e a rodada no banco de número, se o ambiente não permitir.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> A Allianz passa a receber o resultado dos pedidos de caixa de segurados com CNPJ com letras, sem o serviço quebrar, e continua recebendo os de CNPJ só de números.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Para aprovar o plano, confirmar dois pontos</b> (respondendo «A e A» já basta; até lá o teste segue com a recomendação da QA): <b>1. O que conta como «funcionando»?</b> (A) o pedido de um segurado com CNPJ com letras é concluído, o resultado aparece na tela Gerenciamento de Caixas ATM, a caixa fica ligada ao segurado, sem quebrar e sem mexer em pedidos já concluídos — recomendado pela QA; (B) outro critério (diga qual). <b>2. Ramo:</b> testar só o RCTR-C (que leva o RC-DC junto), onde estão os pedidos de caixa em teste? (A) sim — recomendado; (B) incluir outros ramos (diga quais).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB / NSOne</b> — serviço <b>RetornoCaixaAtm</b> (worker de execução única): lê os pedidos de caixa postal enviados à <b>AT&amp;M</b> (cadastro de nova caixa, migração e atualização), pergunta à AT&amp;M o resultado, <b>atualiza a situação do pedido</b> e, na atualização com sucesso, <b>liga a caixa ao segurado</b> do subgrupo da apólice. O resultado é visto na tela <b>Gerenciamento de Caixas ATM › Resultado do Processamento</b> e a ligação na tela <b>Caixas Postais</b>. Seguradora do teste: <b>Allianz</b> (a única com essa integração nos ambientes de teste).</td></tr><tr><th>Card</th><td>PBI-9561 — «Worker RetornoCaixaAtm - CNPJ alfa» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · tags ALLIANZ, main e NSONE · sem tarefas filhas e sem critérios de aceite escritos no card · origem: bloqueio do #8914 (o serviço quebra numa base com CNPJ alfanumérico e impede provar o fluxo completo de solicitação e retorno).</td></tr><tr><th>Tasks de QA</th><td>#10224 [QA] Plano de teste — PBI #9561 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB, tenant Allianz, ligado à homologação da AT&amp;M. O serviço <b>não roda continuamente</b> em HML: cada teste depende de uma <b>rodada</b> do serviço (registrar data e hora de cada rodada). Há dois bancos de teste da Allianz: um com o CNPJ do segurado em <b>texto</b> (aceita letras) e uma cópia com o CNPJ em <b>número</b>. O card está em <b>New</b>, sem tarefa de desenvolvimento aberta: a execução espera o card em «Pronto para homologação» e a correção publicada. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O card diz que, como a solução CITWEB/NSOne será oferecida a outras seguradoras, o <b>Worker RetornoCaixaAtm</b> precisa funcionar em bases <b>com e sem CNPJ alfanumérico</b>, e que hoje ele <b>quebra numa base alfa</b>. Em 07/12/2026 a Produtos confirmou o alcance: o card é para as seguradoras com CNPJ alfa; a Allianz ainda não está, mas precisa aderir para subir o CITWEB em produção — por isso a QA testa na Allianz.</p><p><b>O card não traz critérios de aceite.</b> A QA propôs os critérios abaixo (a partir da descrição, da origem no #8914 e do que o serviço faz) e os deixa para a Produtos confirmar ou ajustar ao aprovar o plano; até lá eles valem como regra padrão do teste. Onde o resultado esperado não está escrito, vale o que o serviço <b>já faz hoje com CNPJ só de números</b> (comportamento atual é a referência).</p><table><tr><th>Critério (proposto pela QA)</th><th>CTs</th></tr><tr><td><b>CA-1</b> — O pedido de um segurado com CNPJ alfanumérico é lido e concluído pelo serviço sem quebrar, e o resultado aparece na tela Gerenciamento de Caixas ATM</td><td>CT-WRK-001</td></tr><tr><td><b>CA-2</b> — Pedidos com CNPJ só de números continuam sendo processados como hoje, no banco de texto e no banco de número</td><td>CT-WRK-004 · CT-WRK-005</td></tr><tr><td><b>CA-3</b> — Um pedido alfanumérico não impede os demais pedidos da mesma rodada</td><td>CT-WRK-003</td></tr><tr><td><b>CA-4</b> — Em sucesso de atualização, a caixa fica ligada ao segurado do subgrupo, sem duplicar</td><td>CT-WRK-002 · CT-WRK-004</td></tr><tr><td><b>CA-5</b> — O serviço não altera o CNPJ nem os pedidos já concluídos</td><td>CT-WRK-006</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-WRK-007</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (07/12/2026).</b> Descrição, comentários (incluindo a resposta da Produtos de hoje) e histórico do card lidos por inteiro; sem tarefas filhas e sem anexos. <b>Tags:</b> ALLIANZ, main e NSONE (seguradora identificada; o sistema CITWEB/NSOne vem da descrição). Descrição no formato Quem / O quê / Por quê / Onde, sem cenário atual × desejado. <b>Critérios de aceite:</b> não escritos no card; a QA propôs CA-1 a CA-5 (decisão DC2). Têm oráculo observável na tela (Resultado do Processamento, Caixas Postais) e na situação do pedido antes e depois da rodada. <b>Ramo:</b> o serviço não filtra por ramo; os pedidos de caixa da Allianz em teste são em maioria do RCTR-C (que leva o RC-DC junto) — a QA testa nesse ramo (decisão DC3). <b>Não é débito técnico:</b> o comportamento é observável (o pedido do segurado com CNPJ alfa deixa de ficar parado). <b>Dependência operacional:</b> a rodada do serviço em HML e o usuário de teste da Allianz são trabalho de montagem do teste (a QA cria o usuário próprio pela tela quando faltar); rodada que não acontece = CT aguardando, sem veredito.</div>
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — correção publicada e rodada do serviço:</b> O card está em <b>New</b>. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a versão corrigida do serviço rodando no ambiente do teste: cada CT registra data e hora da rodada. Sem rodada do serviço, o CT aguarda sem veredito (espera legítima).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Para quais seguradoras vale</b></td><td><b>Respondido pela Produtos em 07/12/2026</b>: o card vale para as seguradoras com CNPJ alfa; a Allianz precisa aderir para subir em produção. A QA testa na <b>Allianz</b>, no banco que aceita letras e no banco de número. Nenhuma outra seguradora tem essa integração nos ambientes de teste.</td></tr><tr><td><b>DC2</b></td><td><b>O que conta como «funcionando» (critérios CA-1 a CA-5)</b></td><td>O card não define. <b>Posição do QA (regra padrão até a Produtos responder):</b> funciona quando o pedido de caixa de um segurado com CNPJ alfanumérico é concluído, o resultado aparece na tela Gerenciamento de Caixas ATM, a caixa fica ligada ao segurado quando a atualização dá certo, nada quebra nos demais pedidos e nenhum pedido já concluído muda. <b>Ratificar:</b> A) aceitar CA-1 a CA-5 (recomendado); B) outro critério (dizer qual).</td></tr><tr><td><b>DC3</b></td><td><b>Ramo testado</b></td><td>O serviço não depende de ramo. <b>Posição do QA:</b> testar só o <b>RCTR-C</b> (que leva o RC-DC junto), onde estão os pedidos de caixa em teste hoje; os demais ramos usam o mesmo caminho do serviço. <b>Ratificar:</b> A) só RCTR-C (recomendado); B) incluir outros ramos (dizer quais). Em qualquer caso, a regra de um ramo não é estendida aos outros sem teste.</td></tr><tr><td><b>DC4</b></td><td><b>Rodada do serviço e como provar «não quebrou»</b></td><td>O serviço roda sob demanda. <b>Regra do teste:</b> cada CT registra a data e a hora da rodada, a situação do pedido <b>antes</b> e <b>depois</b> e o usuário e a hora da última atualização gravados pelo serviço. «Não deu erro» não aprova: o pedido precisa mudar de situação como o serviço faz com CNPJ só de números. A recusa do pedido pela AT&amp;M por motivo de negócio (apólice repetida, vigência em conflito, corretora não cadastrada, nome fantasia grande, endereço) <b>não é falha deste card</b>: vale como «pedido processado e negado» desde que o serviço tenha atualizado o pedido e mostrado o motivo.</td></tr><tr><td><b>DC5</b></td><td><b>Letras do CNPJ no envio à AT&amp;M (fora do escopo, apontado à Produtos e ao desenvolvimento)</b></td><td><b>Fonte:</b> leitura do código do envio do pedido «Nova caixa» e da atualização no CITWEB (ramo principal e versão 3.22.0), registrada no comentário da QA no card em 10/11/2026; <b>ainda não confirmada em tela</b> nesta versão e reconfirmada na execução. Ao enviar um pedido, o CITWEB <b>tira as letras do CNPJ</b> antes de mandar à AT&amp;M (grava o CNPJ alfanumérico no pedido, mas a AT&amp;M recebe só os números). Isso é do envio, não do serviço de retorno; <b>não reprova este card</b>. Consequência para o teste: provar o caso com letras «de ponta a ponta» pode não ser possível; o que se prova aqui é o serviço lendo e concluindo o pedido com CNPJ alfanumérico. Se a solução NSOne precisar mandar letras à AT&amp;M, é um item próprio.</td></tr><tr><td><b>DC6</b></td><td><b>Acesso e massa</b></td><td>Usuário de teste do CITWEB da Allianz e segurado com CNPJ alfanumérico <b>são responsabilidade da QA</b>: usuário próprio criado pela tela quando faltar (nunca no provedor de identidade); segurado e pedidos criados pela tela; a QA não escreve dado de negócio no banco. Cada pedido novo envia dado à AT&amp;M de homologação (ambiente de teste, com centenas de pedidos já feitos): usar o menor número de pedidos de «Nova caixa» e preferir Migração/Atualização quando o terminal já existir; tudo registrado no guia privado.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Rodada do serviço RetornoCaixaAtm na Allianz (HML) com pedidos de segurado de CNPJ alfanumérico: leitura, conclusão, resultado na tela Gerenciamento de Caixas ATM e ligação da caixa ao segurado.</li><li>Regressão do serviço com CNPJ só de números, no banco que guarda o CNPJ em texto e no banco que guarda em número.</li><li>Isolamento: um pedido alfanumérico não derruba os demais pedidos da mesma rodada nem as etapas seguintes do serviço.</li><li>Integridade: CNPJ e pedidos já concluídos não mudam; ligação da caixa sem duplicar.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Letras do CNPJ no envio à AT&amp;M</b> (conversão feita pelo CITWEB ao enviar o pedido) — item próprio, fora do serviço de retorno (DC5).</li><li><b>Motivos de recusa da AT&amp;M</b> (apólice repetida, vigência, corretora, endereço etc.) — regra da AT&amp;M, não deste card.</li><li>Outras seguradoras e outros ramos além do RCTR-C/RC-DC (DC3); carga e desempenho do serviço.</li><li><b>Critérios técnicos de engenharia</b> (tipo do campo no código, testes unitários, revisão de código, guarda de credencial no repositório) — processo do desenvolvimento, sem comportamento que a QA meça pela tela.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 07/12/2026:</b> nenhum CT foi executado por este plano e <b>a correção ainda não está em homologação</b> (card em New, sem tarefa de desenvolvimento). Já foi medido em HML da Allianz (somente leitura, sem executar a tela desta versão): o serviço roda sob demanda, a AT&amp;M recusa parte dos pedidos já feitos por motivos alheios ao CNPJ, e há pedidos pendentes de retorno em teste, todos de RCTR-C. O que a tela mostra com CNPJ alfanumérico é registrado na execução como observado. A QA não escreve dado de negócio no banco; números e valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, tenant Allianz (endereços no arquivo de ambiente do time), nos dois bancos de teste (texto e número). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado. Usuário de teste vigente da Allianz: a QA cria o usuário próprio pela tela quando faltar.</li><li><b>Massa</b> — A QA monta pela tela: segurado com CNPJ alfanumérico válido (sintético) no banco de texto, apólice do RCTR-C com subgrupo para esse segurado e os pedidos de caixa do teste; pedidos com CNPJ só de números para a regressão. Valores concretos no guia privado.</li><li><b>Antes e depois</b> — Antes de cada rodada, registrar na tela Resultado do Processamento a situação de todos os pedidos do teste e os já concluídos; depois da rodada, repetir. A comparação antes × depois é o oráculo.</li><li><b>Ferramentas</b> — Scripts locais (Playwright) executam o fluxo por clique desde o login, salvam a captura por CT e gravam o «antes e depois» dos pedidos; credencial nunca é impressa; relogin quando a sessão degradar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): login, a tela com os pedidos antes e depois da rodada, data e hora da rodada, e a tela Caixas Postais quando houver ligação (documentos e nomes mascarados).</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Login:</b> abrir o CITWEB, escolher a seguradora <b>Allianz</b> e entrar com o usuário de teste, por clique desde a tela de login.</li><li><b>N2 — Pedido:</b> Cadastros › Apólice › RCTR-C: escolher a filial, digitar a apólice e clicar em <b>Cadastro Instalacao ATM</b> para enviar o pedido (nova caixa, migração ou atualização).</li><li><b>N3 — Resultado:</b> menu Gerenciamento de Caixas › <b>Resultado do Processamento</b> (filtro Referência mm/aaaa): ler Tipo de Solicitação, Status da Solicitação, Enviado em, Protocolo, Status do Processamento e Última Atualização em.</li><li><b>N4 — Ligação:</b> tela <b>Caixas Postais</b>: conferir a caixa ligada ao segurado do subgrupo.</li><li><b>N5 — Registro:</b> data e hora da rodada, usuário, situação antes e depois de cada pedido (CNPJ mascarado), texto exato dos motivos e das mensagens, no resultado do CT.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Segurado com CNPJ alfanumérico:</b> Um ou dois segurados sintéticos com CNPJ de 14 posições com letras e números, criados pela tela no banco de texto (valores no guia privado).</li><li><b>Pedidos com CNPJ só de números:</b> Pelo menos dois pedidos de segurados com CNPJ numérico por banco, para a rodada com mistura (CT-WRK-003) e para a regressão.</li><li><b>Pedidos já concluídos:</b> Pedidos já processados e negados no ambiente, para provar que não mudam (CT-WRK-006).</li><li><b>Subgrupo e caixa:</b> Apólice do RCTR-C com o segurado no subgrupo; caixa de parceiro quando houver atualização (CT-WRK-002 e 004).</li><li><b>Dados fixos nos CTs:</b> Valores concretos (CNPJ, apólice, caixa) ficam no guia privado e são reconfirmados pela tela no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (login, banco de texto e de número, serviço com rodada disponível, massa montada).</li><li>Fotografar os pedidos «antes»; pedir/registrar a rodada; Grupo A (CT-WRK-001 a 003) → Grupo B (004 e 005) → Grupo C (006 e 007).</li><li>Cada rodada registra data e hora; os CTs que dependem da mesma rodada citam o mesmo registro.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Pedido de segurado com CNPJ alfanumérico: o serviço conclui, mostra o resultado e liga a caixa</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-001</span><span class="ct-title">Segurado com CNPJ alfanumérico: o serviço lê o pedido, conclui e o resultado aparece na tela Gerenciamento de Caixas ATM</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-1 (positivo; oráculo: situação do pedido antes × depois da rodada; discriminador: pedido numérico da mesma rodada)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada (DoD). Segurado com CNPJ alfanumérico no banco de texto e um pedido de RCTR-C enviado pela tela, ainda sem retorno; um pedido com CNPJ só de números também pendente, como contraprova.</li></ul>
+      <h4>Passos</h4><ol><li>Login (N1); em Resultado do Processamento (N3), anotar a situação e a última atualização do pedido alfanumérico e do numérico (antes).</li><li>Registrar a data e a hora da rodada do serviço e aguardar a conclusão.</li><li>Repetir a leitura (N3) dos dois pedidos e anotar situação, motivo, protocolo e usuário/hora da última atualização.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O pedido alfanumérico <b>sai da situação «Enviada»</b> e passa a ter retorno (<b>Processada</b>, ou <b>Negada</b> com o motivo da AT&amp;M), com data e hora da última atualização da rodada; o CNPJ aparece completo, com as letras; o pedido numérico muda igual. Pedido alfanumérico que continua «Enviada» enquanto o numérico muda, ou serviço que não conclui a rodada = REPROVADO (é exatamente o defeito do card). Rodada que não aconteceu = CT aguardando, sem veredito. Evidência: login, tela antes e depois com data e hora da rodada; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-002</span><span class="ct-title">Atualização de caixa de parceiro para segurado com CNPJ alfanumérico: a caixa fica ligada ao segurado do subgrupo, sem duplicar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-4 (positivo; tela Caixas Postais; contraprova: a mesma rodada sem duplicar)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Caixa de parceiro na AT&amp;M cujo CNPJ case com o segurado alfanumérico no subgrupo da apólice do RCTR-C (se o CNPJ sem letras que o CITWEB envia não achar a caixa — DC5 —, o CT fica PENDENTE com o motivo). Pedido de atualização enviado pela tela.</li></ul>
+      <h4>Passos</h4><ol><li>Na tela Caixas Postais (N4), anotar as caixas ligadas ao segurado (antes).</li><li>Registrar a rodada do serviço e conferir em Resultado do Processamento (N3) a situação do pedido de atualização.</li><li>Voltar a Caixas Postais e conferir a caixa ligada ao segurado; rodar de novo e conferir que não duplica.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Com o pedido <b>Processado</b>, a caixa aparece <b>ligada ao segurado do subgrupo</b>, <b>uma única vez</b>, também depois de uma segunda rodada. Pedido processado sem a caixa ligada, caixa duplicada ou ligada a outro segurado = REPROVADO; sem caixa de parceiro com CNPJ alfanumérico no ambiente (DC5) = PENDENTE com o motivo, sem aprovar por inferência. Evidência: Caixas Postais antes e depois, e o pedido; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-003</span><span class="ct-title">Rodada com mistura: um pedido alfanumérico não derruba os pedidos de CNPJ numérico da mesma rodada nem as etapas seguintes</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-3 (isolamento; discriminador: pedidos numéricos antes e depois do alfanumérico na fila)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pelo menos dois pedidos numéricos pendentes, enviados antes e depois do alfanumérico (ordem de envio registrada), todos pendentes de retorno na mesma rodada.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar a situação de todos os pedidos pendentes (antes), com a ordem de envio.</li><li>Registrar a rodada do serviço e aguardar o fim.</li><li>Ler a situação de cada pedido (depois) e comparar: numéricos enviados antes do alfanumérico, depois dele, e o alfanumérico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Todos os pedidos pendentes são atualizados</b> na mesma rodada — os numéricos enviados antes e depois do alfanumérico e o próprio alfanumérico —, sem pedido «esquecido» e sem a situação «Inconsistente» por falha de leitura. Qualquer pedido que fique parado por causa do alfanumérico = REPROVADO. Evidência: tela antes e depois com a ordem de envio; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Quem tem CNPJ só de números continua igual (banco de texto e banco de número)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-004</span><span class="ct-title">Regressão no banco de texto: pedido com CNPJ só de números continua sendo processado como hoje (situação, protocolo e ligação da caixa)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA-2 e CA-4 (positivo; referência: comportamento atual do serviço)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pedido de segurado com CNPJ só de números, no banco que guarda o CNPJ em texto, pendente de retorno; se houver caixa de parceiro com subgrupo, um pedido de atualização.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar a situação do pedido (antes) e, se for atualização, as caixas ligadas ao segurado.</li><li>Registrar a rodada do serviço.</li><li>Ler a situação do pedido, o protocolo e a ligação da caixa (depois).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O pedido é concluído como o serviço já fazia: <b>situação atualizada</b>, protocolo preenchido e, na atualização processada, <b>caixa ligada ao segurado do subgrupo</b>. Pedido numérico que deixa de ser processado, ou perda da ligação da caixa = REPROVADO (regressão). Evidência: antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-005</span><span class="ct-title">Banco de número: o serviço continua funcionando no banco que guarda o CNPJ do segurado como número</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA-2 (positivo; segunda estrutura de banco)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Serviço apontado para o banco da Allianz que guarda o CNPJ em número, com pelo menos um pedido numérico pendente. Se o serviço não puder rodar nesse banco no ambiente, o CT fica PENDENTE com o motivo.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar a situação dos pedidos pendentes desse banco (antes).</li><li>Registrar a rodada do serviço nesse banco.</li><li>Ler a situação dos pedidos (depois) e o usuário/hora da última atualização.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os pedidos são <b>lidos e atualizados</b> como no banco de texto, sem quebrar. Serviço que falha ao ler o CNPJ em número ou deixa pedidos parados = REPROVADO (o card exige funcionar nas bases com e sem CNPJ alfa). Evidência: antes e depois, com a indicação do banco; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Integridade do que já estava concluído e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-006</span><span class="ct-title">Integridade: pedidos já concluídos e o CNPJ do segurado não mudam com a rodada, e uma segunda rodada não repete nem duplica</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Integridade — CA-5 (antes × depois; contraprova: dois pedidos novos mudaram na mesma rodada)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pedidos já concluídos (processados e negados) no ambiente, com situação, protocolo e última atualização anotados antes; pedidos novos da rodada do CT-WRK-001 e 003 (dependência de ordem de execução: este CT usa a mesma rodada desses CTs, mesmo que eles tenham reprovado).</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada, copiar a situação, o protocolo e a data da última atualização de cinco pedidos já concluídos, mais o CNPJ do segurado alfanumérico.</li><li>Depois da rodada, ler os mesmos campos dos mesmos pedidos.</li><li>Registrar uma segunda rodada e conferir de novo os concluídos e a ligação das caixas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os pedidos já concluídos ficam <b>idênticos</b> (situação, protocolo e data da última atualização), o CNPJ alfanumérico continua <b>com as letras</b>, e a segunda rodada não altera nem duplica nada; os pedidos novos, na mesma rodada, mudaram (contraprova de que o serviço rodou). Pedido concluído alterado, CNPJ sem letras, protocolo trocado ou ligação duplicada = REPROVADO. Evidência: as duas leituras lado a lado; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-WRK-007</span><span class="ct-title">Exploratório (15 a 30 min): CNPJ com letras maiúsculas e minúsculas, zero à esquerda, pedido sem retorno da AT&amp;M, RCTR-C e RC-DC juntos e rodadas seguidas</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada e massa do plano. Guiado por risco: CNPJ alfanumérico que começa por zero ou por letra, CNPJ com letras escrito em minúsculas na tela, pedido que a AT&amp;M ainda não respondeu, par RCTR-C e RC-DC, duas rodadas seguidas.</li></ul>
+      <h4>Passos</h4><ol><li>Enviar pedidos com as variações de CNPJ e conferir como a tela de resultado mostra cada um.</li><li>Deixar um pedido sem resposta da AT&amp;M e conferir que ele segue pendente sem travar os outros.</li><li>Rodar duas vezes seguidas e comparar; registrar mensagens, tempos e o que a tela mostra.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem erro técnico exposto, sem pedido preso, sem CNPJ alterado e sem diferença entre maiúsculas e minúsculas no resultado. O que divergir do comportamento atual é registrado como observado. Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: capturas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos, com o card em Pronto para homologação e a correção rodando no ambiente. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-WRK-007"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-1 — Pedido alfanumérico lido e concluído, resultado na tela Gerenciamento de Caixas ATM</td><td>CT-WRK-001</td><td>Pendente</td></tr><tr><td>CA-2 — Pedidos com CNPJ só de números continuam processados (banco de texto e de número)</td><td>CT-WRK-004 · CT-WRK-005</td><td>Pendente</td></tr><tr><td>CA-3 — Pedido alfanumérico não impede os demais da rodada</td><td>CT-WRK-003</td><td>Pendente</td></tr><tr><td>CA-4 — Caixa ligada ao segurado do subgrupo em sucesso, sem duplicar</td><td>CT-WRK-002 · CT-WRK-004</td><td>Pendente</td></tr><tr><td>CA-5 — CNPJ e pedidos já concluídos não mudam</td><td>CT-WRK-006</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-WRK-007</td><td>Pendente</td></tr><tr><td>Descrição do card — «funcione nas bases com e sem CNPJ alfa»</td><td>CT-WRK-001 · CT-WRK-004 · CT-WRK-005</td><td>Pendente</td></tr><tr><td>Critérios técnicos de engenharia (tipo do campo no código, testes unitários, revisão, guarda de credencial)</td><td>— não geram CT: processo do desenvolvimento, fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: a descrição do card e os 5 critérios propostos pela QA (CA-1 a CA-5) mapeados a CTs (100%), com oráculo de tela (situação do pedido antes × depois, Caixas Postais) e contraprova em cada CT de isolamento e integridade, mais regressão nos dois bancos e exploratório. Os critérios técnicos de engenharia ficam fora, por decisão do plano (princípio zero do QA: CT exige oráculo no produto).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção não publicada em homologação (card em New, sem tarefa de desenvolvimento) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a correção rodando (DoD do dev); sem isso, espera legítima, sem veredito.</td></tr><tr><td>O serviço não roda sozinho em HML: sem rodada não há prova</td><td>Alta</td><td>Alta</td><td>Cada CT registra data e hora da rodada; CT sem rodada fica aguardando, sem veredito e sem aprovar por inferência (DC4).</td></tr><tr><td>AT&amp;M recusa o pedido por motivo de negócio e o resultado parece «falha»</td><td>Média</td><td>Média</td><td>Recusa com motivo, desde que o serviço tenha atualizado o pedido, vale como processado e negado; só pedido parado ou serviço que quebra reprova (DC4).</td></tr><tr><td>Letras do CNPJ são tiradas no envio à AT&amp;M, impedindo prova de ponta a ponta e a ligação da caixa (CT-WRK-002)</td><td>Alta</td><td>Média</td><td>Registrado como DC5 (item próprio); CT-WRK-002 fica PENDENTE com o motivo se não houver caixa de parceiro com o CNPJ alfanumérico.</td></tr><tr><td>Usuário de teste da Allianz recusado ou sem permissão</td><td>Média</td><td>Baixa</td><td>A QA cria o usuário próprio pela tela e registra; nunca no provedor de identidade (DC6).</td></tr><tr><td>Pedido «Nova caixa» envia dado à AT&amp;M e não pode ser desfeito</td><td>Média</td><td>Baixa</td><td>Menor número possível de pedidos de nova caixa, preferir migração/atualização, tudo registrado no guia privado (DC6).</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
