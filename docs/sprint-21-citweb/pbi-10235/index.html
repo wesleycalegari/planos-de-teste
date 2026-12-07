@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-10235 · CITWEB.Batch: o job do fechamento automático (Hangfire) passa a fechar cada conta elegível chamando a API do NSSEG_CITNET</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-10235 · Sprint 21</span>
+    <h1>CITWEB.Batch: o job do fechamento automático (Hangfire) passa a fechar cada conta elegível chamando a API do NSSEG_CITNET</h1>
+    <div class="sub">CITWEB.Batch × NSSEG_CITNET — fechamento mensal automático · multi-seguradora · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a funcionalidade publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">12</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">12</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 12 executados · 12 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>12 CTs</strong> (8×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 12, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 12}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje a rotina que fecha o mês sozinha calcula o fechamento por conta própria. O card pede que, para cada conta que deve ser fechada, ela passe a pedir o cálculo ao novo sistema (NSSEG_CITNET), para ter um só lugar com a regra. Se o novo sistema falhar por um momento, a rotina tenta de novo; se falhar para uma conta, as outras continuam; e cada conta deixa um registro do que aconteceu.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 12 situações: conta fechada pelo novo sistema, com os mesmos valores do cálculo anterior; várias contas e várias seguradoras; conta já fechada, sem movimento ou suspensa não é fechada de novo; novo sistema fora do ar (tenta de novo, registra a falha e não fecha nada pela metade); falha só numa conta; registro por conta; envio das faturas depois do fechamento; e o fechamento manual pela tela continua igual.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem desenvolvedor atribuído e sem a mudança no ambiente de testes. <b>Ressalva:</b> as situações de falha (novo sistema fora do ar, falha passageira, falha numa só conta) precisam ser montadas junto com o desenvolvimento, porque a QA não derruba serviço do ambiente de testes; sem isso ficam pendentes com o motivo e <b>não</b> serão aprovadas só porque «não deu erro».</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> O fechamento do mês passa a ter uma única regra de cálculo, com os mesmos valores de antes, e quem acompanha consegue ver, conta a conta, o que foi fechado e o que falhou.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Onde o card não fecha o resultado, a QA adotou como regra <b>igual ao que o fechamento automático faz hoje</b> (mesmos valores e mesmas contas que não são fechadas). O número de tentativas e o intervalo não estão no card: a QA confere que há mais de uma tentativa com espera entre elas e compara com o que o desenvolvimento configurar, sem pedir decisão a Produtos.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB.Batch</b> — módulo de <b>fechamento mensal automático</b> (job agendado no Hangfire) e <b>NSSEG_CITNET</b> (API de fechamento). Hoje o job calcula e grava o fechamento no próprio batch; o card muda <b>quem calcula</b>: para cada conta elegível da seguradora o job passa a <b>chamar a API</b> e usar a regra centralizada (decisão de refinamento de 03/12/2026, épico «Faturamento automático»). O envio para a fila de faturas e o retorno da fatura <b>seguem como estão</b>.</td></tr><tr><th>Card</th><td>PBI-10235 — «[CITWEB.Batch] Hangfire do fechamento automático chamando a API do NSSEG_CITNET» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · tags citweb, Faturamento Automático e NSSEG-CITNET · 5 pontos · sem tarefas filhas · sem comentários de negócio · 5 critérios funcionais de aceite + critérios técnicos do DoD · feature pai «Fechamento automático sem aprovação pelo CITNET».</td></tr><tr><th>Tasks de QA</th><td>#10269 [QA] Plano de teste — PBI #10235 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB.Batch e do NSSEG_CITNET (único ambiente de teste da QA). O card está em <b>New</b>, sem tarefa de desenvolvimento e sem PR, e depende da API de fechamento (cards irmãos do mesmo épico): a execução espera o card em «Pronto para homologação» e a mudança publicada no HML. <b>Produção e staging não entram</b>: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>A rotina automática que fecha o mês deixa de calcular o fechamento por conta própria: para <b>cada conta elegível</b> da seguradora ela chama a API de fechamento e usa a resposta. O resultado para o negócio deve ser o <b>mesmo do cálculo local anterior</b> (medição de sucesso do card); mudam a origem do cálculo e o comportamento diante de falhas: <b>novas tentativas com intervalo</b> quando a API falha de forma temporária, <b>falha de uma conta não interrompe as demais</b>, <b>registro por seguradora e por conta</b> com o resultado de cada chamada e <b>remoção do cálculo local substituído</b> (sem duas regras). Se a API está indisponível, a conta é registrada como falha e <b>nada é fechado pela metade</b>. Depois do fechamento, a rotina de envio das faturas continua enviando as contas fechadas normalmente.</p><p><b>Referência do teste:</b> onde o card não define o valor ou o resultado, vale o que o fechamento automático faz <b>hoje</b> (serviço atual: contas lidas, já fechadas, sem movimento, sem averbação, apólice suspensa, geradas e com erro). O número de tentativas e o intervalo não estão no card: o plano confere <b>que há mais de uma tentativa com intervalo</b> e que o resultado final é registrado, e compara com o valor configurado pelo desenvolvimento.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-01</b> — O job chama a API para cada conta elegível, fechando com a regra centralizada</td><td>CT-BAT-001 · CT-BAT-002 · CT-BAT-003 · CT-BAT-004 · CT-BAT-005</td></tr><tr><td><b>CA-02</b> — Nova tentativa com intervalo em falhas temporárias da API</td><td>CT-BAT-006 · CT-BAT-007</td></tr><tr><td><b>CA-03</b> — Falha em uma conta não interrompe as demais</td><td>CT-BAT-008</td></tr><tr><td><b>CA-04</b> — Registro por seguradora e por conta com o resultado de cada chamada</td><td>CT-BAT-004 · CT-BAT-009</td></tr><tr><td><b>CA-05</b> — Cálculo local substituído removido (uma só regra)</td><td>CT-BAT-006 (sem a API, nada é fechado localmente) · CT-BAT-002</td></tr><tr><td>Plano de testes do card: envio das faturas depois do fechamento</td><td>CT-BAT-010</td></tr><tr><td>Critérios técnicos do DoD do card — testes unitários e de integração, Sonar nível A, PR com 2 aprovadores, evidência anexada, homologação em RELEASE</td><td>— não geram CT: processo/engenharia, garantidos por política de branch e DoD do desenvolvimento</td></tr><tr><td>Regressão e exploratório (NOR_QA_002 seção 11)</td><td>CT-BAT-011 · CT-BAT-012</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (07/12/2026).</b> Descrição (Quem / O quê / Por quê / Onde), contexto, plano de testes, monitoramento, medição de sucesso, critérios de aceite, DoD, card pai (feature) e cards irmãos do épico lidos por inteiro; card sem tarefas filhas e sem comentários de negócio. <b>Tags:</b> citweb e NSSEG-CITNET identificam os sistemas; <b>não há tag de seguradora</b> porque o job é multi-seguradora (percorre cada ambiente com fechamento automático ativo) e não depende de ramo: inferido do texto, sem necessidade de perguntar. Os critérios têm oráculo observável: <b>banco em leitura</b> (conta fechada e marca de envio «N» = pronta para envio, como o card descreve), <b>painel do Hangfire</b> (execução, tentativas e falhas), <b>registro por seguradora e por conta</b> e <b>valores da fatura comparados com o cálculo anterior</b>. <b>Lacunas do próprio card (nenhuma trava o plano, ver DC1 a DC5):</b> número de tentativas e intervalo não definidos; como provocar API indisponível ou falha numa só conta no HML; quais contas são «elegíveis» (inferido do serviço atual). <b>Não é débito técnico:</b> há comportamento observável e validável (contas fechadas, falhas registradas, envio das faturas). Os critérios técnicos do DoD não viram CT.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — mudança publicada em homologação:</b> O card está em <b>New</b>, sem tarefa de desenvolvimento nem PR, e depende da API de fechamento. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a mudança publicada no HML: o CT-BAT-001 registra data/hora e, se o job ainda calcular localmente (nenhuma chamada à API registrada), a execução fica fora do ciclo (espera legítima, sem veredito).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Como disparar o job no HML</b></td><td>O job é agendado no Hangfire. <b>Posição do QA:</b> disparar pelo painel do Hangfire («executar agora») com a conta e a competência da massa da QA, ou aguardar o agendamento. Se a QA não tiver acesso ao painel no HML, o pedido de acesso (ou do disparo) vai ao desenvolvimento em um comentário curto no card; sem disparo nenhum CT de execução do job é aprovado.</td></tr><tr><td><b>DC2</b></td><td><b>Referência de «mesmo resultado do cálculo local anterior»</b></td><td>Referência na ordem: valores esperados calculados a partir das averbações da conta (leitura em banco) e conferidos com o fechamento da mesma conta/competência pelo cálculo anterior (fechamento manual pela tela do legado, enquanto o card irmão do fechamento manual não for publicado, ou resultado de fechamento já existente). <b>Posição do QA:</b> prêmio, imposto e total da fatura da API = esperado; diferença = REPROVADO.</td></tr><tr><td><b>DC3</b></td><td><b>API indisponível e falha temporária em homologação</b></td><td>A QA <b>não derruba nem altera serviço de HML</b>. <b>Posição do QA:</b> o cenário é montado com o desenvolvimento no card (por exemplo, a configuração do batch apontando para um endereço sem resposta numa execução de teste, ou a API retornando falha temporária por um período). Sem um jeito de provocar a falha, os CT-BAT-006 e 007 ficam <b>PENDENTES com o motivo</b>; o teste de integração do desenvolvimento é apoio, nunca veredito.</td></tr><tr><td><b>DC4</b></td><td><b>Número de tentativas e intervalo</b></td><td>Não estão no card e não definem se o comportamento está certo. <b>Posição do QA:</b> exigir <b>mais de uma tentativa, com intervalo entre elas, e falha registrada ao final</b>; conferir o número e o intervalo observados com o valor configurado pelo desenvolvimento (lido na configuração ou no card). Não é decisão de Produtos.</td></tr><tr><td><b>DC5</b></td><td><b>Conta com falha isolada (CT-BAT-008)</b></td><td>A QA procura, em leitura de banco do HML, uma conta elegível que a API recuse por erro de negócio (por exemplo dado incompleto), ou monta a massa pela tela. <b>Posição do QA:</b> sem conta que falhe de forma controlada, o CT fica PENDENTE com o motivo, e o desenvolvimento é consultado no card. A QA não grava dado de negócio no banco.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Execução do job de fechamento automático no HML com a API disponível: contas elegíveis fechadas pela API, valores iguais ao cálculo anterior, várias contas e várias seguradoras.</li><li>Contas que não devem ser fechadas (já fechadas, sem movimento, apólice suspensa) e nova execução sem duplicar o fechamento.</li><li>Falhas: API indisponível (novas tentativas, falha registrada, nada fechado pela metade, sem cálculo local), falha temporária que se recupera e falha em uma só conta.</li><li>Registro por seguradora e por conta e envio das faturas depois do fechamento.</li><li>Regressão do fechamento manual pela tela e exploratório.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção; staging é de Produtos e do desenvolvimento (N/A).</li><li><b>Cards irmãos do épico:</b> onde o job roda (decisão de arquitetura), habilitação da chamada entre sistemas (identidade de serviço), regras do fechamento na API, regras da reforma tributária, fechamento manual e prévia do CITWEB legado, estado de erro e reenvio, regra FATAUT, emissão online — cada um tem o seu plano.</li><li><b>Teste de desempenho e estresse do fechamento pela API</b> — card próprio do épico.</li><li><b>Critérios técnicos do DoD do card</b> (testes unitários e de integração, Sonar, PR, homologação em RELEASE) — processo, fora da homologação.</li><li>Alteração de serviço, configuração ou dado de negócio do HML pela QA.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 07/12/2026:</b> nenhum CT foi executado por este plano e <b>a mudança ainda não está em homologação</b> (card em New, sem tarefa de desenvolvimento e sem PR; a API de fechamento é de cards irmãos ainda em New). Quando houver execução, a QA registra em cada CT a seguradora, a competência, a conta, a hora do disparo e o que o painel e o registro mostraram. Usuários, contas e valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB.Batch e do NSSEG_CITNET (endereços no arquivo de ambiente do time), painel do Hangfire e leitura do registro do servidor (Graylog). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>Massa de contas elegíveis</b> — A QA resolve na pré-verificação, por leitura de banco: seguradora com fechamento automático ativo, contas elegíveis da competência (com averbações), conta já fechada, conta sem movimento, conta de apólice suspensa e conta que a API recuse. O que faltar a QA monta pela tela. Valores no guia privado.</li><li><b>Disparo do job</b> — Painel do Hangfire (DC1). Competência e conta fixadas por CT; conferir que nenhum outro disparo agendado atrapalha a medição.</li><li><b>Falha controlada</b> — Montada com o desenvolvimento no card (DC3 e DC5); a QA não derruba serviço.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): painel do Hangfire, leitura das contas antes e depois, registro por conta e valores da fatura; sem dado de cliente nem credencial.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Disparo:</b> abrir o painel do Hangfire, localizar o job do fechamento mensal e executar agora (ou aguardar o agendamento); anotar a hora.</li><li><b>N2 — Resultado do job:</b> conferir no painel a execução (concluída, com falha, tentativas e intervalo entre elas).</li><li><b>N3 — Contas:</b> ler, em banco (somente leitura), a situação das contas da massa antes e depois: conta fechada, fatura gravada e marca de envio.</li><li><b>N4 — Registro:</b> buscar no registro do servidor as linhas da execução (por seguradora e por conta) e conferir o resultado de cada chamada, sem copiar dado de cliente.</li><li><b>N5 — Valores:</b> comparar prêmio, imposto e total da fatura com o esperado (DC2), também em tela do CITWEB/CITNET quando houver.</li><li><b>N6 — Registro do CT:</b> data/hora, seguradora, competência, conta (mascarada), o que o painel mostrou e o resultado.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Seguradora com fechamento automático ativo e contas elegíveis com averbações:</b> CT-BAT-001 a 003 e 010.</li><li><b>Duas ou mais seguradoras com fechamento automático ativo:</b> CT-BAT-004.</li><li><b>Conta já fechada, conta sem movimento e conta de apólice suspensa:</b> CT-BAT-005.</li><li><b>Contas para a falha isolada (uma que a API recuse e outras normais):</b> CT-BAT-008 (DC5).</li><li><b>Cenário de API indisponível e de falha temporária:</b> CT-BAT-006 e 007 (DC3).</li><li><b>Dados fixos nos CTs:</b> Valores concretos (seguradora, conta, competência, valores) ficam no guia privado e são reconfirmados no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação (acesso ao painel e ao registro, massa elegível, acordo com o desenvolvimento para as falhas controladas).</li><li>Grupo A (CT-BAT-001 a 004) → Grupo B (005) → Grupo D (009 e 010) → Grupo C (006 a 008) por último, pois exige falha controlada → Grupo E (011 e 012).</li><li>Uma conta por vez na competência de teste; antes de repetir um CT, conferir o estado da conta (conta já fechada não serve de massa).</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Fechamento pela API: conta fechada, resultado igual ao cálculo anterior, várias contas e várias seguradoras</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-001</span><span class="ct-title">Com a API disponível, o job fecha a conta elegível chamando a API (e não calculando no batch)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (positivo; banco em leitura + painel + prova de que a API foi chamada)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD). Seguradora com fechamento automático ativo e uma conta elegível ainda aberta na competência (leitura em banco); valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a conta antes do disparo (N3): aberta, sem fatura gravada.</li><li>Disparar o job (N1) e conferir no painel que a execução terminou (N2).</li><li>Ler a conta depois (N3) e conferir, no registro do servidor da API, a chamada da conta (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta passa a <b>fechada</b>, com fatura gravada e marca de envio <b>«N»</b> (pronta para envio, como descreve o card), e o <b>registro da API mostra a chamada daquela conta</b>; o painel mostra execução concluída. Conta fechada sem nenhuma chamada registrada na API (cálculo no batch), conta que continua aberta ou execução com falha = REPROVADO. Evidência: leituras antes/depois, painel e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-002</span><span class="ct-title">O resultado da API é igual ao do cálculo local anterior: prêmio, imposto e total da fatura da conta</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 e CA-05 (oráculo: valores esperados × fatura gravada; critério de sucesso do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta do CT-BAT-001 já fechada pelo job. Valores esperados calculados das averbações da conta e/ou conferidos com o fechamento anterior da mesma conta e competência (DC2).</li></ul>
+      <h4>Passos</h4><ol><li>Ler os valores da fatura gravada (N3) e, quando houver, abrir a fatura na tela (N5).</li><li>Calcular os valores esperados a partir das averbações (leitura em banco) e conferir com o fechamento anterior da mesma conta (DC2).</li><li>Comparar prêmio, imposto e total, valor a valor.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os valores da fatura gravada pela API são <b>iguais aos esperados</b> (mesmos centavos). Qualquer diferença de valor = REPROVADO, com os dois números no resultado. Evidência: a comparação valor a valor; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-003</span><span class="ct-title">Várias contas elegíveis na mesma seguradora: todas são fechadas, uma chamada por conta, sem conta esquecida</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (conciliação: elegíveis × chamadas × fechadas; contadores do serviço atual como referência)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Três ou mais contas elegíveis abertas na mesma seguradora e competência (leitura em banco).</li></ul>
+      <h4>Passos</h4><ol><li>Listar as contas elegíveis e abertas antes do disparo (N3).</li><li>Disparar o job (N1) e contar no registro as chamadas à API (N4).</li><li>Listar as contas depois (N3) e conciliar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Todas</b> as contas elegíveis ficam fechadas, com <b>uma chamada por conta</b> (nenhuma duplicada, nenhuma sem chamada), e o total de fechadas do registro bate com o número de contas que mudaram de situação. Conta elegível que ficou aberta sem falha registrada, chamada duplicada ou total divergente = REPROVADO. Evidência: lista antes/depois e contagem do registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-004</span><span class="ct-title">Duas ou mais seguradoras com fechamento automático: cada uma é processada e o registro separa uma da outra</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 e CA-04 (várias seguradoras)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pelo menos duas seguradoras de HML com fechamento automático ativo e contas elegíveis abertas (leitura em banco).</li></ul>
+      <h4>Passos</h4><ol><li>Ler a situação das contas das duas seguradoras antes do disparo (N3).</li><li>Disparar o job (N1) e ler o registro (N4), separando por seguradora.</li><li>Ler as contas depois (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Contas das <b>duas</b> seguradoras fechadas e o registro mostra as linhas <b>de cada seguradora separadamente</b>, sem uma seguradora aparecer com as contas da outra. Seguradora ignorada ou registro misturado = REPROVADO. Só uma seguradora com fechamento ativo no HML = PENDENTE com o motivo. Evidência: leituras e registro por seguradora; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Elegibilidade preservada: conta já fechada, sem movimento ou suspensa, e nova execução sem duplicar</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-005</span><span class="ct-title">Conta já fechada, sem movimento e de apólice suspensa não é fechada de novo, e uma nova execução não duplica o fechamento</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (elegibilidade igual à do serviço atual; idempotência)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Uma conta já fechada, uma sem movimento e uma de apólice suspensa na mesma competência (DC no guia privado), além das contas do CT-BAT-003 já fechadas.</li></ul>
+      <h4>Passos</h4><ol><li>Ler as quatro situações antes (N3).</li><li>Disparar o job de novo (N1) e ler o registro (N4).</li><li>Ler as contas depois (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Conta já fechada <b>continua com o mesmo fechamento</b> (sem segunda fatura); conta sem movimento e de apólice suspensa <b>não geram fatura</b>; o registro as trata como o serviço atual trata (já fechada, sem movimento, suspensa) e não as conta como erro. Fatura duplicada, fechamento de conta suspensa ou de conta sem movimento = REPROVADO. Evidência: leituras e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Falhas: API indisponível, falha temporária e falha em uma conta</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-006</span><span class="ct-title">API indisponível: o job tenta de novo com intervalo, registra a conta como falha e não fecha nada pela metade nem calcula localmente</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 e CA-05 (discriminador: sem a API nada fecha; EXECUTAR SE: falha controlada disponível, DC3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Cenário de API sem resposta montado com o desenvolvimento (DC3). Conta elegível aberta; valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a conta antes (N3).</li><li>Disparar o job com a API sem resposta (N1) e acompanhar o painel e o registro (N2 e N4), anotando horário de cada tentativa.</li><li>Ler a conta depois (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Há <b>mais de uma tentativa com intervalo</b> entre elas (número conferido com o configurado, DC4), a conta é <b>registrada como falha</b> ao final e fica <b>aberta, sem fatura e sem marca de envio</b> (nenhum fechamento parcial, nenhum cálculo local). Conta fechada sem a API, tentativa única ou conta sem registro de falha = REPROVADO. Sem como provocar a falha = PENDENTE com o motivo (DC3). Evidência: horários das tentativas, painel e leitura da conta; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-007</span><span class="ct-title">Falha temporária que se recupera: a nova tentativa funciona e a conta é fechada uma única vez</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (positivo com recuperação; EXECUTAR SE: falha temporária controlada, DC3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>A API falha na primeira chamada e volta a responder dentro do intervalo de novas tentativas (montado com o desenvolvimento, DC3). Conta elegível aberta.</li></ul>
+      <h4>Passos</h4><ol><li>Disparar o job (N1) e anotar a falha e a nova tentativa no painel e no registro (N2 e N4).</li><li>Ler a conta depois (N3) e contar as faturas gravadas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A primeira tentativa aparece como falha, a seguinte <b>tem sucesso</b> e a conta fica <b>fechada com uma só fatura</b>, sem registro final de falha. Conta duplicada, conta em falha apesar da recuperação ou ausência de nova tentativa = REPROVADO. Sem como provocar a falha temporária = PENDENTE com o motivo. Evidência: painel, registro e leitura da conta; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-008</span><span class="ct-title">Falha em uma conta não interrompe as demais: as outras são fechadas e a conta com falha é registrada com o motivo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (borda; EXECUTAR SE: conta que a API recuse, DC5)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pelo menos três contas elegíveis abertas, uma delas que a API recusa por erro de negócio, posicionada no meio da lista quando possível (DC5).</li></ul>
+      <h4>Passos</h4><ol><li>Ler as contas antes (N3).</li><li>Disparar o job (N1) e conferir no registro a conta com falha e o seguimento das demais (N4).</li><li>Ler as contas depois (N3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As contas boas ficam <b>fechadas</b>, inclusive as que vêm <b>depois</b> da conta com falha; a conta com falha fica <b>aberta, sem fatura</b> e o registro traz o <b>motivo</b>; a execução termina no painel. Execução interrompida na conta com falha, conta posterior sem fechar ou falha sem motivo no registro = REPROVADO. Sem conta que falhe de forma controlada = PENDENTE com o motivo. Evidência: leituras, registro e painel; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-008"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Registro por seguradora e por conta, e envio depois do fechamento</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-009</span><span class="ct-title">O registro mostra, por seguradora e por conta, o resultado de cada chamada à API, sem dado sigiloso</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-04 (oráculo: registro do servidor)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Execução do CT-BAT-001, 004 ou 008 (horário anotado). Acesso de leitura ao registro do HML.</li></ul>
+      <h4>Passos</h4><ol><li>Buscar no registro as linhas da execução (N4).</li><li>Conferir, para cada conta, seguradora, resultado (sucesso ou falha) e tempo da chamada.</li><li>Procurar senha, token ou dado de cliente nas linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada conta processada tem <b>uma linha com seguradora, conta e resultado</b> (e o motivo, quando falha), e há um resumo da execução por seguradora (fechadas, falhas, tempo); <b>nenhuma credencial ou token</b> nas linhas. Conta sem linha, resultado ausente ou credencial exposta = REPROVADO. Registro inacessível = PENDENTE com o motivo. Evidência: busca e contagem, sem dado de cliente; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-010</span><span class="ct-title">Depois do fechamento, a rotina de envio das faturas envia as contas fechadas pela API normalmente e não envia as que falharam</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — plano de testes do card (envio depois do fechamento; referência: fluxo de hoje)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Contas fechadas pelo CT-BAT-001 ou 003 com marca «N» e, se possível, uma conta com falha do CT-BAT-008 (sem marca).</li></ul>
+      <h4>Passos</h4><ol><li>Executar a rotina de envio das faturas no HML (disparo combinado com o desenvolvimento) e conferir no painel (N1 e N2).</li><li>Ler as contas depois (N3): marca de envio e retorno da fatura.</li><li>Conferir que a conta com falha não foi enviada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As contas fechadas pela API <b>saem do estado «pronta para envio» e seguem o fluxo de hoje</b> (envio e retorno da fatura iguais aos de uma conta fechada antes do card); a conta com falha <b>não é enviada</b>. Conta fechada que não sai do estado, envio diferente do fluxo de hoje ou conta com falha enviada = REPROVADO. Evidência: leituras antes/depois e painel; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-010"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Regressão e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-011</span><span class="ct-title">Sem regressão: o fechamento manual pela tela do CITWEB continua fechando a conta como hoje</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — nada além do previsto</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta da massa da QA fora da execução do job. Fechamento manual ainda no cálculo atual do legado (se o card irmão do fechamento manual já estiver publicado, vale o comportamento dele).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no CITWEB por clique, abrir Fechamento Mensal e fechar a conta pela tela.</li><li>Conferir a mensagem e a fatura gerada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O fechamento manual conclui com a <b>mesma mensagem e os mesmos valores de antes</b>. Falha nova ou valor diferente do esperado = REPROVADO. Evidência: tela desde o login; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-BAT-012</span><span class="ct-title">Exploratório (15 a 30 min): disparo duplo, API lenta, conta com muitas averbações e virada de competência</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada e massa dos CTs anteriores. Guiado por risco: executar o job duas vezes ao mesmo tempo, API lenta, conta com muitas averbações, última conta da lista com falha, virada de mês.</li></ul>
+      <h4>Passos</h4><ol><li>Disparar o job duas vezes seguidas e ver se há fechamento duplicado.</li><li>Executar com conta de muitas averbações e observar o tempo e o registro.</li><li>Registrar qualquer travamento, erro técnico ou linha sem resultado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem fechamento duplicado, sem execução travada e sem erro técnico sem tratamento. O que divergir do comportamento de hoje é registrado como observado. Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: capturas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-BAT-012"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-01 — O job chama a API para cada conta elegível e fecha com a regra centralizada</td><td>CT-BAT-001 · CT-BAT-002 · CT-BAT-003 · CT-BAT-004 · CT-BAT-005</td><td>Pendente</td></tr><tr><td>CA-02 — Nova tentativa com intervalo em falhas temporárias da API</td><td>CT-BAT-006 · CT-BAT-007</td><td>Pendente</td></tr><tr><td>CA-03 — Falha em uma conta não interrompe as demais</td><td>CT-BAT-008</td><td>Pendente</td></tr><tr><td>CA-04 — Registro por seguradora e por conta com o resultado de cada chamada</td><td>CT-BAT-004 · CT-BAT-009</td><td>Pendente</td></tr><tr><td>CA-05 — Cálculo local substituído removido (sem a API nada fecha localmente)</td><td>CT-BAT-002 · CT-BAT-006</td><td>Pendente</td></tr><tr><td>Plano de testes do card — envio das faturas depois do fechamento</td><td>CT-BAT-010</td><td>Pendente</td></tr><tr><td>Regressão e exploratório (NOR_QA_002 seção 11)</td><td>CT-BAT-011 · CT-BAT-012</td><td>Pendente</td></tr><tr><td>Critérios técnicos do DoD do card (testes unitários e de integração, Sonar, PR com 2 aprovadores, evidência anexada, homologação em RELEASE)</td><td>— não geram CT: processo/engenharia, garantidos fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 5 critérios de aceite funcionais do card e o plano de testes do próprio card mapeados a CTs (100%), com oráculo de banco em leitura, painel do Hangfire, registro por seguradora e por conta e comparação de valores com o cálculo anterior, mais discriminadores (chamada registrada na API; sem API nada fecha), controles positivos, regressão e exploratório. Os critérios técnicos do DoD (testes unitários, Sonar, PR, RELEASE) ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto). Os CTs de falha (006 a 008) dependem de falha controlada montada com o desenvolvimento.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Mudança não publicada em homologação (card em New, sem tarefa nem PR; API de fechamento em cards irmãos ainda em New) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a mudança publicada (DoD do dev); sem isso, espera legítima, sem veredito.</td></tr><tr><td>Não haver jeito de provocar API indisponível, falha temporária ou falha numa só conta no HML sem derrubar serviço</td><td>Alta</td><td>Alta</td><td>Cenário montado com o desenvolvimento no card (DC3 e DC5); sem ele, CT-BAT-006, 007 e 008 ficam PENDENTES com o motivo, nunca aprovados por «não deu erro».</td></tr><tr><td>Aprovar o fechamento sem provar que a API foi chamada (o cálculo local continuaria fechando a conta)</td><td>Média</td><td>Alta</td><td>CT-BAT-001 exige a chamada registrada na API e CT-BAT-006 exige que, sem API, nada fecha; fechamento sem chamada = REPROVADO.</td></tr><tr><td>Diferença de valor entre o fechamento pela API e o cálculo anterior só aparecer em contas com suspensão parcial, prêmio mínimo ou muitas averbações</td><td>Média</td><td>Alta</td><td>CT-BAT-002 compara valor a valor com contas de perfis diferentes (também as do CT-BAT-005); divergência é REPROVADO com os dois números.</td></tr><tr><td>Sem acesso ao painel do Hangfire ou ao registro do servidor no HML</td><td>Média</td><td>Média</td><td>Pedido curto ao desenvolvimento no card (DC1); CTs de painel e de registro ficam PENDENTES com o motivo; conferência por banco segue.</td></tr><tr><td>Conta usada em um CT deixa de servir de massa nos seguintes (já fechada)</td><td>Alta</td><td>Baixa</td><td>Uma conta por CT, estado conferido antes de cada disparo; massa montada pela tela quando faltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
