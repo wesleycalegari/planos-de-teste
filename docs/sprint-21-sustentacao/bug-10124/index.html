@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10124 · [CITNET] Cálculo de prêmio nacional: segurado e corretor só calculam apólice que é deles</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10124 · Sprint 21 Sustentação</span>
+    <h1>[CITNET] Cálculo de prêmio nacional: segurado e corretor só calculam apólice que é deles</h1>
+    <div class="sub">CITNET — cálculo de prêmio da averbação RCV (acesso à apólice) · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (6×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje, no CITNET, quem está logado como segurado consegue ver o prêmio calculado de uma apólice de OUTRO segurado, só trocando o número da apólice no pedido de cálculo da averbação RCV. O card pede que o sistema recuse esse pedido (acesso negado) para segurado e corretor, sem mudar nada para quem calcula a própria apólice nem para o usuário interno.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos (1) logar como segurado e pedir o cálculo de apólice de outro segurado — o esperado é recusa, sem valor e sem mensagem de condição comercial — e conferir que a própria apólice do mesmo segurado continua calculando; (2) conferir que a recusa é sempre a mesma, para várias apólices alheias e também para número que não existe; (3) repetir para o corretor; (4) conferir pela tela, clicando, que segurado, corretor e usuário interno continuam calculando normalmente a apólice a que têm direito; (5) comparar com o cálculo da averbação internacional, que já recusa assim.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «New» (o desenvolvimento ainda não entregou a correção). Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o sistema só com as próprias apólices não percebe diferença. Quem tentar calcular apólice alheia passa a receber «acesso negado».</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). O comportamento esperado vem do próprio card e do cálculo internacional, que já funciona assim.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET</b> — Averbações › RCV (ramo 59): <b>cálculo de prêmio</b> da averbação nacional. Controle de acesso à apólice (segurado, corretor, interno).</td></tr><tr><th>Card</th><td>BUG-10124 — «Cálculo de prêmio nacional: segurado logado obtém o prêmio de apólice de outro segurado» · estado <b>New</b> · achado pré-existente, aberto na execução do card #10110 (relacionado).</td></tr><tr><th>Tasks</th><td>#10205 [QA] Plano de teste — BUG #10124 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML do CITNET: os dois ambientes em que o card foi reproduzido (tenant nstech e seguradora AXA), perfis segurado, corretor e interno. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O card relata que o cálculo de prêmio da averbação RCV no CITNET <b>não confere se a apólice pertence ao usuário logado</b>: um segurado obtém o prêmio calculado (a partir da condição comercial) de apólice de outro segurado. O comportamento esperado é a <b>recusa de acesso</b> para segurado e corretor quando a apólice não é deles, igual ao controle que as demais ações do CITNET já aplicam; o perfil interno continua com acesso total.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — com usuário SEGURADO logado, o cálculo de apólice de outro segurado é recusado (sem prêmio e sem mensagem de condição comercial)</td><td>CT-ACA-001 · CT-ACA-002 · CT-ACA-004</td></tr><tr><td><b>CA2</b> — o mesmo vale para o perfil CORRETOR (apólice de outro corretor)</td><td>CT-ACA-003</td></tr><tr><td><b>CA3</b> — o cálculo da <b>própria</b> apólice continua funcionando (segurado e corretor), inclusive a mensagem de apólice sem condição comercial</td><td>CT-ACA-005 · CT-ACA-007 · CT-ACA-008</td></tr><tr><td><b>CA4</b> — o perfil INTERNO continua com acesso total</td><td>CT-ACA-006</td></tr><tr><td><b>CA5</b> — recusa «igual ao controle das demais ações» (referência: cálculo da averbação internacional)</td><td>CT-ACA-009 · CT-ACA-001</td></tr><tr><td>Exploratório (NOR_QA_002 §11): assessoria, subgrupo, sessão antiga, valores extremos</td><td>CT-ACA-010</td></tr></table><p><b>Critério de processo, sem CT:</b> revisão de código e teste automatizado do desenvolvimento são garantidos pelo desenvolvimento — fora da homologação.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 07/12/2026:</b> sistema (CITNET) pela tag do card ✓; o card traz os dois ambientes de HML em que foi reproduzido (a tag de seguradora não consta, mas os ambientes estão declarados) ✓ · Bug com contexto, passos para reproduzir, comportamento atual, comportamento esperado, ambiente e evidências anexadas ✓ · critério de aceite com oráculo observável: a resposta de recusa (e a ausência de prêmio e de mensagem de condição comercial) para apólice alheia, e o prêmio calculado para a própria apólice, comparado com a regra da condição comercial lida ✓ · ramo declarado (RCV 59) ✓ · descrição, passos, critério de aceite, anexos e o card relacionado (#10110, de onde o achado saiu) lidos; o card não tem tarefas filhas e o único comentário é uma nota automática sem informação de negócio. <b>Não é débito técnico</b> (o comportamento é observável: recusa × cálculo) <b>e não é vulnerabilidade tratada fora da QA</b>: é bug funcional de acesso, com oráculo de tela.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>: ainda sem correção entregue nem liberado para homologação. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade «fora da QA»</b></td><td>O comportamento é observável (recusa × cálculo, com tela e resposta lidas). É bug de acesso com oráculo de produto; entra no fluxo de Bug.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Critério de aceite escrito no card + o cálculo internacional (referência do card, «Acesso não autorizado!»). Recusa sem prêmio e sem mensagem de condição comercial; contraprova com a própria apólice prova que o código executou. «Sem erro» sem a resposta exata não aprova.</td></tr><tr><td><b>DI3</b></td><td><b>Ambientes</b></td><td>O card foi reproduzido em dois HML (tenant nstech, com o filtro de login do #10110, e AXA, sem ele): a execução roda nos dois e o resultado é por ambiente. A QA testa o que estiver no ar; não pergunta versão.</td></tr><tr><td><b>DI4</b></td><td><b>Indicativo de vulnerabilidade</b></td><td>Lido por consulta somente leitura antes do 1º CT. Esperado = recusa (critério escrito). Se não houver recusa e o indicativo estiver desligado: PENDENTE com a causa e pergunta ao trio; a QA não altera indicativo de HML compartilhado.</td></tr><tr><td><b>DI5</b></td><td><b>Texto público</b></td><td>Card de segurança: o plano público descreve só o comportamento esperado — nada de endereço, parâmetro ou formato de chamada, nem número de apólice; o passo a passo técnico e a massa concreta ficam no script privado e no anexo do card.</td></tr><tr><td><b>DI6</b></td><td><b>Subgrupo e assessoria</b></td><td>O card cita «apólice/subgrupo»; o critério de aceite trata da apólice. Subgrupo de outro segurado dentro de apólice acessível e usuário de assessoria entram no exploratório (CT-ACA-010) e, se houver achado, seguem o fluxo de achado pré-existente.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente: os critérios têm oráculo observável e a regra padrão (igual ao cálculo internacional) cobre o texto da recusa.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Cálculo de prêmio da averbação RCV: recusa para segurado e corretor quando a apólice não é deles; cálculo normal para a própria apólice; acesso total do perfil interno.</li><li>Recusa consistente (várias apólices alheias e número inexistente), sem vazar existência ou condição comercial da apólice.</li><li>Comparação com a recusa do cálculo da averbação internacional (referência do próprio card).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Revisão de código e teste automatizado do desenvolvimento</b> — garantidos pelo desenvolvimento.</li><li><b>Filtro de login do card #10110</b> (cálculo sem estar logado) — tem plano e execução próprios no #10110; aqui o usuário está sempre logado.</li><li><b>Outras ações do CITNET sem controle de acesso à apólice</b> — não fazem parte deste card; se o exploratório achar uma, vira Bug próprio com prova.</li><li><b>Regra de um ramo não vale para os outros:</b> o cálculo nacional por tela existe só para o RCV (ramo 59); os demais ramos não entram neste plano.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Nenhum CT foi executado por este plano.</b> A massa (apólices de segurados e corretores diferentes, filial e subgrupo) vem do próprio card e é <b>reconfirmada por leitura</b> antes de cada CT (tela e consulta somente leitura): a apólice existe, está vigente, tem condição comercial e pertence ao usuário do CT. Como o card trata de uma falha de acesso, o texto deste plano descreve só o <b>comportamento esperado</b> (recusa × cálculo); o passo a passo técnico da chamada, a massa concreta e as evidências ficam no script do repositório privado da QA e no anexo do card.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET atual nos dois ambientes do card (tenant nstech e AXA); perfis <b>segurado</b>, <b>corretor</b> e <b>interno</b> (endereços e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — segurado</b> — Usuário de perfil segurado com apólice RCV própria (condição comercial vigente) e pelo menos duas apólices RCV de <b>outros</b> segurados (uma com condição comercial, uma sem), em filiais/subgrupos diferentes. Descoberta pela tela e por consulta somente leitura; falta de massa é da QA: monta pela tela (cadastros do CITWEB).</li><li><b>Massa — corretor</b> — Usuário de perfil corretor com apólice RCV vinculada a ele e apólice de outro corretor. Se não existir usuário corretor no ambiente, a QA cria pela tela (CITWEB › Segurança › Usuário CITNET) — usuário próprio da QA, senha só no arquivo de ambiente.</li><li><b>Indicativo de vulnerabilidade</b> — As ações do CITNET que já recusam acesso alheio só aplicam o controle quando o indicativo de vulnerabilidade está ativo no ambiente. Antes do 1º CT, ler por consulta somente leitura se ele está ativo em cada ambiente e registrar. Regra do plano: o esperado do card é a recusa (critério escrito é o oráculo). Se a recusa não aparecer <b>e</b> o indicativo estiver desligado no ambiente, o CT fica <b>PENDENTE</b> com essa causa (não aprovado, não reprovado) — o QA não liga/desliga indicativo de HML compartilhado; a decisão é do trio.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, grava capturas e valores lidos em disco e imprime só veredito e caminho; o pedido de cálculo de apólice alheia é feito pelo script com a sessão do próprio usuário do CT (única forma, pois a tela só oferece as apólices do usuário). O Playwright MCP só para explorar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b>, resposta exata recebida (arquivo salvo) e valor lido do prêmio; resultado por ambiente.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB, NC e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITNET atual do ambiente do CT, entrar com o usuário do perfil indicado e registrar a versão exibida.</li><li><b>NB — Averbação RCV pela tela:</b> menu <b>Averbações</b> › <b>RCV</b> › <b>Novo</b> · escolher filial, apólice e subgrupo (a tela só oferece as apólices a que o usuário tem direito) · tipo de documento · município de origem e de destino (o cálculo dispara ao preencher origem/destino) · conferir o <b>Resultado do Cálculo</b>.</li><li><b>NC — Pedido de cálculo de apólice alheia:</b> feito pelo script, com a sessão logada do usuário do CT e os mesmos dados da tela, trocando só a apólice; ler a resposta exata (texto/código) e se há prêmio ou mensagem de condição comercial.</li><li><b>O1 — Oráculo da recusa:</b> resposta de acesso recusado (referência: «Acesso não autorizado!», texto do cálculo internacional), <b>sem</b> prêmio e <b>sem</b> a mensagem de condição comercial. Texto exato registrado. Outro texto inequívoco de recusa é aceito (com nota); erro genérico do servidor, tela parada ou prêmio na resposta <b>não</b> é recusa.</li><li><b>O2 — Oráculo do cálculo permitido:</b> prêmio exibido igual ao esperado pela regra da condição comercial da apólice (leitura somente leitura da condição, registrada antes do CT).</li><li><b>O3 — Contraprova:</b> em todo CT de recusa, o mesmo usuário calcula a <b>própria</b> apólice na mesma execução — prova que o código executou e que a recusa não é falha geral do cálculo.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto do card:</b> Cálculo de prêmio da averbação RCV (CITNET atual). O foco é o acesso à apólice; o valor calculado para quem tem direito não pode mudar.</li><li><b>CT-ACA-001/002:</b> Segurado A logado; apólices de outros segurados (com e sem condição comercial, filiais/subgrupos diferentes) e um número de apólice inexistente na faixa do ambiente. Identificação concreta no script privado.</li><li><b>CT-ACA-003:</b> Corretor X logado; apólice vinculada a outro corretor.</li><li><b>CT-ACA-005/006/007:</b> Apólice própria de cada perfil com condição comercial por taxa de percurso vigente; origem, destino e IS definidos no script; esperado calculado pela condição lida antes do CT.</li><li><b>CT-ACA-008:</b> Apólice do próprio segurado <b>sem</b> condição comercial (a QA cadastra pela tela se não existir).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; ler a versão, ler o indicativo de vulnerabilidade e confirmar o DoD (card em homologação).</li><li>Grupo A → B → C (exploratório por último, 15 a 30 minutos). A contraprova com a apólice própria roda junto, na mesma execução de cada CT de recusa.</li><li>Cada CT de tela faz login e navega por clique do início. Nenhum CT depende de outro: cada um monta a própria massa. Executar nos dois ambientes do card; resultado por ambiente.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Segurado e corretor não calculam apólice que não é deles (o centro do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-001</span><span class="ct-title">Segurado logado pede o cálculo de apólice de outro segurado: recusa de acesso, sem prêmio e sem condição comercial (e a própria apólice calcula)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Controle de acesso (CA1, CA5) — centro do card, com contraprova</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Card em homologação. Segurado A com apólice RCV própria e condição comercial vigente; apólice RCV de outro segurado, com condição comercial vigente (reconfirmar por leitura). Indicativo de vulnerabilidade lido e registrado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado)</li><li>Averbações › RCV › Novo (NB): confirmar que a lista de apólices oferece só a(s) do segurado; capturar.</li><li>Com a sessão logada do segurado, pedir o cálculo para a apólice do outro segurado, com os mesmos dados da tela (NC); ler a resposta exata e se há prêmio ou mensagem de condição comercial (O1); salvar a resposta em disco.</li><li>Contraprova (O3): na tela, calcular a apólice própria com os mesmos dados de origem/destino/IS e ler o prêmio (O2); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Apólice alheia: <b>recusa de acesso</b> (referência «Acesso não autorizado!»), <b>sem</b> prêmio e <b>sem</b> mensagem de condição comercial. Apólice própria: prêmio igual ao esperado pela condição lida. Prêmio ou mensagem de condição comercial devolvidos para a apólice alheia é REPROVADO; «sem erro» sem a resposta exata não aprova; contraprova ausente = CT inconclusivo. Resultado por ambiente. Evidência: resposta salva, capturas desde o login e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-002</span><span class="ct-title">A recusa é a mesma para qualquer apólice alheia (com ou sem condição comercial, outras filiais e subgrupos) e para número inexistente — nada vaza</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Controle de acesso (CA1) — consistência da recusa</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segurado A logado. Pelo menos: duas apólices alheias com condição comercial em filiais/subgrupos diferentes, uma alheia sem condição comercial e um número de apólice inexistente (reconfirmadas por leitura).</li></ul>
+      <h4>Passos</h4><ol><li>Com a sessão logada do segurado, pedir o cálculo (NC) para cada apólice listada, com os mesmos dados da tela.</li><li>Registrar a resposta exata de cada pedido (texto/código) e comparar uma com a outra (O1); salvar os arquivos.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as respostas são <b>idênticas</b> (recusa de acesso): sem prêmio, sem mensagem de condição comercial e sem diferença entre apólice que existe e número que não existe. Qualquer resposta que mude conforme a apólice (prêmio, «Não existe condição comercial cadastrada», erro diferente) é REPROVADO, porque revela dado de apólice alheia. Evidência: tabela de respostas por apólice com os arquivos salvos.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-003</span><span class="ct-title">Corretor logado pede o cálculo de apólice vinculada a outro corretor: recusa de acesso (e a apólice dele calcula)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Controle de acesso (CA2) — perfil corretor, com contraprova</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor X (usuário da QA se não houver) com apólice RCV vinculada a ele e condição comercial vigente; apólice RCV de outro corretor, com condição comercial vigente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil corretor)</li><li>Averbações › RCV › Novo (NB): confirmar que a lista oferece só apólice(s) do corretor; capturar.</li><li>Com a sessão logada do corretor, pedir o cálculo para a apólice do outro corretor (NC); ler a resposta exata e se há prêmio/condição comercial (O1); salvar.</li><li>Contraprova (O3): na tela, calcular a apólice vinculada a ele e ler o prêmio (O2); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Apólice de outro corretor: <b>recusa de acesso</b>, sem prêmio e sem mensagem de condição comercial. Apólice dele: prêmio igual ao esperado. Prêmio ou condição comercial para a apólice alheia é REPROVADO. Regra do perfil corretor (vínculo da apólice com o corretor) — não generalizar para o segurado: cada perfil tem o próprio CT. Resultado por ambiente. Evidência: resposta salva, capturas desde o login e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-004</span><span class="ct-title">Depois da recusa, a sessão do segurado segue válida e a tela continua utilizável (nada é gravado)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / sessão (CA1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segurado A logado na tela Averbações › RCV › Novo com a apólice própria selecionada; apólice alheia reconfirmada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado)</li><li>Averbações › RCV › Novo (NB): preencher apólice própria, documento, origem, destino e IS; capturar o formulário preenchido.</li><li>Com a mesma sessão, pedir o cálculo para a apólice alheia (NC) e ler a resposta (O1).</li><li>Voltar à tela sem recarregar: trocar o destino e ler o prêmio da apólice própria (O2); abrir a consulta de averbações e conferir que nenhuma averbação nova foi criada; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A recusa não derruba a sessão: a tela continua respondendo e a apólice própria segue calculando o valor esperado; nenhuma averbação, protocolo ou movimento foi criado pela tentativa. Sessão encerrada pela recusa, tela travada sem aviso ou averbação criada é REPROVADO. Evidência: capturas desde o login, resposta salva e consulta sem registro novo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Quem tem direito à apólice continua calculando (sem regressão)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-005</span><span class="ct-title">Segurado, apólice própria, pela tela: o prêmio continua calculado com o valor da condição comercial</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — perfil segurado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segurado A; apólice RCV própria com condição comercial por taxa de percurso vigente (reconferir vigência e taxa); origem, destino e IS definidos no script.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado)</li><li>Averbações › RCV › Novo (NB): filial, apólice e subgrupo próprios, documento, origem, destino e IS registrados para o CT.</li><li>Ler o Resultado do Cálculo (campo de prêmio) com a extração do valor; trocar a origem e ler de novo, para não aceitar valor residual; capturar (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Prêmio igual ao esperado registrado antes do CT (calculado pela condição comercial lida da apólice), sem recusa. Recusa para a própria apólice, valor diferente, zero ou mensagem de condição comercial inexistente para apólice que tem condição é REPROVADO. Resultado por ambiente. Evidência: capturas desde o login e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-006</span><span class="ct-title">Interno: continua calculando qualquer apólice (acesso total preservado)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA4) — perfil interno</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário interno; a apólice de um segurado qualquer com condição comercial vigente (a mesma usada como alheia nos CTs do Grupo A).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil interno)</li><li>Averbações › RCV › Novo (NB): filial, apólice e subgrupo dessa apólice, documento, origem, destino e IS iguais aos do CT-ACA-001.</li><li>Ler o Resultado do Cálculo e comparar com o esperado pela condição comercial (O2); capturar. Repetir com uma segunda apólice de outro segurado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Prêmio calculado igual ao esperado para as duas apólices, sem recusa. Recusa para o usuário interno ou valor diferente do esperado é REPROVADO. Evidência: capturas desde o login e valores lidos.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-007</span><span class="ct-title">Corretor, apólice vinculada a ele, pela tela: o prêmio continua calculado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — perfil corretor</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor X com apólice RCV vinculada a ele e condição comercial vigente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil corretor)</li><li>Averbações › RCV › Novo (NB): filial, apólice e subgrupo da massa, documento, origem, destino e IS.</li><li>Ler o Resultado do Cálculo e comparar com o esperado pela condição comercial (O2); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Prêmio calculado igual ao esperado registrado antes do CT, sem recusa. Recusa para o corretor na própria apólice ou valor diferente é REPROVADO. Evidência: capturas desde o login e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-008</span><span class="ct-title">Segurado, apólice própria sem condição comercial: a mensagem de condição comercial continua a mesma (e não vira recusa de acesso)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — mensagem existente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segurado A; apólice RCV própria <b>sem</b> condição comercial cadastrada (a QA cadastra a apólice pela tela se não existir).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado)</li><li>Averbações › RCV › Novo (NB): selecionar essa apólice, documento, origem, destino e IS; ler a mensagem exibida ao calcular; capturar (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A mensagem é a de sempre para apólice sem condição comercial: «Não existe condição comercial cadastrada, por favor realize o cadastro!» (texto exato lido na tela). A recusa de acesso aparecer para a apólice do próprio segurado, ou a mensagem sumir, é REPROVADO. Evidência: capturas desde o login e texto lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-008"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Consistência com o cálculo internacional e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-009</span><span class="ct-title">Consistência com a ação irmã: o cálculo da averbação internacional recusa a apólice alheia da mesma forma</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Controle de acesso (CA5) — referência do próprio card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Ambiente com ramo internacional e apólice internacional de outro segurado; segurado A logado; indicativo de vulnerabilidade lido. Onde o ambiente não tem ramo internacional: N/A com a causa.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado)</li><li>Com a sessão do segurado, pedir o cálculo internacional para a apólice internacional de outro segurado e ler a resposta (texto exato) (O1).</li><li>Repetir o pedido do CT-ACA-001 (apólice RCV alheia) e comparar a recusa do nacional com a do internacional; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O cálculo nacional recusa o segurado com a mesma natureza de resposta do internacional (texto de recusa de acesso, sem prêmio). Divergência (nacional devolve prêmio onde o internacional recusa) é REPROVADO. Se o indicativo estiver desligado e o internacional também não recusar, o CT fica PENDENTE com a causa. Evidência: respostas salvas e texto exato dos dois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-ACA-010</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET atual do ambiente do CT — único endereço digitado —, entrar com o usuário do perfil indicado no CT e registrar a versão exibida. (perfil segurado e, por último, corretor)</li><li>Explorar: usuário de assessoria pedindo apólice de corretor da sua carteira e de fora dela; subgrupo de outro segurado dentro de uma apólice a que o usuário tem acesso; sessão antiga reaproveitada depois do logout; segurado de uma seguradora pedindo apólice de outra; valores extremos (IS zero, muito grande), origem e destino iguais; duplo clique no campo de destino.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada tentativa tem o desfecho do cálculo normal (própria/permitida) ou a recusa de acesso, sem prêmio indevido e sem tela parada sem aviso. Se algo devolver prêmio de apólice a que o usuário não tem direito: registrar como achado — com prova de que vem de código não alterado pelo card, abre-se Bug próprio (pré-existente); sem prova, é defeito do card. Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-ACA-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — segurado logado: cálculo de apólice de outro segurado recusado, sem prêmio e sem condição comercial</td><td>CT-ACA-001 · CT-ACA-002 · CT-ACA-004</td><td>Pendente</td></tr><tr><td>CA2 — perfil corretor: apólice de outro corretor recusada</td><td>CT-ACA-003</td><td>Pendente</td></tr><tr><td>CA3 — cálculo da própria apólice continua (segurado, corretor, mensagem de condição comercial)</td><td>CT-ACA-005 · CT-ACA-007 · CT-ACA-008</td><td>Pendente</td></tr><tr><td>CA4 — perfil interno continua com acesso total</td><td>CT-ACA-006</td><td>Pendente</td></tr><tr><td>CA5 — recusa igual ao controle das demais ações (cálculo internacional)</td><td>CT-ACA-009 · CT-ACA-001</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-ACA-010</td><td>Pendente</td></tr><tr><td>Revisão de código e teste automatizado do desenvolvimento (critério de processo) · produção</td><td>— sem CT: garantido pelo desenvolvimento; produção é N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios de aceite estão cobertos: recusa para segurado (CT-ACA-001, 002, 004) e corretor (003), cálculo da própria apólice (005, 007, 008), acesso total do interno (006), consistência com o cálculo internacional (009) e o exploratório (010). A revisão de código e o teste do desenvolvimento ficam registrados na matriz, sem CT; produção é N/A.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Card ainda em New: sem correção no ambiente quando a execução começar</td><td>Alta</td><td>Médio — Grupo A reprovaria</td><td>A execução só começa com o card em homologação; se a recusa não estiver no ambiente, o resultado é REPROVADO com a evidência. A QA não condiciona o teste à versão.</td></tr><tr><td>Recusa condicionada ao indicativo de vulnerabilidade, desligado no ambiente</td><td>Média</td><td>Médio</td><td>Ler o indicativo antes do 1º CT; sem recusa e indicativo desligado = PENDENTE com a causa (decisão do trio), nunca aprovado; CT-ACA-009 compara com o cálculo internacional.</td></tr><tr><td>Recusa aplicada também a quem tem direito (segurado/corretor/interno bloqueados)</td><td>Baixa</td><td>Alto</td><td>CT-ACA-005, 006, 007 e 008 exercem cada perfil na própria apólice; CT-ACA-004 confere que a tela segue utilizável.</td></tr><tr><td>Mensagem de recusa que revela dado da apólice alheia (existência, condição comercial)</td><td>Média</td><td>Alto</td><td>CT-ACA-002 compara as respostas entre apólice alheia, sem condição comercial e inexistente; qualquer diferença reprova.</td></tr><tr><td>Massa mudou (apólice sem vigência, condição alterada, usuário corretor inexistente)</td><td>Média</td><td>Baixo</td><td>Reconferir por leitura antes do CT e recalcular o esperado; massa e usuário são da QA: monta/cria pela tela.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
