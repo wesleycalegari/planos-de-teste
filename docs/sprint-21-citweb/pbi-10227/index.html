@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-10227 · NSSEG-CITNET: login SSO conclui em menos de 15 s com várias seguradoras candidatas e o limite de tentativas de login passa a ser configurável por ambiente</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-10227 · Sprint 21</span>
+    <h1>NSSEG-CITNET: login SSO conclui em menos de 15 s com várias seguradoras candidatas e o limite de tentativas de login passa a ser configurável por ambiente</h1>
+    <div class="sub">NSSEG-CITNET (CITNET Novo) — login por SSO · todas as seguradoras · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a funcionalidade publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">15</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">15</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">9/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 15 executados · 15 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>15 CTs</strong> (9×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 15, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 15}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje, quando uma pessoa entra no CITNET por SSO e tem vínculo com muitas seguradoras, o sistema confere uma seguradora de cada vez. Se a base de alguma seguradora está fora do ar, cada conferência espera muito tempo, e em staging uma pessoa com 17 seguradoras não conseguiu entrar (o navegador desistiu em 15 s e apareceu «Falha ao autenticar via SSO.»). O card pede que o sistema confira as seguradoras <b>ao mesmo tempo</b>, desista rápido de quem não responde, e, ao clicar numa seguradora do seletor, confira só a que foi escolhida. O card pede também que o <b>limite de tentativas de login</b> possa ser ajustado por ambiente: produção continua como hoje; desenvolvimento, homologação e staging aceitam mais tentativas para o time poder testar.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 15 situações: pessoa com várias seguradoras e uma fora do ar (o seletor aparece em menos de 15 s, sem a seguradora fora do ar, e o servidor registra o aviso só dela); o tempo não aumenta quando há mais de uma fora do ar; as seguradoras do seletor são exatamente as de antes; clicar numa seguradora entra no lugar certo em menos de 15 s; pessoa com uma só seguradora entra direto; a mensagem de erro de hoje continua igual; o limite de tentativas em homologação só bloqueia depois do número configurado, libera ao fim da janela e vale para o login direto e para o SSO; o login direto e os outros caminhos de SSO continuam normais; e um teste exploratório.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem desenvolvedor atribuído e sem a mudança no ambiente de testes. <b>Ressalva:</b> a situação principal do card (uma seguradora com a base fora do ar) pode não existir no ambiente de homologação; se não existir, os testes dessa situação ficam pendentes com o motivo e <b>não</b> serão aprovados só porque o login foi rápido. O limite padrão de produção só pode ser visto em ambiente sem a configuração, então em produção esse teste não é executado pela QA.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem tem vínculo com muitas seguradoras entra no CITNET em poucos segundos, mesmo com alguma seguradora fora do ar, vendo as mesmas seguradoras e as mesmas mensagens de antes; o time passa a testar login sem esgotar o limite de tentativas.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Onde o card não fecha o resultado, a QA adotou como regra <b>igual ao comportamento de hoje</b>: mesmas seguradoras, mesmo ambiente que entra e a mensagem «Falha ao autenticar via SSO.». O valor do limite de tentativas do ambiente de testes ainda está «a confirmar com o time» no card: a QA mede o que o ambiente tem e confere com o configurado, usando o padrão de hoje como piso; qualquer diferença será tratada com o desenvolvimento no próprio card. A medição em staging pedida no card é do desenvolvimento, não da QA.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>NSSEG-CITNET</b> (CITNET Novo) — <b>login por SSO</b> (entrada pelo NsCorr / Plataforma) de usuário vinculado a <b>várias seguradoras</b>. Hoje, com mais de uma seguradora candidata, o sistema confere <b>uma base de cada vez</b> se o e-mail do usuário existe; em staging, um usuário com 17 vínculos estourou o tempo do navegador (15 s) e viu «Falha ao autenticar via SSO.». O card muda <b>só o tempo</b>: consulta as bases em <b>paralelo</b>, com <b>tempo limite curto</b> para abrir cada base, e, quando a seguradora já vem escolhida no clique, consulta <b>só a base dela</b>. Muda também o <b>limite de tentativas de login</b> (proteção contra tentativa em excesso), que passa a ser <b>configurável por ambiente</b>: produção mantém o padrão de hoje; desenvolvimento, homologação e staging recebem valor maior.</td></tr><tr><th>Card</th><td>PBI-10227 — «[NSSEG-CITNET][SSO] Login SSO estoura o timeout com várias seguradoras candidatas + limite de tentativas de login configurável por ambiente» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · tags citnet-novo, login e sso · sem tarefas filhas · sem comentários · 6 critérios de aceite (4 sobre o login com seguradoras candidatas e 2 sobre o limite de tentativas, mais o «nada além do previsto»).</td></tr><tr><th>Tasks de QA</th><td>#10228 [QA] Plano de teste — PBI #10227 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do CITNET Novo (único ambiente de teste da QA). O card está em <b>New</b>, sem tarefa de desenvolvimento e sem PR: a execução espera o card em «Pronto para homologação» e a mudança publicada no HML. <b>Produção e staging não entram</b>: N/A (a medição em staging pedida no DoD do card é evidência do desenvolvimento, não execução da QA).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O usuário que entra no CITNET por SSO e tem vínculo com várias seguradoras deve ver o <b>seletor de seguradora</b> em poucos segundos mesmo quando a base de alguma seguradora está indisponível, e entrar na seguradora que escolher em poucos segundos também. Nada muda no que o usuário vê (quais seguradoras aparecem, qual tenant entra, mensagens): <b>só o tempo</b>. Seguradora com base que não abre continua <b>aparecendo na lista de vínculos do usuário, mas fica de fora do seletor</b>, e o servidor registra o aviso <b>SSO_CANDIDATO_INDISPONIVEL</b> para ela, sem derrubar o login. A decisão do card é <b>não</b> retirar da lista de candidatas as seguradoras sem base, porque elas entram ainda nesta semana.</p><p><b>Limite de tentativas:</b> a proteção contra tentativas de login em excesso é compartilhada pelo login direto e pelos três caminhos de SSO e hoje é fixa; passa a ser lida da configuração do ambiente. Sem configuração vale o padrão atual (produção). Quando o limite é ultrapassado o servidor responde <b>429</b> e a tela mostra aviso de excesso de tentativas.</p><p><b>Referência do teste:</b> onde o card não define o texto ou o resultado, vale o que o sistema faz <b>hoje</b> (card: «o comportamento e as mensagens de erro continuam os mesmos») e o que já foi observado nas execuções anteriores do login do CITNET Novo.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-01</b> — Usuário SSO com várias seguradoras candidatas e uma base indisponível: o seletor aparece em menos de 15 s, sem a seguradora indisponível, e o registro do servidor traz SSO_CANDIDATO_INDISPONIVEL para ela</td><td>CT-SSO-001 · CT-SSO-002 · CT-SSO-003</td></tr><tr><td><b>CA-02</b> — Clique numa seguradora do seletor: só a base dela é consultada e o login conclui em menos de 15 s</td><td>CT-SSO-005 · CT-SSO-006</td></tr><tr><td><b>CA-03</b> — Usuário com uma única seguradora candidata: comportamento e mensagens de erro como hoje</td><td>CT-SSO-007 · CT-SSO-008 · CT-SSO-009</td></tr><tr><td><b>CA-04</b> — Produção sem limite configurado: a 6ª tentativa em 15 min recebe 429, como hoje</td><td>CT-SSO-013 (só em ambiente sem a configuração; em produção, N/A)</td></tr><tr><td><b>CA-05</b> — Desenvolvimento, homologação ou staging com o limite configurado: o 429 só ocorre depois do número configurado de tentativas</td><td>CT-SSO-010 · CT-SSO-011 · CT-SSO-012</td></tr><tr><td><b>CA-06</b> — Nada além do previsto: as seguradoras do seletor e o tenant que entra são os mesmos de antes; nenhuma tela ou fluxo de login novo</td><td>CT-SSO-004 · CT-SSO-006 · CT-SSO-014</td></tr><tr><td>Critérios do DoD do card — testes RED→GREEN, build e cobertura ≥ 80%, PR aprovado, valor do limite combinado com o time, medição em staging do usuário de 17 vínculos</td><td>— não geram CT: processo/engenharia, garantidos por política de branch e DoD do desenvolvimento (o efeito que o usuário percebe — tempo e 429 — é coberto pelos CTs acima)</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-SSO-015</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (07/12/2026).</b> Descrição, critérios de aceite, regras de negócio, «onde muda», observação sobre a faixa de rede de staging e DoD lidos por inteiro; card sem tarefas filhas e sem comentários. <b>Tags:</b> citnet-novo, login e sso — o sistema está identificado; <b>não há tag de seguradora</b> porque a mudança é do login do CITNET Novo para <b>todas</b> as seguradoras (transversal, sem ramo): inferido do texto, sem necessidade de perguntar. Descrição no formato Como / Quero / Para que, com contexto e causa medida. Os critérios de aceite têm oráculo observável: <b>tela</b> (seletor, mensagem), <b>tempo medido por script</b> (menos de 15 s, tempo das chamadas de callback e de conclusão), <b>registro do servidor</b> (SSO_CANDIDATO_INDISPONIVEL) e <b>resposta 429</b> (tela e rede). <b>Lacunas do próprio card (nenhuma trava o plano, ver decisões DC1 a DC5):</b> o valor do limite para desenvolvimento, homologação e staging ainda é «a confirmar com o time» (a QA mede o valor que o ambiente tem e confere com o configurado); como obter, em homologação, uma seguradora candidata com base indisponível; onde ler o registro do servidor do HML. <b>Não é débito técnico:</b> o usuário percebe a mudança (tempo de login e limite de tentativas). Os critérios de DoD (testes unitários, build, cobertura, PR) não viram CT.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — mudança publicada em homologação:</b> O card está em <b>New</b>, sem tarefa de desenvolvimento nem PR. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a mudança publicada no HML: o CT-SSO-001 registra data/hora e, se o seletor ainda se comportar como antes (conferência sequencial lenta), a execução fica fora do ciclo (espera legítima, sem veredito).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Ambiente de execução e a medição em staging</b></td><td>O ambiente da QA é o <b>HML do CITNET Novo</b>. O card pede a medição final em <b>staging</b>, com o usuário de 17 vínculos; isso é <b>evidência do desenvolvimento</b>, que a QA lê no card como apoio e <b>não usa como veredito</b>. Produção e staging: N/A. Todo CT roda no HML por clique, desde a tela de login, e o tempo é medido por script (início do clique em entrar até o seletor, e do clique na seguradora até a tela inicial).</td></tr><tr><td><b>DC2</b></td><td><b>Seguradora candidata com base indisponível em homologação</b></td><td>É a situação-chave do card (CA-01, CA-02 e o paralelismo). <b>Posição do QA:</b> a QA procura, entre os usuários SSO de teste e as seguradoras do HML, um vínculo cuja base <b>não existe ou não abre</b>, como a seguradora sem base em staging descrita no card. A QA <b>não derruba nem altera base de seguradora</b> e não cria usuário no provedor de identidade. Sem nenhuma candidata indisponível no HML, os CT-SSO-001, 002, 003 e 009 ficam <b>PENDENTES com o motivo</b> (nunca aprovados por inferência «o login foi rápido»), enquanto os CTs com todas as bases abertas (004, 005, 006, 007) medem o tempo do mesmo jeito.</td></tr><tr><td><b>DC3</b></td><td><b>Como ler o registro SSO_CANDIDATO_INDISPONIVEL</b></td><td>O card diz que o aviso vai para o registro do servidor. <b>Posição do QA:</b> ler no sistema de registros do HML (Graylog; o card cita o Loki para staging) por busca da palavra-chave no horário do login, e conferir <b>quantos avisos e para qual seguradora</b>. Se os registros do CITNET Novo não estiverem acessíveis em nenhum dos dois, o CT-SSO-002 fica PENDENTE com o motivo e o CT-SSO-001 segue pelo que a tela mostra. Os registros podem trazer dados de cliente: <b>nada deles vai para este plano público</b>.</td></tr><tr><td><b>DC4</b></td><td><b>Valor do limite de tentativas do HML e como medir sem atrapalhar outros testes</b></td><td>O valor para o HML ainda está «a confirmar com o time» no card. <b>Posição do QA:</b> o valor que vale é o <b>configurado no ambiente</b> (lido na configuração publicada, ou combinado com o desenvolvimento no card); a QA mede quantas tentativas passam antes do 429 e confere com esse valor, com o padrão de hoje como piso (o HML tem que aceitar <b>mais</b> tentativas que o padrão). O limite é <b>por IP</b> e o HML é compartilhado: o CT de limite roda <b>sozinho, no fim, com a rotina de login de outras sessões em pausa</b>, avisando o desenvolvimento no card antes; depois dele, espera-se a janela liberar. Um 429 durante os outros CTs é registrado e o CT é repetido depois da janela, não reprovado.</td></tr><tr><td><b>DC5</b></td><td><b>Padrão sem configuração (produção) e o CA-04</b></td><td>O padrão de hoje só é observável em ambiente <b>sem</b> a configuração; produção é N/A e o card manda configurar DEV, HML e STG. <b>Posição do QA:</b> o CT-SSO-013 roda <b>somente se existir ambiente de teste sem a configuração</b> (confirmado com o desenvolvimento); caso contrário fica <b>N/A (produção)</b>, e a garantia do padrão vem do teste unitário «sem configuração» do DoD do card. Não se quebra nem se reconfigura ambiente para forçar o cenário.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Login por SSO (entrada pelo NsCorr / Plataforma) de usuário com várias seguradoras candidatas: seletor de seguradora, tempo até o seletor, seguradora indisponível fora do seletor, registro do aviso no servidor e conclusão do login ao clicar na seguradora.</li><li>Usuário SSO com uma só seguradora e as mensagens de erro do login por SSO (iguais às de hoje).</li><li>Limite de tentativas de login no HML: o 429 só depois do número configurado, a janela de liberação e a política compartilhada entre o login direto e os caminhos de SSO.</li><li>Regressão do login direto (usuário e senha) e dos caminhos de SSO; exploratório.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção; staging é ambiente de Produtos e do desenvolvimento (N/A). A medição do usuário de 17 vínculos em staging é evidência do desenvolvimento.</li><li><b>Criação das bases das seguradoras que ainda não existem em staging</b> (a cargo do DBA) e qualquer alteração de base, usuário no provedor de identidade ou configuração de ambiente pela QA.</li><li><b>Observação do card sobre a faixa de rede de staging</b> (dois usuários diferentes aparecerem com o mesmo IP) — conferência de infraestrutura no sistema de registros de staging, pedida ao desenvolvimento, fora do escopo de homologação.</li><li><b>Critérios de DoD do card</b> (testes RED→GREEN, build, cobertura de 80%, PR aprovado para develop) e o valor do limite combinado com o time — processo, fora da homologação.</li><li>Carga e desempenho do servidor além do tempo percebido pelo usuário no login.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 07/12/2026:</b> nenhum CT foi executado por este plano e <b>a mudança ainda não está em homologação</b> (card em New, sem tarefa de desenvolvimento e sem PR). Os tempos citados no card (cerca de 17,8 s no callback e 14,8 s na conclusão, com 17 seguradoras candidatas) vêm do desenvolvimento, medidos em staging; a QA mede os seus próprios tempos no HML, por script, e registra em cada CT o tempo e a quantidade de seguradoras candidatas. A QA não escreve dado de negócio no banco; usuários, vínculos e valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET Novo, com a entrada por SSO (NsCorr / Plataforma) e o login direto (endereços no arquivo de ambiente do time). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>Usuários SSO de teste</b> — A QA resolve na pré-verificação: usuário SSO com <b>várias</b> seguradoras candidatas (com e sem base indisponível), usuário com <b>uma só</b> seguradora e usuário cujo e-mail <b>não existe</b> em nenhuma base. Criação de usuário no provedor de identidade <b>não é feita pela QA</b>: usa os existentes e, onde faltar vínculo, cria usuário do CITNET pela tela de usuários do tenant. Valores no guia privado.</li><li><b>Seguradora candidata com base indisponível</b> — Procurada pela QA no HML (decisão DC2). Sem ela, os CT-SSO-001, 002, 003 e 009 ficam PENDENTES com o motivo.</li><li><b>Ferramentas</b> — Scripts locais (Playwright) fazem o login por clique, medem o tempo (início do clique até o seletor e até a tela inicial), registram as chamadas de rede (tempo e código de resposta, sem credencial) e salvam a captura por CT; a leitura do registro do servidor é feita por busca da palavra-chave. Credencial nunca é impressa. Relogin quando a sessão do Novo degradar.</li><li><b>Limite de tentativas</b> — Um login por perfil por rodada nos demais CTs, para não consumir a cota do IP compartilhado; o CT de limite (CT-SSO-010 a 012) roda sozinho no fim, depois de avisar o desenvolvimento no card (DC4).</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura desde o login, o seletor (ou a tela inicial), o <b>tempo medido</b>, a quantidade de seguradoras candidatas e, nos CTs de registro e de limite, a leitura do registro e o código de resposta (sem dado de cliente).</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Login por SSO:</b> abrir o CITNET Novo, escolher a entrada por SSO (NsCorr / Plataforma), entrar com o usuário SSO do CT, por clique desde a tela de login.</li><li><b>N2 — Seletor:</b> quando o usuário tem várias seguradoras, ler a lista do seletor de seguradora e anotar o tempo desde o clique de entrar até a lista aparecer.</li><li><b>N3 — Clique na seguradora:</b> clicar numa seguradora do seletor e anotar o tempo até a tela inicial do sistema e o ambiente/tenant mostrado na tela.</li><li><b>N4 — Registro do servidor:</b> buscar SSO_CANDIDATO_INDISPONIVEL no horário do login, contar os avisos e anotar para qual seguradora (sem copiar dado de cliente).</li><li><b>N5 — Limite de tentativas:</b> repetir login com senha errada no login direto, contando as tentativas até a resposta 429 e anotando o aviso mostrado e o tempo de espera informado (sem credencial real).</li><li><b>N6 — Registro:</b> data/hora, usuário (mascarado), quantidade de seguradoras candidatas, tempos medidos, mensagens exatas e o que o registro do servidor mostrou, tudo no resultado do CT.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Usuário SSO com várias seguradoras candidatas, todas com base aberta:</b> Mede o tempo base do seletor (CT-SSO-004, 005 e 006).</li><li><b>Usuário SSO com várias seguradoras candidatas e ao menos uma com base indisponível:</b> Situação do card (CT-SSO-001, 002 e 003); procurada pela QA no HML (DC2). Ideal: duas ou mais indisponíveis, para provar que o tempo não soma.</li><li><b>Usuário SSO com uma só seguradora:</b> CT-SSO-007.</li><li><b>Usuário SSO cujo e-mail não existe em nenhuma base:</b> CT-SSO-008; e, se existir, usuário com todas as candidatas indisponíveis (CT-SSO-009).</li><li><b>Usuário do login direto:</b> CT-SSO-010 a 012 e 014, com senha errada nas tentativas de limite e uma contraprova de login correto.</li><li><b>Dados fixos nos CTs:</b> Valores concretos (usuários, seguradoras, tempos) ficam no guia privado e são reconfirmados no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (acesso, usuários SSO, procura da seguradora indisponível, leitura do registro do servidor).</li><li>Grupo A (CT-SSO-001 a 004) → Grupo B (005 e 006) → Grupo C (007 a 009) → Grupo E (014 e 015) → por último o Grupo D (CT-SSO-010 a 013), sozinho, com a cota de login do IP livre (DC4).</li><li>Um login por perfil por rodada; 429 fora do Grupo D é registrado e o CT é repetido depois da janela, não reprovado.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Entrada por SSO com várias seguradoras candidatas: seletor, tempo e registro da base indisponível</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-001</span><span class="ct-title">Usuário SSO com várias seguradoras e uma base indisponível: o seletor aparece em menos de 15 s e sem a seguradora indisponível</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (positivo; tela + tempo medido por script)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD). Usuário SSO com ao menos 3 seguradoras candidatas, uma delas com base indisponível (DC2); valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO (N1), com o cronômetro iniciado no clique de entrar.</li><li>Anotar o tempo até o seletor aparecer (N2) e a quantidade de seguradoras candidatas do usuário.</li><li>Conferir que a seguradora indisponível <b>não</b> aparece no seletor e que as demais aparecem.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O seletor aparece <b>em menos de 15 s</b> (tempo medido registrado), <b>sem a seguradora indisponível</b> e com as demais candidatas; sem a mensagem «Falha ao autenticar via SSO.». Seletor depois de 15 s, mensagem de falha, ou a indisponível aparecendo na lista = REPROVADO. Sem seguradora indisponível no HML = PENDENTE com o motivo (DC2). Evidência: o login, o seletor e o tempo; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-002</span><span class="ct-title">O registro do servidor traz SSO_CANDIDATO_INDISPONIVEL para a seguradora indisponível — e só para ela</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (oráculo: registro do servidor; controle positivo com seguradora que abre)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo usuário e mesmo login do CT-SSO-001 (horário anotado). Acesso de leitura ao registro do servidor do HML (DC3).</li></ul>
+      <h4>Passos</h4><ol><li>Logo depois do login do CT-SSO-001, buscar SSO_CANDIDATO_INDISPONIVEL no horário do login (N4).</li><li>Contar os avisos e anotar a seguradora de cada um.</li><li>Conferir que as seguradoras que abriram (e aparecem no seletor) <b>não</b> têm o aviso.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Há <b>um aviso para cada seguradora indisponível</b> e nenhum para as que abriram; o login terminou normal mesmo com o aviso. Aviso para seguradora que abriu, ausência do aviso para a indisponível, ou login derrubado = REPROVADO. Registro inacessível = PENDENTE com o motivo (DC3). Evidência: a busca e a contagem, sem dado de cliente; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-003</span><span class="ct-title">A consulta é em paralelo: com duas ou mais bases indisponíveis o tempo até o seletor não soma, fica perto do tempo limite curto</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (discriminador código novo × antigo: tempo × nº de bases indisponíveis)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Dois cenários do mesmo usuário ou de dois usuários: um com 1 base indisponível e outro com 2 ou mais (DC2). Sem o 2º cenário, o CT é medido só pelo tempo do CT-SSO-001 contra o tempo de um usuário sem base indisponível.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO com o usuário de 1 base indisponível e anotar o tempo até o seletor (T1) e a quantidade de candidatas.</li><li>Entrar com o usuário de 2 ou mais bases indisponíveis e anotar o tempo (T2).</li><li>Comparar T2 com T1 e com o tempo de um usuário sem base indisponível (T0).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>T2 fica <b>próximo de T1</b> (não é T1 multiplicado pelo número de bases indisponíveis) e a diferença para T0 fica na ordem do tempo limite curto (card: proposta de 3 s), com tudo abaixo de 15 s. Tempo que cresce a cada base indisponível (conferência uma de cada vez) ou acima de 15 s = REPROVADO. Sem 2 cenários comparáveis = PENDENTE com o motivo. Evidência: os tempos lado a lado; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-004</span><span class="ct-title">Nada muda no que aparece: as seguradoras do seletor são exatamente as que têm o e-mail do usuário cadastrado, na mesma ordem de sempre</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-06 (oráculo: banco em leitura × seletor da tela)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário SSO com várias seguradoras (com ou sem base indisponível). Consulta de leitura (a QA não escreve no banco) para saber em quais bases abertas o e-mail do usuário existe.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada seguradora candidata do usuário, conferir por consulta de leitura se o e-mail do usuário existe na base dela (as que abrem).</li><li>Entrar por SSO (N1) e ler a lista do seletor (N2).</li><li>Comparar a lista da tela com a lista obtida pela consulta, incluindo a ordem em que o seletor sempre mostrou.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O seletor mostra <b>exatamente</b> as seguradoras em que o e-mail existe e cuja base abre, <b>nenhuma a mais, nenhuma a menos</b>, na mesma ordem de antes. Seguradora a mais ou a menos, ordem diferente ou nome diferente = REPROVADO. Evidência: a lista da tela e a lista da consulta (sem dado de cliente); anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Clique na seguradora do seletor: só a base escolhida é consultada</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-005</span><span class="ct-title">Clique numa seguradora do seletor: só a base dela é consultada e o login conclui em menos de 15 s, mesmo com candidata indisponível no seletor de origem</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (tela + tempo + registro do servidor: nenhum aviso de indisponível gerado pelo clique)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário e login do CT-SSO-001 (ou do CT-SSO-004, se não houver indisponível). Seletor aberto; horário do clique anotado.</li></ul>
+      <h4>Passos</h4><ol><li>Com o seletor aberto, clicar numa seguradora e anotar o tempo até a tela inicial (N3).</li><li>Buscar SSO_CANDIDATO_INDISPONIVEL no horário do clique (N4).</li><li>Conferir o tenant/ambiente da tela inicial.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela inicial abre <b>em menos de 15 s</b> (antes eram cerca de 14,8 s só na conclusão com 17 candidatas), no <b>tenant que foi clicado</b>, e <b>nenhum aviso SSO_CANDIDATO_INDISPONIVEL</b> é gerado pelo clique (só o login de origem o gerava): só a base escolhida foi consultada. Tempo acima de 15 s, tenant diferente do clicado, ou avisos de outras seguradoras no horário do clique = REPROVADO. Evidência: o clique, a tela inicial, o tempo e a busca; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-006</span><span class="ct-title">Cada seguradora do seletor leva ao tenant certo (pelo menos duas escolhas diferentes)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 e CA-06 (o tenant que entra é o mesmo de antes)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário SSO com 2 ou mais seguradoras no seletor e acesso às duas.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO (N1), clicar na seguradora 1 e anotar o tenant mostrado e o tempo (N3); sair.</li><li>Entrar de novo (um login por rodada) e clicar na seguradora 2; anotar o tenant e o tempo.</li><li>Conferir que o dado do tenant (nome da seguradora na tela) corresponde à seguradora clicada em cada vez.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada clique abre o <b>tenant da seguradora clicada</b>, em menos de 15 s. Tenant trocado entre seguradoras, ou tela de outra seguradora = REPROVADO (grave). Evidência: um bloco de capturas por seguradora; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-006"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Usuário com uma só seguradora e mensagens de erro: nada muda</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-007</span><span class="ct-title">Usuário SSO com uma única seguradora candidata: entra direto, sem seletor, como hoje</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (positivo; tela + tempo)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário SSO com uma só seguradora (guia privado).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO (N1) e anotar o tempo até a tela inicial.</li><li>Conferir que nenhum seletor é mostrado e que o tenant é o da única seguradora.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O login entra <b>direto na única seguradora</b>, sem seletor, em tempo normal (poucos segundos), e a tela inicial é a de sempre. Aparecer seletor, mensagem de erro ou tenant diferente = REPROVADO. Evidência: login e tela inicial; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-008</span><span class="ct-title">Usuário cujo e-mail não existe em nenhuma seguradora: a mensagem de erro é a de hoje, «Falha ao autenticar via SSO.»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (mensagem exata; discriminador: texto igual ao de hoje)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário SSO sem cadastro de e-mail em nenhuma base do CITNET (massa: a QA resolve; não cria usuário no provedor de identidade). Texto de hoje: «Falha ao autenticar via SSO.» (citado no card).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO (N1) com o usuário sem cadastro e anotar o tempo até a mensagem.</li><li>Ler a mensagem exata e conferir que a tela de login continua utilizável.</li><li>Conferir que o resultado é igual com 1 candidata e com várias candidatas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A mensagem é <b>«Falha ao autenticar via SSO.»</b> (mesmo texto de hoje), sem texto técnico, em menos de 15 s e sem travar a tela. Texto diferente, tela em branco ou erro técnico = REPROVADO. Sem usuário assim disponível = PENDENTE com o motivo. Evidência: a mensagem e o tempo; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-009</span><span class="ct-title">Todas as seguradoras candidatas indisponíveis: o login falha com a mesma mensagem de hoje, em menos de 15 s, sem travar</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 e CA-03 (borda: nenhuma base abre)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário SSO cujas candidatas todas estão indisponíveis (DC2), se existir no HML.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar por SSO (N1) e anotar o tempo até o resultado.</li><li>Ler a mensagem e conferir que o seletor não aparece e a tela de login continua utilizável.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O login termina <b>em menos de 15 s</b> com a mesma mensagem de falha do CT-SSO-008, sem seletor e sem travar. Tempo acima de 15 s, seletor vazio ou erro técnico = REPROVADO. Sem usuário assim no HML = PENDENTE com o motivo (DC2). Evidência: a mensagem e o tempo; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-009"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Limite de tentativas de login por ambiente</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-010</span><span class="ct-title">HML com o limite configurado: a resposta 429 só aparece depois do número de tentativas configurado para o ambiente, bem acima do padrão de hoje</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-05 (contagem medida na tela e na rede; piso: padrão atual)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Configuração do HML com o limite (valor lido na configuração ou combinado no card, DC4). Cota do IP livre; desenvolvimento avisado no card; sessões de outros testes em pausa. Usuário do login direto, senha errada nas tentativas.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer tentativas de login com senha errada, uma depois da outra, contando cada resposta (N5).</li><li>Anotar em qual tentativa aparece o primeiro 429 e o aviso da tela.</li><li>Comparar com o valor configurado e com o padrão de hoje.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As tentativas <b>acima do padrão de hoje continuam sendo aceitas</b> (mensagem normal de senha inválida) e o <b>primeiro 429 aparece na tentativa seguinte ao valor configurado</b> para o ambiente. 429 já no padrão de hoje (mesmo comportamento de antes) ou 429 muito depois do valor configurado = REPROVADO. Valor do ambiente desconhecido = a QA registra o medido e abre o assunto com o desenvolvimento no card (não bloqueia). Evidência: a contagem por tentativa e o primeiro 429; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-011</span><span class="ct-title">Depois do 429, a cota libera ao fim da janela configurada e o login correto volta a funcionar</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-05 (janela; contraprova positiva)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Logo após o CT-SSO-010 (IP em 429). Janela configurada lida como no CT-SSO-010.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar o horário do primeiro 429 e o tempo de espera informado pelo servidor, se houver.</li><li>Tentar novamente antes do fim da janela (confirma que continua 429) e depois do fim, com o login correto.</li><li>Anotar o horário em que o login voltou a funcionar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Antes do fim da janela o 429 continua; <b>depois dela o login correto entra</b> e a janela medida é <b>igual à configurada</b> (com margem de poucos segundos). Liberar muito antes ou muito depois da janela, ou login correto recusado depois de liberado = REPROVADO. Evidência: horários e respostas; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-012</span><span class="ct-title">A mesma cota vale para o login direto e para os caminhos de SSO: esgotar uma bloqueia as outras (regra do card, sem mudança de comportamento)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — política compartilhada (discriminador: 429 no SSO com a cota esgotada pelo login direto)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>IP em 429 pelo CT-SSO-010 (dentro da janela). Usuário SSO de teste.</li></ul>
+      <h4>Passos</h4><ol><li>Com a cota esgotada pelo login direto, tentar entrar por SSO e anotar a resposta e a mensagem.</li><li>Se o seletor abrir, clicar numa seguradora e anotar a resposta da conclusão.</li><li>Depois da janela, confirmar que o SSO volta a entrar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Com a cota esgotada, <b>o SSO também recebe 429</b> com aviso de excesso de tentativas, e volta a entrar depois da janela. SSO entrando normalmente com a cota esgotada (política separada) = REPROVADO (mudança não prevista no card). Evidência: as respostas; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-013</span><span class="ct-title">Padrão sem configuração: a 6ª tentativa em 15 minutos recebe 429, como hoje (só em ambiente sem a configuração; produção é N/A)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-04 (padrão; EXECUTAR SE: existir ambiente de teste sem a configuração)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Ambiente de teste sem o limite configurado, confirmado com o desenvolvimento (DC5). Em produção, N/A. Cota do IP livre.</li></ul>
+      <h4>Passos</h4><ol><li>No ambiente sem a configuração, fazer tentativas de login com senha errada contando cada resposta (N5).</li><li>Anotar em qual tentativa aparece o primeiro 429 e o aviso mostrado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O <b>primeiro 429 aparece na 6ª tentativa em 15 min</b> (padrão de hoje) com o mesmo aviso de sempre. 429 antes ou depois da 6ª, ou aviso diferente = REPROVADO. Sem ambiente sem a configuração = <b>N/A (produção)</b>, com a garantia vinda do teste unitário «sem configuração» do DoD do card. Evidência: a contagem e o aviso; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-013"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Regressão e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-014</span><span class="ct-title">Sem regressão: o login direto (usuário e senha) e o SSO pela Plataforma e pelo NSApps entram normalmente, sem tela ou fluxo novo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA-06 (nada além do previsto)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário do login direto e usuário SSO da Plataforma e, se existir, do NSApps. Cota do IP livre.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar com usuário e senha (login direto) e conferir a tela inicial.</li><li>Entrar por SSO pela Plataforma e, se houver, pelo NSApps, conferindo seletor (quando houver) e tela inicial.</li><li>Conferir que nenhuma tela, botão ou passo novo de login apareceu.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todos os caminhos entram normalmente, com as <b>mesmas telas de antes</b> e nenhum fluxo novo de login. Caminho que deixou de entrar, tela nova ou passo extra = REPROVADO. Evidência: a tela inicial de cada caminho; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-014"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SSO-015</span><span class="ct-title">Exploratório (15 a 30 min): duplo clique na seguradora, F5 e voltar no seletor, sessão expirada no seletor, e logins seguidos</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada e massa dos CTs de seletor. Guiado por risco: duplo clique em seguradora (duas conclusões em paralelo), F5 no seletor, botão voltar do navegador, seletor aberto por muito tempo antes de clicar, logins seguidos de dois usuários, aviso de excesso de tentativas.</li></ul>
+      <h4>Passos</h4><ol><li>Dar duplo clique numa seguradora do seletor e ver se há duas entradas ou erro.</li><li>Atualizar a página no seletor e usar o botão voltar; deixar o seletor aberto por alguns minutos e clicar.</li><li>Entrar com dois usuários seguidos e registrar tempos, mensagens e qualquer travamento.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem erro técnico exposto, sem entrada duplicada, sem tela travada e com mensagem compreensível para a sessão expirada. O que divergir do comportamento de hoje é registrado como observado. Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: capturas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SSO-015"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-01 — Várias candidatas e uma base indisponível: seletor em menos de 15 s, sem a indisponível, e registro SSO_CANDIDATO_INDISPONIVEL</td><td>CT-SSO-001 · CT-SSO-002 · CT-SSO-003 · CT-SSO-009</td><td>Pendente</td></tr><tr><td>CA-02 — Clique numa seguradora: só a base dela é consultada; login em menos de 15 s</td><td>CT-SSO-005 · CT-SSO-006</td><td>Pendente</td></tr><tr><td>CA-03 — Uma única candidata: comportamento e mensagens como hoje</td><td>CT-SSO-007 · CT-SSO-008 · CT-SSO-009</td><td>Pendente</td></tr><tr><td>CA-04 — Padrão sem configuração: 6ª tentativa em 15 min recebe 429 (N/A em produção)</td><td>CT-SSO-013</td><td>Pendente</td></tr><tr><td>CA-05 — Limite configurado: 429 só depois do número configurado de tentativas</td><td>CT-SSO-010 · CT-SSO-011 · CT-SSO-012</td><td>Pendente</td></tr><tr><td>CA-06 — Nada além do previsto: mesmas seguradoras no seletor, mesmo tenant, nenhuma tela ou fluxo novo</td><td>CT-SSO-004 · CT-SSO-006 · CT-SSO-014</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-SSO-015</td><td>Pendente</td></tr><tr><td>Critérios de DoD do card (testes RED→GREEN, build, cobertura de 80%, PR aprovado para develop, valor do limite combinado, medição em staging do usuário de 17 vínculos)</td><td>— não geram CT: processo/engenharia, garantidos fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 6 critérios de aceite do card mapeados a CTs (100%), com oráculo de tela, de tempo medido por script, de registro do servidor, de banco em leitura (lista do seletor) e de resposta 429, mais discriminadores (tempo × número de bases indisponíveis, ausência de avisos no clique) e controles positivos, regressão e exploratório. Os critérios de DoD do card (testes unitários, build, cobertura, PR, medição em staging) ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto); o CA-04 (padrão de produção) só é executável em ambiente sem a configuração e é N/A em produção.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Mudança não publicada em homologação (card em New, sem tarefa de desenvolvimento nem PR) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a mudança publicada (DoD do dev); sem isso, espera legítima, sem veredito.</td></tr><tr><td>Não existir, em homologação, usuário SSO com seguradora candidata de base indisponível (o card descreve o caso em staging)</td><td>Alta</td><td>Alta</td><td>A QA procura o vínculo (DC2) e não derruba base; CT-SSO-001, 002, 003 e 009 ficam PENDENTES com o motivo, nunca aprovados por «foi rápido»; os CTs com bases abertas medem o tempo do mesmo jeito.</td></tr><tr><td>O CT de limite esgotar a cota do IP compartilhado e derrubar logins de outros testes do HML</td><td>Alta</td><td>Média</td><td>CT-SSO-010 a 012 rodam por último, sozinhos, com aviso ao desenvolvimento no card e as outras sessões de login em pausa (DC4); 429 em outro CT é repetido depois da janela, não reprovado.</td></tr><tr><td>Valor do limite do HML ainda «a confirmar» no card, sem oráculo fechado</td><td>Média</td><td>Média</td><td>A QA mede e confere com a configuração do ambiente; o piso é o padrão de hoje (HML tem que aceitar mais tentativas). Divergência vira conversa com o desenvolvimento no card, sem escalar Produtos.</td></tr><tr><td>Medir a melhoria só por «o login foi rápido», sem prova de que o código sob teste executou</td><td>Média</td><td>Alta</td><td>Todo CT de tempo registra a quantidade de candidatas e usa o discriminador: tempo × nº de bases indisponíveis (CT-SSO-003), registro do servidor (CT-SSO-002) e ausência de avisos no clique (CT-SSO-005).</td></tr><tr><td>Registro do servidor do HML inacessível para a busca de SSO_CANDIDATO_INDISPONIVEL</td><td>Média</td><td>Média</td><td>DC3: CT-SSO-002 fica PENDENTE com o motivo; os CTs de tela e de tempo seguem; nada do registro vai ao repositório público.</td></tr><tr><td>Sessão do Novo degrada após cerca de 1 h e 429 em logins seguidos</td><td>Média</td><td>Baixa</td><td>Relogin por CT; reaproveitar o estado de sessão; 1 login por rodada; registrar a ocorrência.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
