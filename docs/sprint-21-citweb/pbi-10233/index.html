@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-10233 · NSSEG-CITNET: fechamento automático das contas mensais pela API com as mesmas regras do CITWEB.Batch</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-10233 · Sprint 21</span>
+    <h1>NSSEG-CITNET: fechamento automático das contas mensais pela API com as mesmas regras do CITWEB.Batch</h1>
+    <div class="sub">NSSEG-CITNET (CITNET Novo) — fechamento automático pela API · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (07/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a funcionalidade publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">21</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">21</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">10/9/2</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 21 executados · 21 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>21 CTs</strong> (10×P1 · 9×P2 · 2×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 21, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 21}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje, o fechamento automático das contas do mês é feito por um serviço antigo (o «batch»). O card pede que a API do novo CITNET passe a fazer esse fechamento sozinha, com as <b>mesmas regras</b> do batch, para o cálculo ficar num só lugar: fechar as contas do mês anterior e do anterior a ele, calcular prêmio e IOF, cobrar o prêmio mínimo quando não houve averbação, não gerar conta com valor zerado e não fechar de novo uma conta já fechada. A conta fechada fica pronta para a interface de fatura enviar.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 21 situações: conta com averbações nos dois meses; meses mais antigos ou o mês atual que <b>não</b> devem fechar; prêmio e IOF iguais aos do batch e ao fechamento manual; prêmio mínimo sem averbação e abaixo do mínimo; casos em que o batch não fecha (apólice não diária, prêmio mínimo só com averbação, suspensa, mês sem movimento); conta zerada sem registro; conta já fechada que continua como está, mesmo rodando duas vezes; conta pronta para envio; comparação lado a lado com o batch; o registro de quantas contas foram fechadas, ignoradas e com erro; e um teste exploratório.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem responsável e sem a mudança no ambiente de testes. <b>Ressalva:</b> o card e o batch não dizem exatamente o mesmo em três pontos — o batch fecha só o mês anterior (o card pede dois meses), o batch grava uma conta zerada (o card pede nenhum registro) e o batch só fecha prêmio mínimo sem averbação em apólice diária. Seguimos o que o card escreve onde ele é claro e o batch nas demais regras.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o faturamento passa a ter as contas do mês fechadas sozinhas pela API, com os mesmos valores de hoje, e sem conta zerada na lista.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> A pergunta do card sobre a regra FATAUT já tem card próprio (#10241) e ficou fora deste plano. Para ratificar, sem travar a execução: <b>(A)</b> não gerar registro quando o valor é zero, como o card escreve (recomendação da QA); ou <b>(B)</b> gerar um registro zerado como o batch faz hoje. Seguimos com a opção A.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>NSSEG-CITNET</b> (API do faturamento) — <b>fechamento mensal automático</b> das contas de faturamento. Hoje o fechamento automático é feito pelo serviço <b>CITWEB.Batch</b>; a API já faz o fechamento manual (nacional e por corretor). O card pede que a API passe a fechar automaticamente as contas elegíveis <b>com as mesmas regras do batch</b>, para haver um único ponto de cálculo: competências do mês anterior e do anterior a ele, prêmio e IOF, prêmio mínimo sem averbação e nenhuma conta com valor zerado, sem fechar de novo a conta já fechada. A conta fechada fica com a marca de envio «N» (a enviar), para a interface de fatura enviá-la normalmente. Escopo do épico: <b>fechamento básico</b>; fechamento especial fora.</td></tr><tr><th>Card</th><td>PBI-10233 — «[NSSEG-CITNET] Fechamento automático na API com as regras do CITWEB.Batch» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · sem responsável · tags citnet-novo, Faturamento Automático e NSSEG-CITNET · filho da feature 9365 (Fechamento automático sem aprovação pelo CITNET) · sem tarefas filhas · sem comentários · 6 critérios de aceite de produto e 5 de processo (DoD).</td></tr><tr><th>Tasks de QA</th><td>#10268 [QA] Plano de teste — PBI #10233 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do NSSEG-CITNET e do CITWEB.Batch (o card marca o ambiente como «inferido»). O card está em <b>New</b>, sem responsável e sem PR: a execução espera o card em «Pronto para homologação» e a API com o fechamento automático publicada no HML. <b>Produção e staging não entram</b>: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 07/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>As contas mensais elegíveis devem ser fechadas <b>pela API</b>, sem ninguém abrir a tela, com o <b>mesmo resultado</b> que o CITWEB.Batch dá hoje: mesmo prêmio, mesmo IOF, mesmo tratamento do prêmio mínimo e das contas sem valor. A conta fechada vai com a marca de envio «N» para a interface de fatura enviar. A execução deve registrar, por seguradora, quantas contas foram fechadas, ignoradas e com erro.</p><p><b>Referência do teste:</b> o card manda aplicar «as mesmas regras do CITWEB.Batch»; o comportamento do batch (lido no código e conferido em HML) é o oráculo onde o critério de aceite não diz o contrário. Quando o <b>critério de aceite escrito</b> diverge do batch, vale o critério (DC2 e DC3).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-01</b> — Processa as competências do mês anterior e do anterior a ele</td><td>CT-FAU-001 · CT-FAU-002 · CT-FAU-003</td></tr><tr><td><b>CA-02</b> — Prêmio mínimo cobrado quando não há averbação no período</td><td>CT-FAU-007 · CT-FAU-008 · CT-FAU-009 · CT-FAU-010</td></tr><tr><td><b>CA-03</b> — IOF calculado igual ao fechamento manual da API</td><td>CT-FAU-004 · CT-FAU-005 · CT-FAU-006</td></tr><tr><td><b>CA-04</b> — Nenhum registro com valor zerado</td><td>CT-FAU-011</td></tr><tr><td><b>CA-05</b> — Conta fechada fica com a marca de envio «N» e a interface de fatura a envia normalmente</td><td>CT-FAU-012 · CT-FAU-020</td></tr><tr><td><b>CA-06</b> — Conta já fechada não é fechada de novo</td><td>CT-FAU-013 · CT-FAU-014</td></tr><tr><td>Plano de testes e medição do card — resultado idêntico ao do batch em amostra de HML; registro por seguradora de fechadas, ignoradas e com erro</td><td>CT-FAU-018 · CT-FAU-019 (e as regras de exclusão do batch: CT-FAU-015 · CT-FAU-016 · CT-FAU-017)</td></tr><tr><td>Critérios técnicos do DoD do card — testes unitários e de integração, Sonar nível A, PR com 2 aprovadores, homologação em RELEASE</td><td>— não geram CT: processo/engenharia, garantidos por política de branch e DoD do desenvolvimento (o efeito que o usuário percebe — a conta fechada — é coberto pelos CTs acima)</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-FAU-021</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (07/12/2026).</b> Descrição, contexto, plano de testes, critérios de aceite, monitoramento, DoD e a seção de informações pendentes lidos por inteiro; card sem tarefas filhas e sem comentários; feature pai (9365) e os 11 cards irmãos lidos como precedente. <b>Tags:</b> citnet-novo, Faturamento Automático e NSSEG-CITNET — o sistema está identificado; não há tag de seguradora porque o fechamento é do faturamento de <b>todos</b> os tenants (a seleção por apólice usa o indicador de faturamento automático hoje existente; o tenant de teste do HML é o AXA primeiro, como nos precedentes de fechamento). Descrição no formato Quem / Como / Por quê / Onde. Os critérios de aceite têm oráculo observável: <b>banco em leitura</b> (conta fechada: prêmio, IOF, marca de envio, quantidade; ausência de registro), <b>tela</b> (fechamento e impressão da conta) e o <b>registro da execução</b> (contagens por seguradora). <b>Pendência declarada no card — «a regra FATAUT entra neste card ou em card próprio?»:</b> resolvida por precedente — existe o card irmão <b>#10241 «Regra FATAUT (faturamento automático por apólice) no fechamento»</b>, então a seleção por apólice fica nele e <b>fora</b> deste plano (DC5); não foi preciso perguntar. <b>Divergências entre o critério escrito e o batch (nenhuma trava o plano, ver DC2 a DC4):</b> o batch só processa o <b>mês anterior</b> (o critério pede dois meses); o batch <b>grava</b> uma conta zerada como marcador (o critério pede nenhum registro zerado); o batch só fecha prêmio mínimo sem averbação para apólice diária ou do ramo 21. <b>Não é débito técnico:</b> o usuário percebe o efeito (conta fechada pela API, com os mesmos valores). Os critérios de DoD (unitários, Sonar, PR) não viram CT.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — fechamento automático publicado em homologação:</b> O card está em <b>New</b>, sem responsável nem PR. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e o fechamento automático da API publicado no HML: o CT-FAU-001 registra data/hora e o caminho usado para acionar a API; se o acionamento ainda não existir, a execução fica fora do ciclo (espera legítima, sem veredito).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Como acionar o fechamento automático da API em HML</b></td><td>O card não descreve a chamada; os cards irmãos tratam da chamada entre sistemas e do agendamento (Hangfire). <b>Posição do QA:</b> a QA aciona a API <b>pelo mesmo caminho que o time usa em HML para o fechamento automático</b> (rotina agendada ou a chamada publicada pelo desenvolvimento) e <b>registra o caminho, a data/hora e o resultado em cada CT</b>. Sem o fechamento automático publicado no HML a execução fica fora do ciclo (espera legítima, sem veredito). A QA não escreve no banco do HML.</td></tr><tr><td><b>DC2</b></td><td><b>Competências: o critério pede dois meses, o batch faz um</b></td><td>O CITWEB.Batch hoje fecha só o <b>mês anterior</b>; o critério CA-01 pede <b>o mês anterior e o anterior a ele</b>. <b>Posição do QA:</b> vale o <b>critério escrito</b> — CT-FAU-001 (mês anterior), CT-FAU-002 (mês anterior a ele) e CT-FAU-003 (mês mais antigo e mês corrente <b>não</b> são fechados). O lado a lado com o batch (CT-FAU-018) compara o mês anterior.</td></tr><tr><td><b>DC3</b></td><td><b>Valor zerado: o critério pede nenhum registro, o batch grava um registro zerado</b></td><td>Para a conta sem averbação e sem prêmio mínimo o batch <b>grava uma conta com todos os valores em zero</b> (e a usa depois como marca de «já tratada»). O critério CA-04 e o plano de testes do card pedem <b>nenhum registro</b>. <b>Posição do QA:</b> vale o <b>critério escrito</b> (CT-FAU-011: nenhum registro, antes e depois de nova execução); o CT-FAU-018 deixa esse caso fora da comparação e registra a diferença como esperada. Produtos pode ratificar; a execução segue com a regra do critério.</td></tr><tr><td><b>DC4</b></td><td><b>Prêmio mínimo sem averbação: regras do batch que o critério não repete</b></td><td>O batch só fecha prêmio mínimo sem averbação quando a apólice é <b>diária</b> (ou do ramo 21) e <b>não</b> quando a apólice está marcada com «prêmio mínimo só com averbação»; o critério CA-02 não cita essas condições. <b>Posição do QA:</b> o título do card manda usar <b>«as regras do CITWEB.Batch»</b> — valem as do batch (CT-FAU-007 positivo; CT-FAU-009 e CT-FAU-010 negativos). Divergência vira conversa com o desenvolvimento no card.</td></tr><tr><td><b>DC5</b></td><td><b>O que fica fora: FATAUT, IS sem embarque, reforma tributária, emissão online e estado de erro</b></td><td>Cards irmãos próprios: <b>#10241</b> (regra FATAUT por apólice), <b>#10242</b> (IS sem embarque parametrizada), <b>#10234</b> (reforma tributária no cálculo), <b>#10239</b> (emissão online) e <b>#10240</b> (estado de erro e reenvio). <b>Posição do QA:</b> este plano testa as regras do batch <b>como estão hoje</b> (massa com faturamento automático já ligado na apólice) e não cobre o que cada card irmão entrega; quando eles chegarem à homologação cada um tem plano próprio. Autorização do CITNET para origem CITNET: regra do batch preservada (CT-FAU-017); o modo «sem aprovação» é da feature pai, fora daqui.</td></tr><tr><td><b>DC6</b></td><td><b>Massa e comparação lado a lado</b></td><td>Não dá para fechar a mesma conta duas vezes (a conta fechada não fecha de novo). <b>Posição do QA:</b> a QA monta pela tela, em HML, <b>pares de apólices equivalentes</b> (mesmas averbações, mesmo ramo, mesma configuração): uma é fechada pelo CITWEB.Batch e a outra pela API, e os valores são comparados (CT-FAU-018). Apólice com dia de emissão igual ou anterior ao dia da execução (condição do batch). Valores concretos ficam no guia privado e são reconfirmados por leitura no instante do CT.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Fechamento automático pela API das competências do mês anterior e do anterior a ele: seleção da conta, prêmio, IOF, prêmio mínimo com e sem averbação, conta zerada, marca de envio «N» e conta já fechada.</li><li>Regras de exclusão do batch preservadas: apólice suspensa na competência, mês cadastrado como sem movimento, origem CITNET sem autorização.</li><li>Comparação do resultado da API com o do CITWEB.Batch em pares de apólices equivalentes em HML, e o registro por seguradora de contas fechadas, ignoradas e com erro.</li><li>Regressão do fechamento manual (nacional e por corretor) e exploratório.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Fechamento especial</b> — fora do escopo do épico.</li><li><b>Regra FATAUT por apólice, IS sem embarque, tributos da reforma tributária, emissão online, estado de erro e reenvio, agendamento (Hangfire) e identidade de serviço</b> — cards irmãos próprios (DC5).</li><li><b>Critérios técnicos do DoD</b> (testes unitários e de integração, Sonar, PR com 2 aprovadores) — processo, fora da homologação.</li><li>Teste de desempenho e de estresse do fechamento pela API — card próprio (#10238).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 07/12/2026:</b> nenhum CT foi executado por este plano e <b>a mudança ainda não está em homologação</b> (card em New, sem responsável e sem PR). A QA não escreve dado de negócio no banco do HML: as contas são montadas pela tela, as conferências são por leitura e os valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do NSSEG-CITNET, do CITWEB e do CITWEB.Batch (endereços no arquivo de ambiente do time). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>Massa de contas</b> — A QA monta pela tela, em apólices próprias de teste do HML (AXA primeiro): averbações nas duas competências, apólice diária ou do ramo 21 sem averbação com prêmio mínimo, apólice sem averbação e sem prêmio mínimo, apólice suspensa, mês sem movimento cadastrado, origem CITNET sem autorização e os pares equivalentes do CT-FAU-018. Fechamento, emissão e número de fatura também pela tela, quando preciso.</li><li><b>Datas das competências</b> — As competências são relativas ao dia da execução (mês anterior, anterior a ele, mais antigo e corrente); o plano usa nomes e a QA registra as datas reais em cada CT.</li><li><b>Ferramentas</b> — Scripts locais (Playwright) navegam por clique e salvam captura por CT; as conferências de valores são consultas de leitura; o acionamento da API segue o caminho do DC1. Credencial nunca é impressa.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela de fechamento/impressão, a leitura dos valores (prêmio, IOF, marca de envio, quantidade de contas) antes e depois, e o resultado do acionamento.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Massa:</b> por clique desde o login do CITWEB Nacional (ou Internacional), cadastrar/conferir apólice, averbações e o dia de emissão; anotar apólice, ramo, filial, subgrupo e competência.</li><li><b>N2 — Estado antes:</b> conferir por leitura que a conta da competência ainda <b>não</b> existe (ou existe, nos CTs de conta já fechada) e anotar a quantidade de contas.</li><li><b>N3 — Acionamento:</b> acionar o fechamento automático da API (DC1) e anotar data/hora e o retorno.</li><li><b>N4 — Estado depois:</b> conferir por leitura a conta criada (prêmio, IOF, valor total, marca de envio, quantidade de averbações) e, pela tela de fechamento/impressão, o mesmo valor.</li><li><b>N5 — Registro da execução:</b> ler no registro do servidor (HML) as contagens de contas fechadas, ignoradas e com erro da execução, por seguradora.</li><li><b>N6 — Registro:</b> data/hora, apólice (mascarada), competência, valores lidos e a mensagem exata, tudo no resultado do CT.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice com averbações nas duas competências:</b> CT-FAU-001, 002, 004, 006 e 012.</li><li><b>Apólice internacional com averbações (e com a cobrança de IOF ligada e desligada):</b> CT-FAU-005.</li><li><b>Apólice diária (ou do ramo 21) sem averbação, com prêmio mínimo cadastrado:</b> CT-FAU-007 e CT-FAU-018.</li><li><b>Apólice com averbações de total abaixo do prêmio mínimo:</b> CT-FAU-008.</li><li><b>Apólice não diária sem averbação; apólice marcada «prêmio mínimo só com averbação» sem averbação:</b> CT-FAU-009 e CT-FAU-010.</li><li><b>Apólice diária sem averbação e sem prêmio mínimo:</b> CT-FAU-011.</li><li><b>Conta já fechada (manual) na competência:</b> CT-FAU-013.</li><li><b>Apólice suspensa na competência; mês cadastrado como sem movimento; origem CITNET sem autorização:</b> CT-FAU-015, 016 e 017.</li><li><b>Pares de apólices equivalentes:</b> CT-FAU-018 (um fechado pelo batch, outro pela API).</li><li><b>Dados fixos nos CTs:</b> Valores concretos ficam no guia privado e são reconfirmados por leitura no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente e do acionamento da API (DC1); montagem da massa pela tela.</li><li>Grupo A (CT-FAU-001 a 003) → Grupo B (004 a 006) → Grupo C (007 a 010) → Grupo D (011) → Grupo E (012 a 017) → Grupo F (018 e 019) → Grupo G (020 e 021).</li><li>Cada execução da API fecha várias contas: montar toda a massa de um grupo antes de acionar e conferir conta por conta; registrar a contagem de contas antes e depois.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Competências fechadas: mês anterior e o anterior a ele</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-001</span><span class="ct-title">Conta com averbações no mês anterior é fechada pelo fechamento automático da API</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (banco em leitura antes/depois + tela)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Fechamento automático publicado no HML (DoD). Apólice com faturamento automático ligado, vigente, dia de emissão igual ou anterior ao dia da execução, com averbações abertas no mês anterior e sem conta fechada nessa competência (massa pela tela; valores no guia privado).</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta da competência para a apólice (N2).</li><li>Acionar o fechamento automático da API (N3) e anotar data/hora e retorno.</li><li>Conferir por leitura que a conta da competência do mês anterior foi criada e que as averbações passaram a fechadas; abrir a tela de fechamento/impressão e conferir o mesmo valor (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta da competência do <b>mês anterior</b> existe depois do acionamento, com as averbações fechadas e valores iguais na leitura e na tela. Conta inexistente, averbações ainda abertas ou valor diferente entre leitura e tela = REPROVADO. Evidência: leitura antes/depois, tela e retorno; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-002</span><span class="ct-title">Conta com averbações no mês anterior ao anterior também é fechada na mesma execução</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (discriminador: o batch de hoje fecha só o mês anterior)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com averbações abertas na competência do <b>mês anterior ao anterior</b> (dois meses atrás) e sem conta nela; demais condições do CT-FAU-001. Decisão DC2: vale o critério escrito.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta da competência de dois meses atrás (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura e pela tela que a conta de dois meses atrás foi criada com valores corretos (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta da competência de <b>dois meses atrás</b> é criada na mesma execução em que a do mês anterior. Conta de dois meses atrás não criada = REPROVADO (critério CA-01 não entregue). Evidência: leitura antes/depois e tela; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-003</span><span class="ct-title">Borda: competência de três meses atrás e o mês corrente não são fechados</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (negativo; bordas das competências)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com averbações abertas na competência de <b>três meses atrás</b> e outra com averbações no <b>mês corrente</b>, ambas sem conta; demais condições do CT-FAU-001.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta nessas duas competências (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua não havendo conta nessas duas competências e que as averbações seguem abertas (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> é criada para três meses atrás nem para o mês corrente, e as averbações continuam abertas. Conta criada em qualquer das duas = REPROVADO. Evidência: leitura antes/depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Conta com averbações: prêmio e IOF</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-004</span><span class="ct-title">Conta nacional com averbações: prêmio e IOF iguais aos do cálculo atual do batch</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 e plano de testes do card (oráculo: valores do batch em apólice equivalente + conferência aritmética)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice nacional com averbações no mês anterior e IOF configurado no tenant; uma apólice equivalente (par do CT-FAU-018) fechada pelo CITWEB.Batch.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar, por leitura, o prêmio líquido, o IOF e o valor total que o batch gerou para a apólice equivalente (N4).</li><li>Acionar o fechamento automático da API para a apólice do CT (N3) e ler os mesmos valores (N4).</li><li>Conferir que prêmio líquido + custo + juros + IOF = valor total e que os valores são iguais aos do batch para as mesmas averbações.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Prêmio líquido, IOF e valor total da API <b>iguais</b> aos do batch para as mesmas averbações, e a soma confere. Qualquer diferença de centavo = REPROVADO (evidência dos dois lados). Evidência: os valores dos dois lados lado a lado; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-005</span><span class="ct-title">Conta internacional com averbações: prêmio e IOF iguais aos do batch; sem IOF quando a apólice não cobra IOF</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (ramos internacionais; discriminador: cobrança de IOF da apólice)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Duas apólices internacionais com averbações no mês anterior: uma com cobrança de IOF ligada e outra desligada; equivalentes fechadas pelo batch.</li></ul>
+      <h4>Passos</h4><ol><li>Ler os valores que o batch gerou para as equivalentes (N4).</li><li>Acionar o fechamento automático da API (N3) e ler prêmio, IOF e valor total das duas (N4).</li><li>Conferir que a apólice sem cobrança de IOF tem IOF zero e a outra tem o IOF igual ao do batch.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Valores <b>iguais aos do batch</b> nas duas; IOF <b>zero</b> onde a apólice não cobra e igual ao do batch onde cobra. Diferença = REPROVADO. Sem apólice internacional em HML = PENDENTE com o motivo. Evidência: valores lado a lado; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-006</span><span class="ct-title">IOF do fechamento automático igual ao do fechamento manual da API para as mesmas averbações</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (oráculo: fechamento manual da própria API)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Duas apólices equivalentes (mesmas averbações, mesmo tenant): uma fechada manualmente pela API (nacional) e outra pelo fechamento automático.</li></ul>
+      <h4>Passos</h4><ol><li>Fechar manualmente pela API/tela a apólice 1 e ler o IOF e o valor total (N4).</li><li>Acionar o fechamento automático para a apólice 2 (N3) e ler o IOF e o valor total (N4).</li><li>Comparar os dois IOF e os dois valores totais.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>IOF e valor total <b>iguais</b> nos dois fechamentos. Diferença = REPROVADO (critério CA-03). Evidência: os dois fechamentos lado a lado; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-006"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Prêmio mínimo (sem averbação e abaixo do mínimo)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-007</span><span class="ct-title">Conta sem averbação e com prêmio mínimo: fechada com o prêmio mínimo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (valor lido × prêmio mínimo cadastrado)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice diária (ou do ramo 21) com prêmio mínimo cadastrado maior que zero, sem averbação no mês anterior e sem conta na competência; não marcada «prêmio mínimo só com averbação».</li></ul>
+      <h4>Passos</h4><ol><li>Anotar o prêmio mínimo cadastrado do subgrupo e conferir por leitura que não há conta (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Ler a conta criada: valor do prêmio mínimo, IOF e valor total; conferir a quantidade de averbações igual a zero (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Conta criada <b>com o prêmio mínimo cadastrado</b> (proporcional quando houver suspensão parcial), IOF calculado sobre ele, zero averbações e valor total = prêmio + IOF. Conta não criada ou valor diferente do prêmio mínimo = REPROVADO. Evidência: cadastro do prêmio mínimo, leitura e tela; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-008</span><span class="ct-title">Conta com averbações cujo total fica abaixo do prêmio mínimo: fechada pelo prêmio mínimo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (regra do batch: prêmio apurado abaixo do mínimo)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com averbações no mês anterior cujo prêmio apurado é menor que o prêmio mínimo cadastrado, sem conta na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar o prêmio apurado das averbações e o prêmio mínimo cadastrado (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Ler a conta: prêmio cobrado, IOF e averbações fechadas (N4) e comparar com a apólice equivalente do batch.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta é fechada <b>pelo prêmio mínimo</b> (não pelo prêmio apurado), com as averbações fechadas, e igual ao resultado do batch. Cobrança do prêmio apurado menor, ou conta não criada = REPROVADO. Evidência: leitura e comparação; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-009</span><span class="ct-title">Apólice que não é diária (e não é do ramo 21), sem averbação: não é fechada, como no batch</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (negativo; regra do batch, DC4)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice não diária de ramo diferente de 21, com prêmio mínimo cadastrado, sem averbação no mês anterior e sem conta na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua sem conta e que a execução a registrou como ignorada (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> é criada e a apólice conta como ignorada no registro da execução (igual ao batch). Conta criada = REPROVADO (regra do batch não preservada). Evidência: leitura e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-010</span><span class="ct-title">Apólice marcada «prêmio mínimo só com averbação», sem averbação: não é fechada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (negativo; regra do batch, DC4)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice diária com prêmio mínimo e marcada «prêmio mínimo somente quando houver averbação», sem averbação no mês anterior.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua sem conta e o registro da execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> criada; apólice ignorada no registro. Conta criada = REPROVADO. Evidência: leitura e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-010"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Valor zerado: nenhum registro</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-011</span><span class="ct-title">Conta com valor zerado (sem averbação e sem prêmio mínimo): nenhum registro é gerado, nem em nova execução</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-04 (negativo; discriminador: o batch de hoje grava um registro zerado, DC3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice diária sem averbação no mês anterior e com prêmio mínimo igual a zero, sem conta na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura a quantidade de contas da apólice (N2).</li><li>Acionar o fechamento automático da API (N3) e conferir por leitura que a quantidade de contas não mudou (N4).</li><li>Acionar uma segunda vez e conferir de novo; ler o registro da execução (N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b>, nem zerada, é criada na 1ª nem na 2ª execução; a apólice conta como ignorada. Conta criada (inclusive com todos os valores em zero) = REPROVADO (critério CA-04). Evidência: leitura nas duas execuções e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-011"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Marca de envio, conta já fechada e regras de exclusão do batch</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-012</span><span class="ct-title">Conta fechada fica com a marca de envio «N» e a interface de fatura a enxerga para enviar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-05 (banco em leitura + tela da interface de fatura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Contas fechadas pelos CT-FAU-001, 002 e 007 (nacional e, se houver, internacional).</li></ul>
+      <h4>Passos</h4><ol><li>Ler a marca de envio de cada conta fechada pelo fechamento automático (N4).</li><li>Abrir, por clique, a tela da interface de fatura do ambiente e localizar as mesmas contas (N4).</li><li>Conferir que a marca é «N» e que as contas aparecem como a enviar, como uma conta fechada pelo batch aparece.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as contas fechadas têm a marca «N» e aparecem na interface de fatura como a enviar, igual às do batch. Marca diferente ou conta ausente na interface = REPROVADO. Evidência: leitura e tela; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-013</span><span class="ct-title">Conta já fechada (pela tela) não é fechada de novo pelo fechamento automático</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-06 (negativo; valores antes × depois)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com a conta do mês anterior já fechada manualmente e novas averbações abertas na mesma competência (se o sistema permitir) ou sem elas.</li></ul>
+      <h4>Passos</h4><ol><li>Ler a conta existente (número, valor total, marca) e a quantidade de contas (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Ler de novo a conta e a quantidade de contas; ler o registro da execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta existente fica <b>inalterada</b> (mesmo número e mesmos valores), <b>nenhuma conta nova</b> é criada e a apólice conta como ignorada («já fechada»). Segunda conta criada ou valor alterado = REPROVADO. Evidência: leitura antes/depois e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-013"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-014</span><span class="ct-title">Duas execuções seguidas: a segunda não duplica nenhuma conta fechada pela primeira</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-06 (idempotência; discriminador: contagem antes/depois da 2ª execução)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Contas recém-fechadas pelo CT-FAU-001 e 007 (as do próprio fechamento automático).</li></ul>
+      <h4>Passos</h4><ol><li>Ler a quantidade de contas e os números das contas fechadas na 1ª execução (N2).</li><li>Acionar o fechamento automático de novo, sem alterar a massa (N3).</li><li>Ler novamente quantidade e números; ler o registro da 2ª execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta nova</b> e nenhuma alteração nas existentes; o registro da 2ª execução mostra as contas como ignoradas («já fechadas»), sem erro. Conta duplicada, valor alterado ou erro = REPROVADO. Evidência: leitura nas duas execuções e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-014"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-015</span><span class="ct-title">Apólice suspensa na competência não é fechada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — regra do batch preservada (negativo)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice suspensa para toda a competência do mês anterior (suspensão cadastrada pela tela), com averbações ou prêmio mínimo.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua sem conta e o registro da execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> criada; apólice contada como suspensa/ignorada. Conta criada = REPROVADO. Evidência: leitura e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-015"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-016</span><span class="ct-title">Mês cadastrado como sem movimento não é fechado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — regra do batch preservada (negativo)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com a competência do mês anterior cadastrada como «sem movimento de embarques» (tela Períodos sem movimento) e sem conta.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua sem conta e o registro da execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> criada; apólice contada como sem movimento/ignorada. Conta criada = REPROVADO. Evidência: leitura e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-016"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-017</span><span class="ct-title">Origem CITNET sem autorização de fechamento cadastrada não é fechada (apólice não diária, como no batch)</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — regra do batch preservada (negativo; DC5)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice não diária de origem CITNET, com averbações no mês anterior e sem autorização de faturamento cadastrada para a competência. Se a regra de autorização já estiver desligada para o modo automático por outro card, o CT é N/A com o motivo.</li></ul>
+      <h4>Passos</h4><ol><li>Conferir por leitura que não há conta e que não há autorização (N2).</li><li>Acionar o fechamento automático da API (N3).</li><li>Conferir por leitura que continua sem conta e o registro da execução (N4 e N5).</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhuma conta</b> criada; apólice contada como «sem autorização». Conta criada = REPROVADO. Regra desligada por outro card = N/A com o motivo. Evidência: leitura e registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-017"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo F — Comparação lado a lado com o CITWEB.Batch e registro da execução</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-018</span><span class="ct-title">Comparação lado a lado: pares de apólices equivalentes fechados pelo CITWEB.Batch e pela API têm os mesmos valores</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — medição de sucesso do card (resultado idêntico ao do batch na amostra de HML)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Amostra de pelo menos 4 pares de apólices equivalentes em HML (com averbações; prêmio mínimo sem averbação; abaixo do mínimo; internacional, se houver). Caso zerado fora da comparação (DC3).</li></ul>
+      <h4>Passos</h4><ol><li>Fechar um lado de cada par pelo CITWEB.Batch e o outro pela API (N3).</li><li>Ler, para cada par, prêmio líquido, IOF, valor total, quantidade de averbações e marca de envio (N4).</li><li>Montar a tabela lado a lado e conferir par a par.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os valores dos dois lados são <b>idênticos</b> em todos os pares (prêmio, IOF, total, quantidade e marca). Qualquer diferença = REPROVADO, com o par e o valor divergente. Evidência: a tabela e as leituras; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-018"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-019</span><span class="ct-title">A execução registra, por seguradora, quantas contas foram fechadas, ignoradas e com erro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — monitoramento do card (oráculo: registro do servidor × leitura das contas)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Uma execução com contas fechadas (CT-FAU-001/007), ignoradas (CT-FAU-009/011/013) e, se for possível provocar, uma com erro; acesso de leitura ao registro do servidor do HML. Nada do registro vai ao repositório público.</li></ul>
+      <h4>Passos</h4><ol><li>Acionar o fechamento automático e anotar data/hora (N3).</li><li>Ler no registro da execução as contagens de fechadas, ignoradas e com erro da seguradora (N5).</li><li>Comparar com a leitura das contas realmente criadas e das apólices que ficaram sem conta (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O registro traz <b>as três contagens por seguradora</b> e elas batem com as contas criadas e com as apólices ignoradas. Contagem ausente ou divergente = REPROVADO. Registro inacessível = PENDENTE com o motivo. Evidência: o registro e a conferência, sem dado de cliente; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-019"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo G — Regressão e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-020</span><span class="ct-title">Regressão: o fechamento manual (nacional e por corretor) da API continua gravando a conta com a marca de envio «N»</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — fechamento existente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice com averbações abertas, sem conta; usuário com permissão de fechamento.</li></ul>
+      <h4>Passos</h4><ol><li>Fechar manualmente a apólice pela tela do CITNET Novo (nacional) e, se houver massa, também por corretor (N1).</li><li>Ler a conta criada e a marca de envio (N4).</li><li>Conferir que a conta aparece na interface de fatura como a enviar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Conta criada como sempre, com a marca «N», valores iguais aos de antes e visível na interface. Mudança de comportamento do fechamento manual = REPROVADO. Evidência: tela e leitura; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-020"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAU-021</span><span class="ct-title">Exploratório (15 a 30 min): acionamentos em sequência, apólice com várias filiais/subgrupos, competência virada de ano e fuso</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Fechamento automático publicado e massa dos CTs anteriores. Guiado por risco: acionar duas vezes ao mesmo tempo, apólice com subgrupos de faturamento agrupado, janeiro (mês anterior em dezembro do ano anterior), apólice que vence ou é cancelada no meio da competência.</li></ul>
+      <h4>Passos</h4><ol><li>Acionar o fechamento automático duas vezes quase ao mesmo tempo e conferir se há conta duplicada.</li><li>Conferir uma apólice com subgrupos e uma cancelada/vencida no meio da competência.</li><li>Registrar tempos, mensagens e qualquer travamento.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem conta duplicada, sem erro técnico exposto e sem apólice fora da vigência fechada. O que divergir do batch é registrado como observado. Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: capturas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAU-021"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-01 — Competências do mês anterior e do anterior a ele</td><td>CT-FAU-001 · CT-FAU-002 · CT-FAU-003</td><td>Pendente</td></tr><tr><td>CA-02 — Prêmio mínimo quando não há averbação</td><td>CT-FAU-007 · CT-FAU-008 · CT-FAU-009 · CT-FAU-010</td><td>Pendente</td></tr><tr><td>CA-03 — IOF igual ao fechamento manual da API</td><td>CT-FAU-004 · CT-FAU-005 · CT-FAU-006</td><td>Pendente</td></tr><tr><td>CA-04 — Nenhum registro com valor zerado</td><td>CT-FAU-011</td><td>Pendente</td></tr><tr><td>CA-05 — Conta fechada com a marca de envio «N» e enviada pela interface de fatura</td><td>CT-FAU-012 · CT-FAU-020</td><td>Pendente</td></tr><tr><td>CA-06 — Conta já fechada não é fechada de novo</td><td>CT-FAU-013 · CT-FAU-014</td><td>Pendente</td></tr><tr><td>Plano de testes do card: resultado idêntico ao do batch e regras de exclusão do batch</td><td>CT-FAU-015 · CT-FAU-016 · CT-FAU-017 · CT-FAU-018</td><td>Pendente</td></tr><tr><td>Monitoramento do card: registro por seguradora de fechadas, ignoradas e com erro</td><td>CT-FAU-019</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-FAU-021</td><td>Pendente</td></tr><tr><td>Critérios técnicos do DoD do card (testes unitários e de integração, Sonar nível A, PR com 2 aprovadores, homologação em RELEASE)</td><td>— não geram CT: processo/engenharia, garantidos fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 6 critérios de aceite de produto do card mapeados a CTs (100%), mais o plano de testes e a medição do card, com oráculo de banco em leitura (conta criada, valores, marca de envio, ausência de registro por contagem antes/depois), tela e registro da execução, discriminadores (dois meses × um, registro zerado, apólice não diária) e controles positivos. Os critérios técnicos do DoD (testes unitários, Sonar, PR) ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Fechamento automático ainda não publicado em homologação (card em New, sem responsável nem PR) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a API publicada (DoD do dev); sem isso, espera legítima, sem veredito.</td></tr><tr><td>Divergências entre o critério escrito e o batch (dois meses × um; conta zerada; prêmio mínimo só diária)</td><td>Alta</td><td>Alta</td><td>DC2 a DC4: vale o critério escrito onde ele é explícito e o batch nas demais regras; as diferenças esperadas ficam registradas na comparação (CT-FAU-018) e em cada CT.</td></tr><tr><td>Impossível fechar a mesma conta duas vezes para comparar API e batch</td><td>Alta</td><td>Média</td><td>Pares de apólices equivalentes montados pela tela (DC6); a comparação é par a par.</td></tr><tr><td>A execução da API fecha várias contas de uma vez e pode fechar massa de outros testes do HML</td><td>Média</td><td>Alta</td><td>Avisar o desenvolvimento no card antes do 1º acionamento, usar apólices próprias de teste e conferir por leitura que só elas foram fechadas.</td></tr><tr><td>Falsa aprovação por «a conta foi criada» sem conferir os valores</td><td>Média</td><td>Alta</td><td>Todo CT de valor compara com o batch ou com o cálculo aritmético e registra os dois lados; ausência de registro se prova por contagem antes/depois.</td></tr><tr><td>Registro do servidor do HML inacessível para a conferência das contagens</td><td>Média</td><td>Média</td><td>CT-FAU-019 fica PENDENTE com o motivo; os CTs de leitura das contas seguem; nada do registro vai ao repositório público.</td></tr><tr><td>Apólice do dia de emissão no futuro ou vigência fora da competência faz a massa não ser selecionada</td><td>Média</td><td>Baixa</td><td>Conferir as condições de seleção na pré-verificação e registrar a data real de cada CT.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (07/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
