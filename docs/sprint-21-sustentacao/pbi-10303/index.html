@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10303 · [CITWEB - Tokio] A pesquisa na Emissão RCV falha antes de listar as apólices</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10303 · Sprint 21 Sustentação</span>
+    <h1>[CITWEB - Tokio] A pesquisa na Emissão RCV falha antes de listar as apólices</h1>
+    <div class="sub">CITWEB Nacional › Fechamento Mensal › Emissão RCV (Tokio) · Ambiente: HML Tokio · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">8</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">8</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">5/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 8 executados · 8 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>8 CTs</strong> (5×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 8, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 8}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela <b>Fechamento Mensal › Emissão</b> da Tokio, ao escolher o ramo RCV e clicar em <b>Selecionar</b>, o sistema mostra «Ocorreu um erro inesperado!» e não chega a listar as apólices. Sem a lista não dá para escolher a apólice e seguir com a emissão da fatura. O card pede que a pesquisa <b>mostre as apólices com movimento</b> ou, se não houver, <b>avise que não existe movimento</b> — nunca o erro — e que, havendo apólice na lista, a emissão possa continuar.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos repetir a pesquisa da Tokio no ambiente de testes de quatro jeitos: por apólice com movimento (o caso do card), por apólice sem movimento (deve avisar), por segurado e por referência com muitas apólices; e conferir que, havendo linha, dá para abrir a emissão dela. Como contraprova, vamos pesquisar o ramo de transporte rodoviário (RCTR-C) na própria Tokio e o RCV na AXA, que hoje funcionam e não podem mudar.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em desenvolvimento e a correção não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Já medimos no ambiente de testes da Tokio:</b> há milhares de movimentos RCV em aberto e dezenas de apólices com movimento em 12/2026 para usar de base. Pelo que lemos do programa, o erro deve acontecer <b>só quando existe movimento</b> (quando não existe, a tela deve avisar normalmente) — é uma suspeita que a execução confirma ou derruba.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem emite a fatura RCV da Tokio hoje não consegue nem listar as apólices do mês, então não consegue emitir. Depois da correção, a lista aparece (ou o aviso de «sem movimento») e a emissão segue como nas demais seguradoras.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). O resultado esperado já está escrito nos critérios de aceite do card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional — Fechamento Mensal › Emissão</b>, ramo RCV (59), tenant da Tokio.</td></tr><tr><th>Card</th><td>BUG-10303 — «[CITWEB - Tokio] A pesquisa na Emissão RCV falha antes de listar as apólices» · board Sustentação · estado <b>Pronto para desenvolvimento</b> · aberto a partir da análise automática da rodada de 5 a 9/12/2026 · sem tarefas filhas · 2 anexos (tela de erro e tela do filtro) · único comentário é uma nota automática de ferramenta, sem informação de negócio.</td></tr><tr><th>Tasks</th><td>#10327 [QA] Plano de teste — BUG #10303 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução; a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da Tokio (CITWEB Nacional) e, só para a contraprova, HML da AXA. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No ambiente de testes da Tokio, em <b>Nacional › Fechamento Mensal › Emissão</b>, com Tipo de Seleção <b>Apólice</b>, filial, ramo <b>RCV (59)</b>, apólice e referência 12/2026, o clique em <b>Selecionar</b> não devolve a grade: a requisição de pesquisa responde com erro do servidor e a tela mostra «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». Quatro pesquisas da rodada do Voidr (5 a 9/12/2026) tiveram o mesmo resultado. O card registra que, na Allianz, a falha anterior na mesma pesquisa vinha de outra causa (colunas de suspensão ausentes) e que, na Tokio, a exceção local ainda não foi identificada.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — Selecionar exibe a grade de Emissão RCV (havendo movimento), sem erro do servidor</td><td>CT-EMR-001 · CT-EMR-004 · CT-EMR-005</td></tr><tr><td><b>CA2</b> — Selecionar informa ausência de apólice elegível (sem movimento), sem erro do servidor</td><td>CT-EMR-003</td></tr><tr><td><b>CA3</b> — Havendo linha elegível, a consulta libera a sequência de emissão</td><td>CT-EMR-002</td></tr><tr><td>Contraprova (o que funciona hoje não muda — card compartilha a mesma pesquisa com os demais ramos e seguradoras)</td><td>CT-EMR-006 · CT-EMR-007</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-EMR-008</td></tr><tr><td>Fora do critério: causa da Allianz (outro card) · conferência em produção</td><td>— sem CT (ver escopo)</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora (Tokio) e sistema (CITWEB) pelas tags e pelo título do card ✓ · Bug com contexto, passos para reproduzir (Emissão › Apólice › filial › RCV › apólice › referência › Selecionar), resultado esperado e obtido, ambiente (HML da Tokio) e evidência (tela de erro e tela do filtro, anexadas — abertas e conferidas) ✓ · critérios de aceite testáveis com oráculo observável: a <b>grade</b> na tela (linha da apólice, subgrupo, quantidade de averbações e valores, conferidos com o banco) ou a <b>mensagem exata</b> de ausência de movimento, e o modal de emissão da linha (<b>tela</b> + <b>banco</b>, que não pode mudar sem processar) ✓ · ramo declarado: RCV (59) ✓ · descrição, passos, critérios, anexos e comentários lidos (sem tarefas filhas). <b>Não é débito técnico:</b> o comportamento é observável (a grade da emissão).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: a correção ainda não foi entregue (a pesquisa da Tokio ainda falha). A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável: a grade (ou o alerta) da Emissão RCV e a abertura da emissão da linha.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Critérios de aceite escritos no card: grade ou aviso de ausência, sem erro, e emissão liberada. A mensagem de ausência segue o texto da tela («Não existe Fechamento Mensal para os critérios informados.»). Relato de dev não é oráculo; vale o que a tela e o banco mostrarem.</td></tr><tr><td><b>DI3</b></td><td><b>Fora do que o card pede</b></td><td>Emitir a fatura (Processar) não está nos critérios; o CT-EMR-002 prova que a sequência está liberada abrindo a emissão da linha, sem consumir o movimento.</td></tr><tr><td><b>DI4</b></td><td><b>Contraprovas</b></td><td>A pesquisa é compartilhada entre ramos e seguradoras; o RCTR-C na Tokio e o RCV na AXA têm CT próprio para detectar regressão (regra de um ramo não vale para todos).</td></tr><tr><td><b>DI5</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Pesquisa do Fechamento Mensal › Emissão (botão Selecionar), ramo RCV (59), na Tokio: por Apólice, por Segurado e Geral; com e sem movimento em aberto.</li><li>Grade resultante (linhas, subgrupo, quantidade de averbações e valores) conferida com o banco; alerta de ausência de movimento.</li><li>Abertura da emissão a partir da linha da grade (sequência de emissão liberada) — sem processar a emissão.</li><li>Contraprova: pesquisa do RCTR-C (54) na Tokio e do RCV na AXA.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Processar/emitir a fatura</b> e gerar o relatório — a emissão em si não é objeto deste card; o CT-EMR-002 para antes de processar, para não consumir o movimento em aberto.</li><li><b>Causa da Allianz</b> (colunas de suspensão ausentes) — outro card; aqui só a Tokio e as contraprovas.</li><li>Código, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Medido em 10/12/2026, antes de publicar (banco HML da Tokio e da AXA, consulta somente leitura; nada gravado; código da pesquisa lido, sem alteração):</b> na Tokio o recurso de RCV está ligado e há <b>5.921 movimentos RCV em aberto</b>: 60 apólices com movimento em 12/2026, 141 apólices (3.339 movimentos) em 05/2026 e 1.280 apólices em 04/2026 (a maior parte na filial 1 = «NSTECH - HML VALIDAÇÃO RCV»); há apólices RCV vigentes <b>sem</b> movimento em aberto (para o aviso de ausência) e ramos nacionais da Tokio com movimento (RCTR-C na filial 1, 08/2026). Na AXA há 158 movimentos RCV em aberto (apólice com 3 movimentos em 12/2026). <b>Suspeita de causa, lida no código (a execução confirma ou derruba):</b> a pesquisa da Tokio, ao montar cada linha, lê o total do custo próprio da Tokio; a consulta de movimento RCV não traz esse total, ao contrário da consulta dos demais ramos. Se for isso, o erro aparece <b>só quando há ao menos uma linha</b> (CT-EMR-001, 004 e 005) e a referência sem movimento (CT-EMR-003) continua funcionando — o que o plano trata como oráculo, não como premissa. Nenhum CT foi executado por este plano.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Tokio e HML da AXA (CITWEB Nacional) e, para conferência, o banco de homologação em somente leitura (VPN ligada); credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Usuário</b> — Usuário interno da QA com acesso à tela Emissão em cada HML (usuário do arquivo de ambiente; se a senha estiver vencida ou recusada, a QA renova/cria usuário pela tela de Segurança — senha nunca é impeditivo, nada impresso).</li><li><b>Massa — Tokio</b> — Filial 1 (NSTECH - HML VALIDAÇÃO RCV), ramo 59: <b>apólice 1796508171734</b> (1 movimento RCV em aberto, 12/2026, subgrupo 1) para o CT-EMR-001/002/004; <b>apólice 1796510974295</b> (vigente, sem movimento em aberto) para o CT-EMR-003; <b>referência 05/2026</b> (141 apólices / 3.339 movimentos) para o CT-EMR-005; <b>apólice 9954 do ramo 54</b>, 08/2026 (18 movimentos) para o CT-EMR-006. Números lidos em 10/12/2026; a QA relê antes do CT e registra a data (movimento em aberto muda com o uso). Massa nova, se faltar, é criada pela tela (averbação RCV).</li><li><b>Massa — AXA (contraprova)</b> — Filial 1, ramo 59, apólice 98470001, referência 12/2026 (3 movimentos RCV em aberto em 10/12/2026) — relida antes do CT-EMR-006.</li><li><b>Ferramentas</b> — Script local (Python + Playwright) opera a tela por clique e grava capturas e o status da requisição de pesquisa em disco; consulta de banco somente leitura para o antes/depois. Nada neste plano grava em dado de negócio: a emissão <b>não é processada</b>.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura do filtro preenchido, da grade ou da mensagem, o status da requisição de pesquisa e a leitura do banco antes/depois quando o CT confere totais.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Login:</b> abrir o login do HML da seguradora do CT, autenticar com o usuário da QA e confirmar o menu superior (última navegação por URL permitida).</li><li><b>NB — Caminho:</b> <b>Nacional › Fechamento Mensal › Emissão</b> (só cliques em menu/submenu/botão).</li><li><b>NC — Filtro:</b> escolher o Tipo de Seleção (Geral · Apólice · Apólice/SubGrupo · Segurado/Pagador · Corretor · Origem dos dados), a filial, o ramo e a referência (mês/ano) e clicar em <b>Selecionar</b>; aguardar o fim de «PROCESSANDO…».</li><li><b>ND — Oráculos:</b> <b>O1</b> a tela: grade (apólice, subgrupo, quantidade de averbações e valores) ou o alerta; nunca a tela «Ocorreu um erro inesperado!». <b>O2</b> o status da requisição de pesquisa (não pode ser erro de servidor). <b>O3</b> o banco: contagem e totais de movimentos em aberto da apólice/referência, lidos antes e depois.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>CT-EMR-001/002/004:</b> Tokio, filial 1, ramo 59, apólice 1796508171734, referência 12/2026 — 1 movimento RCV em aberto, subgrupo 1 (leitura de 10/12/2026).</li><li><b>CT-EMR-003:</b> Tokio, filial 1, ramo 59, apólice 1796510974295, referência 12/2026 — apólice vigente sem movimento em aberto.</li><li><b>CT-EMR-005:</b> Tokio, seleção Geral, filial 1, ramo 59, referência 05/2026 — 141 apólices, 3.339 movimentos em aberto na leitura de 10/12/2026 (a QA relê e registra os números do dia).</li><li><b>CT-EMR-006:</b> Tokio, filial 1, ramo 54 (RCTR-C), apólice 9954, referência 08/2026 — 18 movimentos em aberto.</li><li><b>CT-EMR-007:</b> AXA, filial 1, ramo 59, apólice 98470001, referência 12/2026 — 3 movimentos RCV em aberto.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (Tokio e AXA); registrar a data/versão exibida no rodapé da tela e confirmar o DoD (card em homologação). Reler a massa no banco.</li><li>Grupo A → B → C (exploratório por último, 15 a 30 minutos). O CT-EMR-002 usa a grade do CT-EMR-001 (repetir a pesquisa se a tela mudar).</li><li>Cada CT registra a data/hora, o filtro usado, o status da requisição de pesquisa e a leitura do banco; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Pesquisa da Emissão RCV na Tokio: lista as apólices (ou avisa que não há movimento) e libera a emissão</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-001</span><span class="ct-title">Pesquisa por apólice RCV com movimento em aberto: a grade é exibida, sem erro (cenário do card)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Tokio, usuário interno da QA. Apólice 1796508171734 (filial 1, ramo 59) com 1 movimento RCV em aberto em 12/2026 (relido no banco antes do CT).</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco a quantidade e os totais de movimentos em aberto da apólice na referência 12/2026 (O3).</li><li>Abrir o login do HML da Tokio, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Marcar o Tipo de Seleção <b>Apólice</b>; escolher a filial 1, o ramo RCV (59), informar a apólice e a referência 12/2026 (NC) e capturar o filtro preenchido.</li><li>Clicar em <b>Selecionar</b>; capturar o status da requisição de pesquisa e aguardar o fim de «PROCESSANDO…».</li><li>Capturar a grade; ler a linha da apólice (subgrupo, quantidade de averbações e valores) e comparar com a leitura do banco.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A requisição de pesquisa <b>não</b> responde erro de servidor e a tela exibe a <b>grade</b> com a linha da apólice (subgrupo 1, 1 averbação e os valores iguais aos lidos no banco). A tela «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.», requisição com erro de servidor ou grade sem a linha é REPROVADO. Evidência: filtro, status da requisição, grade e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-002</span><span class="ct-title">Havendo linha na grade, a sequência de emissão é liberada (abre a emissão da linha) — sem processar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — continuação do CT-EMR-001</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Grade do CT-EMR-001 exibida (apólice 1796508171734, referência 12/2026). Movimento em aberto lido antes.</li></ul>
+      <h4>Passos</h4><ol><li>Na grade, clicar em <b>Editar</b> (ícone de lápis) na linha da apólice; capturar o modal <b>Fechamento Mensal</b> (Data de Vencimento e campos).</li><li>Conferir a Data de Vencimento e que as opções de Relatórios Comerciais e os botões <b>Processar</b> e <b>Novo</b> estão disponíveis na tela; <b>não clicar em Processar</b>.</li><li>Fechar o modal sem emitir (Cancelar/fechar) e capturar a tela.</li><li>Depois: reler no banco o movimento em aberto da apólice (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O clique em <b>Editar</b> <b>abre</b> o modal <b>Fechamento Mensal</b> da linha, com Data de Vencimento, e a emissão pode ser continuada (Processar disponível). Linha que não abre o modal, tela de erro ou emissão bloqueada é REPROVADO. Como não se processa, o movimento em aberto <b>continua igual</b> ao lido antes (nada emitido). Evidência: modal, tela após fechar e leitura do banco antes/depois. Se a tela diferir do passo a passo em <b>features</b> (nome de botão/campo), registrar o texto exato visto e decidir pelo critério do card (sequência liberada).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-003</span><span class="ct-title">Pesquisa por apólice RCV sem movimento em aberto: a tela avisa que não há fechamento, sem erro</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — apólice vigente sem movimento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tokio, usuário interno da QA. Apólice 1796510974295 (filial 1, ramo 59), vigente e <b>sem</b> movimento em aberto em 12/2026 (relido no banco antes do CT).</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco que a apólice não tem movimento em aberto na referência 12/2026 (O3).</li><li>Abrir o login do HML da Tokio, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Tipo de Seleção <b>Apólice</b>, filial 1, ramo RCV (59), apólice e referência 12/2026; capturar o filtro.</li><li>Clicar em <b>Selecionar</b>; capturar o status da requisição de pesquisa e o alerta exibido; ler o texto exato do alerta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa <b>termina sem erro de servidor</b> e a tela volta ao filtro com o alerta <b>«Não existe Fechamento Mensal para os critérios informados.»</b> (mensagem já vista nesta tela em planos anteriores). Erro inesperado, tela de erro ou grade com linha de outra apólice é REPROVADO. Evidência: filtro, status da requisição, alerta com o texto exato e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-004</span><span class="ct-title">Pesquisa por segurado (RCV): a grade inclui a apólice RCV do segurado, sem erro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — segundo caminho de pesquisa (ramo oculto)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tokio. Segurado da apólice 1796508171734 (nome lido na tela do CT-EMR-001; cadastro conferido). Referência 12/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco os movimentos RCV em aberto do segurado na referência 12/2026 (O3).</li><li>Abrir o login do HML da Tokio, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Tipo de Seleção <b>Segurado/Pagador</b>; informar o segurado e a referência 12/2026; capturar o filtro.</li><li>Clicar em <b>Selecionar</b>; capturar o status da requisição de pesquisa e a grade.</li><li>Conferir que a grade traz a apólice 1796508171734 (ramo 59) e, se o segurado tiver outras apólices com movimento, que elas também aparecem.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa <b>não</b> responde erro de servidor e a grade <b>traz a apólice RCV</b> do segurado, com quantidade de averbações igual à lida no banco. Erro inesperado, grade sem a apólice RCV (ramo 59 ausente) ou valores diferentes do banco é REPROVADO. Evidência: filtro, status da requisição, grade e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-005</span><span class="ct-title">Pesquisa Geral do ramo RCV numa referência com muitas apólices: a grade lista tudo e os totais batem com o banco</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — volume e agregação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tokio, seleção Geral, filial 1, ramo 59, referência 05/2026 (141 apólices / 3.339 movimentos em aberto na leitura de 10/12/2026; a QA relê e registra).</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco, para filial 1/ramo 59/referência 05/2026, o número de combinações apólice×subgrupo com movimento em aberto e o total de averbações (O3).</li><li>Abrir o login do HML da Tokio, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Tipo de Seleção <b>Geral</b>; filial 1, ramo RCV (59), referência 05/2026; capturar o filtro.</li><li>Clicar em <b>Selecionar</b>; capturar o status da requisição de pesquisa e a grade (rolar até o fim).</li><li>Comparar o número de linhas e a soma de averbações da grade com a leitura do banco.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa <b>não</b> responde erro de servidor e a grade lista todas as combinações apólice×subgrupo; o <b>total de averbações</b> e o número de linhas são <b>iguais</b> aos lidos no banco. Erro inesperado, lista truncada ou total diferente do banco é REPROVADO. Evidência: filtro, status, grade (início e fim) e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Regressão: o que funciona hoje não pode mudar</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-006</span><span class="ct-title">Contraprova na Tokio: a pesquisa do RCTR-C (ramo 54) continua listando a grade</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — pesquisa compartilhada, ramo diferente (regra do ramo 54, não generalizar)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tokio. Apólice 9954 (filial 1, ramo 54) com 18 movimentos em aberto em 08/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco o total de averbações em aberto da apólice na referência 08/2026 (O3).</li><li>Abrir o login do HML da Tokio, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Tipo de Seleção <b>Apólice</b>; filial 1, ramo RCTR-C (54), apólice 9954, referência 08/2026; capturar o filtro.</li><li>Clicar em <b>Selecionar</b>; se a tela pedir a confirmação do fechamento agrupado de RCTR-C, ler o texto e confirmar com <b>Sim</b>; capturar o status da requisição de pesquisa e a grade.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa funciona <b>como antes</b>: sem erro de servidor, grade com a apólice 9954 e total de averbações igual ao lido no banco. Qualquer erro novo ou valor diferente aqui indica que a correção afetou o que já funcionava — REPROVADO. Evidência: filtro, confirmação (se houver), status, grade e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-007</span><span class="ct-title">Contraprova em outra seguradora: a pesquisa do RCV na AXA continua listando a grade</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — mesma pesquisa RCV em seguradora diferente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>AXA, usuário interno da QA. Apólice 98470001 (filial 1, ramo 59) com 3 movimentos RCV em aberto em 12/2026 (relido no banco antes do CT).</li></ul>
+      <h4>Passos</h4><ol><li>Antes: ler no banco os movimentos em aberto da apólice na referência 12/2026 (O3).</li><li>Abrir o login do HML da AXA, autenticar com o usuário da QA e confirmar o menu superior (NA).</li><li>Clicar em <b>Nacional › Fechamento Mensal › Emissão</b> (NB).</li><li>Tipo de Seleção <b>Apólice</b>; filial 1, ramo RCV (59), apólice 98470001, referência 12/2026; capturar o filtro.</li><li>Clicar em <b>Selecionar</b>; capturar o status da requisição de pesquisa e a grade; comparar a quantidade de averbações com o banco.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa <b>funciona como antes</b>: sem erro de servidor e grade com a apólice 98470001 e 3 averbações (igual ao banco). Mostra que o RCV funciona nas demais seguradoras e que a correção da Tokio não as altera. Erro ou valor diferente é REPROVADO. Evidência: filtro, status, grade e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EMR-008</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais. Tokio.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: pesquisa por Apólice/SubGrupo e por Corretor e Origem dos dados no RCV; referência com mês inválido; referência futura; apólice de outra filial; apólice não cadastrada; pesquisa repetida em sequência (duplo clique em Selecionar).</li><li>Conferir que cada resposta é grade ou alerta legível (nunca a tela de erro) e que os textos dos alertas são claros.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem tela de erro inesperado em nenhum cenário; alertas legíveis. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EMR-008"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — Selecionar exibe a grade de Emissão RCV (com movimento), sem erro do servidor</td><td>CT-EMR-001 · CT-EMR-004 · CT-EMR-005</td><td>Pendente</td></tr><tr><td>CA2 — Selecionar informa ausência de apólice elegível (sem movimento), sem erro do servidor</td><td>CT-EMR-003</td><td>Pendente</td></tr><tr><td>CA3 — Havendo linha elegível, a consulta libera a sequência de emissão</td><td>CT-EMR-002</td><td>Pendente</td></tr><tr><td>Contraprova — RCTR-C na Tokio e RCV na AXA seguem como antes</td><td>CT-EMR-006 · CT-EMR-007</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-EMR-008</td><td>Pendente</td></tr><tr><td>Fora do critério: causa da Allianz (outro card) · conferência em produção</td><td>— sem CT: outro card / produção é N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto por três caminhos de pesquisa (por apólice, por segurado e geral com volume); o CA2 pela apólice sem movimento; o CA3 pela abertura da emissão da linha; a regressão pelo RCTR-C na Tokio e pelo RCV na AXA. A causa da Allianz e a produção ficam registradas na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — os CTs do Grupo A reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO com a evidência. A QA não condiciona o teste a versão/branch.</td></tr><tr><td>Movimento em aberto das apólices-base consumido por outro teste antes do CT</td><td>Média</td><td>Baixo</td><td>A QA relê o banco antes de cada CT; se a apólice não tiver mais movimento, usa outra da mesma referência (há dezenas em 12/2026) e registra qual.</td></tr><tr><td>A causa real não ser a suspeita (o erro também acontecer sem movimento)</td><td>Baixa</td><td>Baixo</td><td>O CT-EMR-003 cobre a referência sem movimento: se também falhar, o veredito é REPROVADO; o plano não depende da suspeita.</td></tr><tr><td>Pesquisa por segurado (CT-EMR-004) exigir o código/nome do segurado da massa</td><td>Média</td><td>Baixo</td><td>O segurado é o da apólice-base, lido na tela do CT-EMR-001; se o campo exigir outro formato, a QA registra o texto exato e usa o cadastro pela tela.</td></tr><tr><td>Emitir sem querer a fatura e consumir o movimento</td><td>Baixa</td><td>Médio</td><td>O CT-EMR-002 para antes de Processar e confere o banco depois; qualquer emissão acidental é registrada e a massa é refeita pela tela.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
