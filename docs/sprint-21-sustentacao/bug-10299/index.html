@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10299 · [CITWEB - Starr] O resumo da prévia RCTF-C omite o valor do prêmio mínimo em suspensão integral</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10299 · Sprint 21 Sustentação</span>
+    <h1>[CITWEB - Starr] O resumo da prévia RCTF-C omite o valor do prêmio mínimo em suspensão integral</h1>
+    <div class="sub">CITWEB Nacional — Fechamento Mensal › Prévia › Resumo de Embarques (RCTF-C) · Ambiente: HML Starr · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">7</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">7</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 7 executados · 7 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>7 CTs</strong> (4×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 7, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 7}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela de Prévia do fechamento mensal, quem exporta o <b>Resumo de Embarques</b> de uma apólice de transporte rodoviário (RCTF-C) da Starr vê, no aviso da tela, que o prêmio mínimo do mês é <b>R$ 0,00</b> (a apólice ficou suspensa o mês inteiro). Só que na planilha baixada aparece apenas o <b>nome</b> do prêmio mínimo, sem número nenhum: quem lê a planilha não sabe se o valor é zero ou se foi esquecido. O card pede que a planilha mostre <b>R$ 0,00</b> junto ao prêmio mínimo e que planilha e aviso da tela digam a mesma coisa. O card <b>não</b> afirma que alguém foi cobrado a mais: o problema é só de apresentação.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos exportar o Resumo de Embarques de apólices de teste da Starr no ambiente de testes e conferir: (1) apólice suspensa o mês inteiro: a planilha traz o número <b>0,00</b> junto ao prêmio mínimo; (2) o número da planilha é igual ao do aviso da tela (em duas apólices diferentes); (3) exportar de novo dá o mesmo resultado; (4) apólice <b>sem</b> suspensão e sem embarque: a planilha mostra o valor do prêmio mínimo (não zero) igual ao da tela; (5) apólice com suspensão só de alguns dias; (6) apólice <b>com</b> embarque no mês: o resumo continua como hoje; (7) uma exploração livre de 15 a 30 minutos.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» e a correção não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Já conferimos no ambiente de testes da Starr</b> que existem apólices de teste prontas para cada situação acima (quatro suspensas o mês inteiro, uma com suspensão parcial, uma sem suspensão e apólices com embarque), então não vai faltar massa.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o resumo passa a enxergar o prêmio mínimo como número (inclusive R$ 0,00) e consegue conferir com o aviso da tela, sem ficar na dúvida entre «zero» e «esquecido». Onde o resumo já está correto, nada muda.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Uma ciência: o título do card fala em «suspensão integral», mas o critério de aceite exige que planilha e aviso «concordem». Por isso a QA também confere a concordância sem suspensão e com suspensão parcial; se a planilha omitir o valor nesses casos, a QA registra como reprovação do critério de concordância. Se Produtos entender que o escopo é só a suspensão integral, basta avisar no card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional — Fechamento Mensal › Prévia › Resumo de Embarques (planilha XLSX)</b> — ramo RCTF-C (38).</td></tr><tr><th>Card</th><td>BUG-10299 — «[CITWEB - Starr] O resumo da prévia RCTF-C omite o valor do prêmio mínimo em suspensão integral» · board Sustentação · estado <b>Pronto para desenvolvimento</b> · aberto a partir da análise automática de 5 a 9/12/2026 · sem tarefas filhas.</td></tr><tr><th>Tasks</th><td>#10330 [QA] Plano de teste — BUG #10299 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da Starr (CITWEB). Produção e staging não entram: N/A. Outros tenants (a investigação do card os cita sem inspeção) não entram neste plano.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Relato do card (análise de 5 a 9/12/2026): na Prévia do Fechamento Mensal, para uma apólice RCTF-C da Starr com prêmio mínimo configurado e <b>suspensão do primeiro ao último dia da competência</b>, o aviso da tela indica <b>R$ 0,00</b>, mas o Resumo XLSX traz o rótulo do prêmio mínimo na linha 10 <b>sem valor numérico</b> na própria linha nem na célula abaixo; a reexportação da mesma apólice e competência confirmou o mesmo resultado. O leitor não distingue «prêmio mínimo zerado» de «valor omitido». O card não demonstra cobrança indevida (a evidência cobre a apresentação do resumo).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — o Resumo XLSX exibe um valor numérico R$ 0,00 junto ao prêmio mínimo quando a suspensão integral leva a zero</td><td>CT-PMS-001 · CT-PMS-002 · CT-PMS-003</td></tr><tr><td><b>CA2</b> — a planilha e o aviso da prévia concordam</td><td>CT-PMS-002 · CT-PMS-004 · CT-PMS-005</td></tr><tr><td>Regressão: com embarque na competência o resumo mantém linhas de embarque, quadro de totais e prêmio mínimo como hoje</td><td>CT-PMS-006</td></tr><tr><td>Fora do critério: cobrança indevida (o card não a alega) · outros tenants/ramos · causa raiz no código · Relação de Embarques</td><td>— sem CT (ver escopo e decisões)</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PMS-007</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora (Starr) e sistema pelas tags e pelo título ✓ · Bug com contexto, local (Nacional › Fechamento Mensal › Prévia › Resumo XLSX), pré-condições, passos para reproduzir, resultado esperado e obtido, ambiente (HML Starr) e evidência anexa ✓ · critérios de aceite testáveis com oráculo observável: o <b>conteúdo da planilha baixada</b> (valor numérico junto ao prêmio mínimo) e o <b>aviso da tela da prévia</b> ✓ · ramo declarado (RCTF-C, ramo 38) ✓ · descrição, passos, critérios de aceite, anexo e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta, sem informação de negócio). <b>Não é débito técnico:</b> o comportamento é observável pelo usuário (planilha do resumo).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável pelo usuário: o que a planilha do resumo mostra junto ao prêmio mínimo. Causa raiz e código não viram CT.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Critérios de aceite escritos no card: valor numérico R$ 0,00 junto ao prêmio mínimo na planilha e concordância com o aviso da tela. A planilha baixada (arquivo) é a evidência; relato de dev não é oráculo.</td></tr><tr><td><b>DI3</b></td><td><b>Título «suspensão integral» × CA2 geral</b></td><td>O CA2 diz que planilha e aviso «precisam concordar», sem limitar à suspensão integral. Regra padrão do plano: vale também sem suspensão (CT-PMS-004) e com suspensão parcial (CT-PMS-005). Não é escalação: não bloqueia teste nem exige resposta; Produtos pode restringir o escopo no card.</td></tr><tr><td><b>DI4</b></td><td><b>Massa e acesso</b></td><td>A QA localizou por consulta somente-leitura as apólices de cada situação; acesso e massa são da QA (consulta, ou criação pela tela da apólice), sem pedir a ninguém e sem escrever em dado de negócio no banco.</td></tr><tr><td><b>DI5</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Resumo de Embarques (XLSX) da Prévia do Fechamento Mensal Nacional, ramo RCTF-C, na Starr (HML).</li><li>Presença do valor numérico junto ao prêmio mínimo e concordância com o aviso da tela da prévia: suspensão integral, sem suspensão e suspensão parcial.</li><li>Regressão do resumo com embarque na competência.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Cobrança indevida / valor cobrado ao segurado</b> — o card não a alega; a evidência cobre só a apresentação do resumo.</li><li><b>Outros tenants</b> (o card diz que seguem em investigação) <b>e outros ramos</b> — a regra de um ramo não vale para todos; só RCTF-C na Starr entra, salvo pedido explícito.</li><li><b>Relação de Embarques e Relação Simplificada</b> — não fazem parte do critério de aceite (só observação no exploratório).</li><li>Código, causa raiz, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Medido em 10/12/2026, antes de publicar (base HML da Starr, consulta somente leitura; nada gravado):</b> existem <b>quatro apólices RCTF-C com suspensão de 01/12 a 31/12/2026</b> (filial 1, subgrupo 1, prêmio mínimo do subgrupo R$ 1.000,00, vigência 01/12/2026 a 01/12/2027), sem nenhum embarque na base — o cenário exato do card; uma apólice com suspensão parcial (10 a 20/11/2026, vigência até 01/12/2026, prêmio mínimo R$ 1.000,00); uma apólice <b>sem suspensão</b> e sem embarque aberto (filial 2, prêmio mínimo R$ 1.500,00, vigência 31/12/2025 a 31/12/2026); e apólices RCTF-C da filial 1 com 1 embarque aberto em 12/2026. Pela leitura do funcionamento do relatório na versão de homologação, quando a competência não tem embarque o resumo escreve só a mensagem do prêmio mínimo e não escreve a linha «Prêmio Mínimo:» do quadro de totais — compatível com o relato do card, mas é hipótese: o veredito sai da planilha baixada na execução. Nenhum CT foi executado por este plano.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Starr (CITWEB Nacional) e base de dados de homologação (acesso somente-leitura de QA para conferir massa e totais, VPN ligada); credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — suspensão integral</b> — Apólices RCTF-C de teste com suspensão cobrindo todos os dias de 12/2026, prêmio mínimo do subgrupo R$ 1.000,00 e nenhum embarque em 12/2026 (4 existem hoje; leitura de 10/12/2026). Se a massa tiver mudado, a QA localiza outra por consulta ou cria a suspensão pela tela da apólice.</li><li><b>Massa — contraprovas</b> — (a) sem suspensão e sem embarque na competência; (b) suspensão parcial de alguns dias; (c) com 1 ou mais embarques abertos na competência. Valores atuais no bloco de massa; cada CT registra a apólice, o subgrupo, a competência e a data/hora da execução.</li><li><b>Ferramentas</b> — Script local (Python + Playwright) opera a tela por clique, captura o aviso da tela e salva a planilha baixada em disco; a planilha é aberta por biblioteca (todas as células das primeiras linhas e o quadro de totais lidos como texto e como número); a consulta de massa e dos totais é somente-leitura.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura do aviso da tela, <b>o arquivo XLSX baixado</b> (nome, tamanho, data/hora) e a leitura das células do prêmio mínimo. A QA não escreve em dado de negócio no banco.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Navegação base (por clique):</b> login do CITWEB HML da Starr → Nacional → Fechamento Mensal → Prévia. Selecionar a <b>filial antes da apólice</b>; informar o ramo RCTF-C, a apólice, o subgrupo 001 e o mês/ano da competência.</li><li><b>NB — Tipo de relatório:</b> marcar <b>Resumo de Embarques</b> e reconferir a marcação antes de exportar (clicar em um tipo recarrega a tela e pode desmarcar os demais). Ler e registrar o <b>texto exato do aviso da tela</b> sobre o prêmio mínimo.</li><li><b>NC — Exportar:</b> Exportar → confirmar com «Sim» (aguardar o fim do «Processando…»); capturar o download, salvar o XLSX em disco e registrar nome, tamanho e data/hora.</li><li><b>ND — Ler a planilha:</b> abrir o XLSX salvo; localizar a mensagem do prêmio mínimo (linha 10) e a linha «Prêmio Mínimo:» do quadro de totais (se existir); ler as células da própria linha e da linha de baixo como texto <b>e</b> como número.</li><li><b>O1 — Oráculo da planilha:</b> valor numérico visível junto ao prêmio mínimo (CA1). <b>O2 — Oráculo da tela:</b> o aviso da prévia; planilha = aviso (CA2). <b>O3 — Banco (somente leitura):</b> confirma suspensão, embarques e totais da apólice na competência.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Suspensão integral (CT-PMS-001/002/003):</b> Apólice 1796668255019 (CT-PMS-001 e 003) e apólice 1796668173723 (CT-PMS-002): filial 1, subgrupo 001, competência 12/2026; suspensão 01/12 a 31/12/2026; prêmio mínimo do subgrupo R$ 1.000,00; sem embarques. Reserva: 1796657003505 e 1796476436546.</li><li><b>Sem suspensão (CT-PMS-004):</b> Apólice 300638002: filial 2, subgrupo 001, competência 12/2026; prêmio mínimo R$ 1.500,00; vigência 31/12/2025 a 31/12/2026; sem suspensão e sem embarque aberto.</li><li><b>Suspensão parcial (CT-PMS-005):</b> Apólice 1796476338265: filial 1, subgrupo 001, competência 11/2026; suspensão de 10 a 20/11/2026; prêmio mínimo R$ 1.000,00; vigência 01/10 a 01/12/2026.</li><li><b>Com embarque (CT-PMS-006):</b> Apólice 1796475963298 (reserva 1796476000982): filial 1, subgrupo 001, competência 12/2026; 1 embarque aberto; prêmio mínimo do cadastro R$ 0,00.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação); reconfirmar por leitura o estado de partida de cada massa.</li><li>Grupo A → B → C → D (exploratório por último, 15 a 30 minutos).</li><li>Cada CT registra o aviso da tela, o arquivo baixado e as células lidas; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Suspensão integral da competência: o Resumo XLSX traz o prêmio mínimo com valor numérico 0,00</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-001</span><span class="ct-title">Suspensão integral: o Resumo XLSX da prévia RCTF-C traz o prêmio mínimo com o valor numérico 0,00 — cenário do card</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice 1796668255019 (filial 1, subgrupo 001), competência 12/2026, suspensa de 01/12 a 31/12/2026, prêmio mínimo do subgrupo R$ 1.000,00, sem embarques (massa).</li></ul>
+      <h4>Passos</h4><ol><li>Navegar por clique até Nacional › Fechamento Mensal › Prévia (NA); filial primeiro, depois ramo RCTF-C, apólice, subgrupo 001 e mês/ano da massa.</li><li>Marcar «Resumo de Embarques», reconferir a marcação e registrar o texto exato do aviso da tela sobre o prêmio mínimo (NB).</li><li>Exportar → «Sim» (NC); salvar o XLSX baixado e registrar nome, tamanho e data/hora.</li><li>Abrir a planilha (ND): ler a mensagem do prêmio mínimo (linha 10), a linha «Prêmio Mínimo:» do quadro de totais (se existir) e a célula ao lado e a de baixo — como texto e como número.</li><li>Conferir por leitura (O3) que a suspensão cobre todos os dias de 12/2026 e que não há embarque na competência.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A planilha mostra o <b>valor numérico 0,00</b> (ou «R$ 0,00») na mesma linha do prêmio mínimo, ou na linha «Prêmio Mínimo:» do quadro de totais, junto ao rótulo. Rótulo/mensagem do prêmio mínimo <b>sem número</b> na própria linha e na de baixo (o relato do card) é REPROVADO. A prova de execução é o arquivo baixado nesta rodada (nome, tamanho, data/hora) e a leitura das células. Evidência: aviso da tela, XLSX e células lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-002</span><span class="ct-title">Planilha e aviso da tela concordam em outra apólice suspensa o mês inteiro</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — segunda apólice</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice 1796668173723 (filial 1, subgrupo 001), competência 12/2026, suspensa de 01/12 a 31/12/2026, prêmio mínimo R$ 1.000,00, sem embarques (massa).</li></ul>
+      <h4>Passos</h4><ol><li>Navegar por clique até Nacional › Fechamento Mensal › Prévia (NA); filial primeiro, depois ramo RCTF-C, apólice, subgrupo 001 e mês/ano da massa.</li><li>Antes de exportar, ler o aviso da tela sobre o prêmio mínimo e anotar o valor mostrado (R$ …).</li><li>Marcar «Resumo de Embarques», reconferir a marcação e registrar o texto exato do aviso da tela sobre o prêmio mínimo (NB).</li><li>Exportar → «Sim» (NC); salvar o XLSX baixado e registrar nome, tamanho e data/hora.</li><li>Abrir a planilha (ND): ler a mensagem do prêmio mínimo (linha 10), a linha «Prêmio Mínimo:» do quadro de totais (se existir) e a célula ao lado e a de baixo — como texto e como número.</li><li>Comparar o valor numérico da planilha com o do aviso.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O valor numérico da planilha é <b>igual</b> ao do aviso da tela (o relato indica R$ 0,00 para suspensão integral). Número ausente, ou diferente do aviso, é REPROVADO. Mostra que o resultado do CT-PMS-001 não é caso isolado de uma apólice. Evidência: aviso da tela, XLSX e comparação lado a lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-003</span><span class="ct-title">Reexportar a mesma apólice e competência dá o mesmo resultado (valor numérico presente nas duas exportações)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / consistência (CA1) — reexportação confirmada no relato do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma massa do CT-PMS-001 (apólice 1796668255019, competência 12/2026), logo depois dele.</li></ul>
+      <h4>Passos</h4><ol><li>Repetir o fluxo completo (NA, NB, NC) para a mesma apólice, subgrupo e competência e salvar o segundo XLSX.</li><li>Abrir a planilha (ND): ler a mensagem do prêmio mínimo (linha 10), a linha «Prêmio Mínimo:» do quadro de totais (se existir) e a célula ao lado e a de baixo — como texto e como número.</li><li>Comparar as duas planilhas (mensagem, linha do prêmio mínimo e valor numérico).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As duas planilhas trazem o <b>mesmo valor numérico 0,00</b> junto ao prêmio mínimo e o mesmo conteúdo nas células comparadas; o valor não aparece só na primeira exportação. Diferença entre as exportações, ou valor ausente na segunda, é REPROVADO. Evidência: os dois XLSX e a comparação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Concordância entre planilha e aviso da tela: sem suspensão e com suspensão parcial</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-004</span><span class="ct-title">Contraprova: apólice SEM suspensão e sem embarque — o resumo traz o valor do prêmio mínimo igual ao do aviso da tela</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — contraprova: a correção não pode zerar nem apagar o valor quando não há suspensão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice 300638002 (filial 2, subgrupo 001), competência 12/2026, prêmio mínimo R$ 1.500,00, vigência 31/12/2025 a 31/12/2026, sem suspensão e sem embarque aberto (massa).</li></ul>
+      <h4>Passos</h4><ol><li>Navegar por clique até Nacional › Fechamento Mensal › Prévia (NA); filial primeiro, depois ramo RCTF-C, apólice, subgrupo 001 e mês/ano da massa.</li><li>Antes de exportar, ler o aviso da tela sobre o prêmio mínimo e anotar o valor mostrado (R$ …).</li><li>Marcar «Resumo de Embarques», reconferir a marcação e registrar o texto exato do aviso da tela sobre o prêmio mínimo (NB).</li><li>Exportar → «Sim» (NC); salvar o XLSX baixado e registrar nome, tamanho e data/hora.</li><li>Abrir a planilha (ND): ler a mensagem do prêmio mínimo (linha 10), a linha «Prêmio Mínimo:» do quadro de totais (se existir) e a célula ao lado e a de baixo — como texto e como número.</li><li>Comparar a planilha com o aviso e com o prêmio mínimo do cadastro (R$ 1.500,00) pela regra de prêmio mínimo proporcional (mês inteiro vigente, sem suspensão = prêmio mínimo cheio).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A planilha traz o <b>valor numérico</b> do prêmio mínimo, <b>igual ao do aviso da tela</b> e <b>diferente de zero</b> (esperado R$ 1.500,00 pela regra: mês inteiro vigente e sem suspensão). Valor omitido, zerado ou diferente do aviso é REPROVADO pelo critério de concordância (CA2). Se aviso e regra divergirem entre si, registrar os dois valores com a evidência e decidir pelo aviso da tela (oráculo do card). Evidência: aviso, XLSX e células.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-005</span><span class="ct-title">Suspensão parcial (alguns dias do mês): planilha e aviso da tela concordam no valor do prêmio mínimo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — variação da suspensão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice 1796476338265 (filial 1, subgrupo 001), competência 11/2026, suspensão de 10 a 20/11/2026, prêmio mínimo R$ 1.000,00, vigência 01/10 a 01/12/2026, sem embarque na competência (massa).</li></ul>
+      <h4>Passos</h4><ol><li>Navegar por clique até Nacional › Fechamento Mensal › Prévia (NA); filial primeiro, depois ramo RCTF-C, apólice, subgrupo 001 e mês/ano da massa. Competência 11/2026.</li><li>Antes de exportar, ler o aviso da tela sobre o prêmio mínimo e anotar o valor mostrado (R$ …).</li><li>Marcar «Resumo de Embarques», reconferir a marcação e registrar o texto exato do aviso da tela sobre o prêmio mínimo (NB).</li><li>Exportar → «Sim» (NC); salvar o XLSX baixado e registrar nome, tamanho e data/hora.</li><li>Abrir a planilha (ND): ler a mensagem do prêmio mínimo (linha 10), a linha «Prêmio Mínimo:» do quadro de totais (se existir) e a célula ao lado e a de baixo — como texto e como número.</li><li>Comparar o valor numérico da planilha com o do aviso.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A planilha traz o valor numérico do prêmio mínimo <b>igual ao do aviso da tela</b> (valor proporcional aos dias válidos; fórmula na regra de prêmio mínimo proporcional, registrada só como conferência). Valor ausente na planilha com o aviso mostrando número é REPROVADO pelo CA2 (a planilha e o aviso precisam concordar), sem escalar: esta é a regra padrão do plano enquanto Produtos não disser que o escopo é só a suspensão integral. Evidência: aviso, XLSX e células.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: com embarque na competência o resumo continua como hoje</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-006</span><span class="ct-title">Regressão: com embarque na competência, o resumo mantém as linhas de embarque, o quadro de totais e o prêmio mínimo como hoje</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — contraprova com movimento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice 1796475963298 (reserva 1796476000982), filial 1, subgrupo 001, competência 12/2026, com 1 embarque aberto (massa). Quantidade e prêmio comercial do embarque lidos por consulta somente-leitura antes da exportação.</li></ul>
+      <h4>Passos</h4><ol><li>Navegar por clique até Nacional › Fechamento Mensal › Prévia (NA); filial primeiro, depois ramo RCTF-C, apólice, subgrupo 001 e mês/ano da massa.</li><li>Marcar «Resumo de Embarques», reconferir a marcação e registrar o texto exato do aviso da tela sobre o prêmio mínimo (NB).</li><li>Exportar → «Sim» (NC); salvar o XLSX baixado e registrar nome, tamanho e data/hora.</li><li>Abrir a planilha: ler as linhas de embarque por rota, o total de embarques, o prêmio comercial e a linha «Prêmio Mínimo:» do quadro de totais.</li><li>Comparar a quantidade e o total de prêmio da planilha com a leitura do banco (O3) — o resumo soma exatamente as averbações abertas do subgrupo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A planilha traz a <b>linha de embarque</b> da rota, quantidade <b>1</b> e total de prêmio <b>iguais ao banco</b>; o quadro de totais está completo e a linha «Prêmio Mínimo:» continua com seu valor numérico (R$ 0,00 quando o cadastro tem prêmio mínimo zero); sem a mensagem de «ausência de movimentação». Sumiço de linha, total diferente do banco ou quadro mudado é REPROVADO. A contraprova mostra que os Grupos A e B passaram porque o resumo foi corrigido e não porque o relatório deixou de preencher o quadro. Evidência: XLSX, células e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-006"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PMS-007</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: suspensão integral cruzando duas competências (suspensão de 01/12 a 31/12 vista pela competência 11/2026 e 01/2027); subgrupo diferente de 001 (se houver); Relação de Embarques da apólice suspensa (observar se gera arquivo e o que diz); formato do número (vírgula, 2 casas) e alinhamento; reexportar várias vezes seguidas.</li><li>Conferir se a mensagem e o valor ficam legíveis e se nenhuma linha do quadro de totais fica deslocada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem número omitido, sem linha deslocada e sem mensagem contraditória com o valor. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PMS-007"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — Resumo XLSX exibe valor numérico R$ 0,00 junto ao prêmio mínimo em suspensão integral</td><td>CT-PMS-001 · CT-PMS-002 · CT-PMS-003</td><td>Pendente</td></tr><tr><td>CA2 — planilha e aviso da prévia concordam</td><td>CT-PMS-002 · CT-PMS-004 · CT-PMS-005</td><td>Pendente</td></tr><tr><td>Regressão — com embarque na competência o resumo continua como hoje</td><td>CT-PMS-006</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PMS-007</td><td>Pendente</td></tr><tr><td>Fora do critério: cobrança indevida · outros tenants/ramos · Relação de Embarques · causa raiz</td><td>— sem CT: o card não alega cobrança; escopo é RCTF-C na Starr; relação não é critério; causa raiz é do desenvolvimento</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA1 coberto no cenário do card (CT-PMS-001), em segunda apólice (CT-PMS-002) e na reexportação (CT-PMS-003); CA2 por três contrastes (suspensão integral, sem suspensão e suspensão parcial); a regressão com embarque (CT-PMS-006) garante que o quadro de totais continua como hoje. Cobrança indevida, outros tenants/ramos e a Relação de Embarques ficam na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — os CTs dos Grupos A e B reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO com a evidência. A QA não condiciona o teste a versão/branch.</td></tr><tr><td>Massa de suspensão ou de embarque mudar até a execução (a rotina de automação grava na base de HML)</td><td>Média</td><td>Baixo</td><td>Reconferir a massa por leitura no início de cada CT; havendo troca, localizar outra por consulta ou criar a suspensão pela tela. Massa nunca é motivo de CT pendente.</td></tr><tr><td>Divergência de escopo: o título diz «suspensão integral», o CA2 exige concordância geral</td><td>Média</td><td>Médio</td><td>Regra padrão do plano: CA2 vale também sem suspensão e com suspensão parcial (CT-PMS-004 e 005); registrado na decisão DI3 e no resumo para Produtos.</td></tr><tr><td>Prévia sem embarque não exportar o arquivo no ambiente</td><td>Baixa</td><td>Médio</td><td>O relato do card mostra que o Resumo baixa mesmo sem embarque; se não baixar, registrar o texto exato do aviso e reprovar/escalar conforme o que a tela disser.</td></tr><tr><td>Limite de gerações de relatório em sequência</td><td>Baixa</td><td>Baixo</td><td>Espaçar as exportações; ocorrência registrada com a mensagem exata e repetida após a janela, sem veredito de produto.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
