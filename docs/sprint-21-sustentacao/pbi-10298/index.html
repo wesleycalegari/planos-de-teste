@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10298 · [ CITWEB - Starr ] A pesquisa de certificados emitidos por usuário retorna erro interno</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10298 · Sprint 21 Sustentação</span>
+    <h1>[ CITWEB - Starr ] A pesquisa de certificados emitidos por usuário retorna erro interno</h1>
+    <div class="sub">CITWEB — Gestão › Relatórios › Quantidade de Certificados Emitidos por Usuário · Ambiente: HML Starr · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">6</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">6</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 6 executados · 6 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>6 CTs</strong> (3×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 6, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 6}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na Gestão, em Relatórios › «Quantidade de Certificados Emitidos por Usuário», ao escolher as datas e a origem (CIT e/ou CITNET) e clicar em «Pesquisar», o sistema do ambiente Starr mostrou erro interno em vez da lista de usuários com a quantidade de certificados emitidos. O card pede que a pesquisa devolva a quantidade de certificados por usuário para a origem e o período informados, ou, quando não houver certificado no período, uma resposta de «sem dados» bem tratada — nunca erro interno.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos refazer a pesquisa do card (uma competência, com CIT e CITNET), conferir se a quantidade de cada usuário na lista bate com os certificados realmente emitidos, pesquisar um período sem nenhum certificado (deve aparecer o aviso de «sem dados»), pesquisar o ano inteiro e um período bem longo só de CITNET (que é a consulta mais pesada) e confirmar que os avisos de filtro (datas invertidas, nenhuma origem marcada) continuam corretos.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» e a correção ainda não está no ambiente de testes. A QA só olhou a tela e os dados, sem gravar nada: hoje, com as mesmas datas de uma competência (novembro), a pesquisa funcionou e a quantidade de cada usuário bateu com o que foi emitido, ou seja, o erro do card <b>não se repetiu</b> nesse período. Já a pesquisa de um período muito longo só de CITNET ficou mais de 3 minutos sem resposta — é uma pista de lentidão, não a prova da causa do erro.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o relatório para acompanhar quantos certificados cada usuário emitiu fica sem a informação quando a pesquisa falha. Depois da correção, a pesquisa deve sempre responder: lista com as quantidades, ou aviso claro de «sem dados».</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: a QA adotou que uma pesquisa que não responde em até 2 minutos conta como falha (não devolveu a quantidade); se Produtos tiver outra tolerância de tempo, basta escrever no card que a QA ajusta o plano.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — Gestão › Relatórios › <b>Quantidade de Certificados Emitidos por Usuário</b> (filtro por período e origem CIT/CITNET; botão <b>Pesquisar</b>; grade Origem/Usuário/Quantidade).</td></tr><tr><th>Card</th><td>BUG-10298 — «[ CITWEB - Starr ] A pesquisa de certificados emitidos por usuário retorna erro interno» · board Sustentação (kanban, sem sprint) · estado <b>Pronto para desenvolvimento</b> · aberto por importação do Voidr (DEF-142).</td></tr><tr><th>Tasks</th><td>#0 [QA] Plano de teste — BUG #10298 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da <b>Starr</b> (CITWEB, perfil de operador com acesso à Gestão). Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Ao pesquisar em «Quantidade de Certificados Emitidos por Usuário», o ambiente Starr devolveu erro interno (HTTP 500) no envio da pesquisa, na rodada de 5 a 9 de dezembro de 2026; a ocorrência parou na pesquisa e impediu consultar quantos certificados cada usuário emitiu. O card não traz o período usado («uma competência de teste») e registra que o mesmo caso também cobre a Auditoria de Apólice, cuja causa <b>não está confirmada</b>.</p><p>Fluxo descrito no card: Gestão › Relatórios › Quantidade de Certificados Emitidos por Usuário; informar data inicial e final de uma competência; marcar a origem CITNET (CIT pode permanecer marcada); clicar em «Pesquisar»; observar a grade Usuário/Quantidade.</p><p><b>Critério de aceite do card e como o plano o cobre:</b> «Pesquisar devolve a quantidade de certificados por usuário para a origem e período informados ou um estado vazio tratável, sem HTTP 500.»</p><table><tr><th>Parte do critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — devolve a quantidade de certificados por usuário para a origem e o período informados</td><td>CT-CRT-001 · CT-CRT-002 · CT-CRT-004 · CT-CRT-005</td></tr><tr><td><b>CA2</b> — ou um estado vazio tratável (sem dados no período)</td><td>CT-CRT-003 · CT-CRT-006</td></tr><tr><td><b>CA3</b> — sem erro interno (HTTP 500) em qualquer combinação de origem e período</td><td>CT-CRT-001 a CT-CRT-006</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026 por interpretação documentada:</b> seguradora e sistema pelas tags (CITWEB; ambiente Starr) ✓ · Bug com contexto, passos, resultado esperado, resultado obtido, impacto e evidências (2 anexos: tela de erro e contexto da tela) ✓ · ramo: o relatório é geral (todos os ramos), declarado pelo caminho de menu ✓ · critério de aceite com oráculo observável na <b>tela</b> (grade com a quantidade por usuário ou aviso de «sem dados»; ausência de erro interno), conferido por consulta somente leitura da quantidade emitida ✓ · descrição, passos, critério, o único comentário (automático, do Voidr, sem informação de negócio), os anexos e a origem do caso lidos; o card não tem tarefas filhas. <b>Não é débito técnico:</b> o comportamento é observável e validável pelo usuário. O card não informa o período usado na falha: a QA cobre uma competência, o ano e um período longo.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável e validável pelo usuário (pesquisar e ver a grade ou o aviso).</td></tr><tr><td><b>DI2</b></td><td><b>Bug do Voidr (DEF-142): oráculo</b></td><td>O oráculo é o critério de aceite do card + a tela + a quantidade lida por consulta somente leitura; a asserção do teste automático do Voidr não é oráculo.</td></tr><tr><td><b>DI3</b></td><td><b>Tempo de resposta</b></td><td>O critério fala em «devolver» sem erro; uma pesquisa que não responde é falha. A QA adotou como regra padrão que <b>resposta em até 120 s</b> conta como devolvida; sem resposta nesse prazo, o CT-CRT-005 é REPROVADO. Se Produtos tiver outra tolerância, basta escrever no card que a QA ajusta o plano. Sem escalação: o critério do card e o tempo medido decidem.</td></tr><tr><td><b>DI4</b></td><td><b>O que é «quantidade»</b></td><td>É o número de certificados emitidos pelo usuário, na origem e no período informados (leitura por consulta). A tela mostra com 3 dígitos («003»); esse formato é o atual e não é defeito.</td></tr><tr><td><b>DI5</b></td><td><b>Massa e acesso</b></td><td>O relatório só lê: a QA não grava dado. Períodos e usuário de operador são massa da QA (competência de novembro fechada, sem certificados em 1 a 10 de dezembro); nada vai a Produtos.</td></tr><tr><td><b>DI6</b></td><td><b>Erro do card não reproduzido na competência de novembro</b></td><td>Registrado como fato medido; o plano não presume a causa. Se, no dia da execução, o erro não aparecer em nenhum CT, o resultado é lido como «não reproduz após a correção» com o tempo medido de cada pesquisa, e a pista do período longo (CT-CRT-005) é o CT que mais exercita a consulta pesada.</td></tr><tr><td><b>DI7</b></td><td><b>Exportação e Auditoria de Apólice</b></td><td>Fora do critério de aceite deste card; exportação só no exploratório e Auditoria em card próprio.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Pesquisar de «Quantidade de Certificados Emitidos por Usuário» com CIT, CITNET e as duas, em período com dados, sem dados, no ano e longo: resposta sem erro interno e quantidade por usuário correta (CA1, CA2 e CA3).</li><li>Avisos de validação do filtro (datas invertidas, nenhuma origem marcada) como regressão da mesma tela.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Auditoria de Apólice</b> — o card cita o caso, mas a ocorrência registrada é só da pesquisa de certificados; qualquer falha da Auditoria vai a card próprio.</li><li><b>Demais seguradoras</b> e outros relatórios da Gestão — cobertos por cards próprios.</li><li><b>Exportação da planilha</b> — não faz parte do critério de aceite; só no exploratório.</li><li>Código, revisão de código e a causa interna do erro (a QA conclui pelo comportamento da tela e pela contagem lida).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido em 10/12/2026, só para consulta e mapeamento de tela (nada gravado, nenhum CT executado por este plano):</b> (1) com o filtro do card — 01/11/2026 a 30/11/2026, CIT e CITNET marcadas — a pesquisa <b>respondeu normalmente</b>: 1 linha de CIT (003) e 4 linhas de CITNET (001, 002, 004 e 008, total 15), e essas quantidades <b>batem</b> com a contagem lida por consulta; o erro do card <b>não se repetiu</b> nesse período; (2) 01/12/2026 a 10/12/2026: grade com «Não há registros para esta consulta!»; (3) 01/01/2026 a 10/12/2026 com as duas origens: resposta em 5,8 s com mais de 10 linhas; (4) <b>CITNET isolada de 01/01/2020 a 10/12/2026: a pesquisa ficou mais de 200 s sem resposta</b> — a consulta de CITNET cresce com o período (9,4 s para 2026 e mais de 45 s para o histórico todo, lida no banco). Isto é <b>pista</b>, não prova da causa: o erro do card pode ser dessa lentidão (período longo), intermitente ou de outro período; cada CT conclui pelo que a <b>tela</b> mostra.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Starr (CITWEB), usuário de operador com acesso à Gestão (endereço e credencial no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (execução interrompida, sem veredito, retomada quando voltar).</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — períodos</b> — Competência de teste <b>01/11/2026 a 30/11/2026</b> (fechada: o último certificado do ambiente é de 27/11/2026, então a competência não muda) com certificados nas duas origens; <b>01/12/2026 a 10/12/2026</b> sem certificados nas duas origens; <b>01/01/2026 a 10/12/2026</b> (ano) e <b>01/01/2020 a 10/12/2026</b> (período longo). Relatório é só leitura: a QA <b>não grava nada</b>. Se entrarem certificados novos no ambiente, a QA relê a contagem no dia do CT e usa a leitura do dia.</li><li><b>Leitura da quantidade</b> — Em cada CT, a QA lê <b>somente para consulta</b> a quantidade de certificados emitidos por usuário no período e origem do CT e registra o resultado; a grade da tela é comparada com essa leitura, usuário a usuário.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, preenche o filtro, lê a grade e grava capturas em disco; imprime só veredito e caminho. O Playwright de exploração só entra se um seletor quebrar.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> (login preenchido, menu, filtro preenchido, resposta da pesquisa com a grade ou a mensagem exata) e o tempo de resposta.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB da Starr (único endereço digitado), entrar com o usuário de operador da QA e registrar a tela de módulos.</li><li><b>NB — Abrir o relatório:</b> clicar em <b>Gestão</b> (abre em nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b>; registrar a tela: campos «Periodo de:» e «ate:», caixas «CIT» e «CITNET» (vêm <b>desmarcadas</b>), botões «Pesquisar», «Novo» e «Exportar», grade «Origem · Usuário · Quantidade».</li><li><b>NC — Leitura:</b> ler, somente para consulta, a quantidade de certificados emitidos por usuário no período e na origem do CT (a QA registra o usuário e o número lido).</li><li><b>ND — Pesquisar:</b> preencher as datas (dd/mm/aaaa), marcar a(s) origem(ns) clicando na caixa e clicar em <b>Pesquisar</b>; registrar o tempo de resposta e o texto exato de qualquer aviso; a quantidade aparece com 3 dígitos (por exemplo «003»), formato atual da tela.</li><li><b>O1 — Oráculo:</b> a <b>tela</b> + a leitura. Período com certificados → a grade mostra <b>uma linha por usuário e origem</b>, com a quantidade igual à lida; período sem certificados → a grade mostra «Não há registros para esta consulta!»; em ambos os casos <b>sem erro interno</b> (sem página de erro, sem falha de comunicação). Erro interno ou quantidade diferente da lida é REPROVADO.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Competência com dados (CT-CRT-001 e CT-CRT-002):</b> 01/11/2026 a 30/11/2026. Medido em 10/12/2026: CIT 1 usuário (quantidade 003); CITNET 4 usuários (001, 002, 004 e 008; total 15).</li><li><b>Período sem certificados (CT-CRT-003):</b> 01/12/2026 a 10/12/2026, CIT e CITNET: sem linhas na medição de 10/12/2026.</li><li><b>Ano (CT-CRT-004):</b> 01/01/2026 a 10/12/2026, CIT e CITNET: mais de 10 linhas; resposta de 5,8 s na medição.</li><li><b>Período longo (CT-CRT-005):</b> 01/01/2020 a 10/12/2026, só CITNET: sem resposta em 200 s na medição; 1 tentativa, espera máxima de 120 s.</li><li><b>Validações do filtro (CT-CRT-006):</b> 30/11/2026 → 01/11/2026 (invertido); 01/11/2026 a 30/11/2026 sem nenhuma origem marcada.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação).</li><li>Grupo A (001 → 002) → Grupo B (003 → 004 → 005, o período longo por último, uma única tentativa) → Grupo C (006) → exploratório por último, 15 a 30 minutos.</li><li>Cada CT faz login e navega por clique do início; a resposta da pesquisa é registrada com a grade ou o texto exato, mais o tempo de resposta.</li><li>Exploratório: só uma origem com dados e a outra sem dados no mesmo período, botão «Novo», paginação da grade, e o botão «Exportar» (confirmação «Confirma impressão?»): registrar sem reprovar o card por item que não é do critério.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Pesquisa do card: uma competência com dados responde sem erro e a quantidade de cada usuário está certa</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-001</span><span class="ct-title">Reprodução do card — competência de novembro com CIT e CITNET marcadas: Pesquisar responde sem erro e mostra a grade Origem/Usuário/Quantidade</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1, CA3) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Competência 01/11/2026 a 30/11/2026 (fechada; medida em 10/12/2026: CIT 1 usuário e CITNET 4 usuários). Usuário de operador com acesso à Gestão.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Ler (somente consulta) a quantidade de certificados emitidos por usuário no período e na origem do CT e registrar o resultado (NC).</li><li>Preencher «Periodo de:» 01/11/2026 e «ate:» 30/11/2026, marcar <b>CIT</b> e <b>CITNET</b> e registrar o filtro preenchido (ND).</li><li>Clicar em <b>Pesquisar</b>; registrar o tempo de resposta, o texto exato de qualquer aviso e a grade Origem/Usuário/Quantidade (ND).</li><li>Conferir que nenhuma página ou mensagem de erro interno apareceu.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa <b>responde sem erro interno</b> e a grade mostra as linhas de CIT e de CITNET do período (na medição de 10/12/2026: 1 linha de CIT e 4 de CITNET, 5 no total). Qualquer erro interno ao pesquisar é REPROVADO. Evidência: capturas desde o login, filtro preenchido e resposta da pesquisa, mais o tempo de resposta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-002</span><span class="ct-title">A quantidade de cada usuário confere com os certificados emitidos: CITNET sozinha e CIT sozinha na mesma competência</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — oráculo de valor (tela × leitura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Competência 01/11/2026 a 30/11/2026. Usuário de operador com acesso à Gestão.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Preencher 01/11/2026 a 30/11/2026, marcar <b>somente CITNET</b>, clicar em <b>Pesquisar</b> e registrar a grade; ler por consulta a quantidade de cada usuário na mesma origem e período e comparar (NC e ND).</li><li>Clicar em <b>Novo</b> (limpa o filtro), preencher o mesmo período, marcar <b>somente CIT</b>, clicar em <b>Pesquisar</b> e registrar a grade; ler por consulta e comparar (NC e ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Na CITNET: uma linha por usuário com a quantidade igual à lida (na medição de 10/12/2026: 001, 002, 004 e 008; total 15); na CIT: uma linha com a quantidade igual à lida (003). Cada linha mostra só a origem pesquisada. Quantidade diferente da lida, usuário faltando ou usuário a mais é REPROVADO (o critério pede a quantidade de certificados por usuário). Evidência: capturas das duas grades e a leitura registrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-002"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Sem dados e períodos longos: aviso de «sem dados» tratado, ano inteiro e período muito longo respondem sem erro</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-003</span><span class="ct-title">Período sem certificados (01/12/2026 a 10/12/2026, CIT e CITNET): estado vazio tratado, sem erro interno</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2, CA3) — estado vazio tratável</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Período sem certificados nas duas origens (medido em 10/12/2026). Usuário de operador com acesso à Gestão.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Ler (somente consulta) a quantidade de certificados emitidos por usuário no período e na origem do CT e registrar o resultado (NC).</li><li>Preencher «Periodo de:» 01/12/2026 e «ate:» 10/12/2026, marcar <b>CIT</b> e <b>CITNET</b> e registrar o filtro (ND).</li><li>Clicar em <b>Pesquisar</b>; registrar o tempo de resposta e o texto exato exibido na grade.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa responde sem erro interno e a grade mostra «Não há registros para esta consulta!» (texto atual da tela), sem linhas. Erro interno ou grade com linhas quando a leitura mostra zero é REPROVADO. Se entrarem certificados nesse período antes da execução, a QA usa um período vizinho que a leitura do dia mostre sem certificados. Evidência: capturas desde o login, filtro e resposta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-004</span><span class="ct-title">Ano corrente (01/01/2026 a 10/12/2026, CIT e CITNET): a pesquisa responde sem erro com todas as linhas do período</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1, CA3) — volume maior</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de operador com acesso à Gestão. Medido em 10/12/2026: mais de 10 linhas, resposta em 5,8 s.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Ler (somente consulta) a quantidade de certificados emitidos por usuário no período e na origem do CT e registrar o resultado (NC).</li><li>Preencher 01/01/2026 a 10/12/2026, marcar <b>CIT</b> e <b>CITNET</b>, clicar em <b>Pesquisar</b> e registrar o tempo de resposta (ND).</li><li>Percorrer todas as páginas da grade (« ‹ 1 › ») e registrar as linhas; comparar a quantidade de cada usuário com a leitura.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa responde sem erro interno, em tempo normal (na medição, 5,8 s), e a grade traz uma linha por usuário e origem com a quantidade igual à lida, em todas as páginas. Erro interno, resposta fora de 120 s ou quantidade diferente da lida é REPROVADO. Evidência: capturas da resposta e de cada página da grade, mais a leitura registrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-005</span><span class="ct-title">Período muito longo (01/01/2020 a 10/12/2026, só CITNET): a pesquisa devolve a grade ou o aviso de «sem dados» dentro de 120 s, sem erro interno</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1, CA3) — a consulta mais pesada</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de operador com acesso à Gestão. Medido em 10/12/2026: sem resposta em 200 s (consulta de CITNET cresce com o período). Uma única tentativa, para não sobrecarregar o ambiente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Preencher 01/01/2020 a 10/12/2026, marcar <b>somente CITNET</b> e registrar o filtro (ND).</li><li>Clicar em <b>Pesquisar</b> e cronometrar a resposta; esperar no máximo 120 s. Registrar o texto exato do que a tela mostrar (grade, aviso ou erro) e o tempo.</li><li>Se a grade vier, comparar três usuários escolhidos com a leitura (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa devolve a grade (ou o aviso «Não há registros para esta consulta!») em até 120 s, sem erro interno, e as quantidades conferidas batem com a leitura. Erro interno, ou nenhuma resposta em 120 s (a pesquisa não devolveu a quantidade), é REPROVADO; a tolerância de tempo é a regra padrão do QA (ver DI3) até haver outra decisão de Produtos no card. Evidência: capturas desde o login, filtro e resposta, mais o tempo medido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: avisos de validação do filtro (e exploratório ao final, NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CRT-006</span><span class="ct-title">Regressão do filtro: datas invertidas e nenhuma origem marcada mostram o aviso exato, sem erro interno</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — validações da mesma tela (CA2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de operador com acesso à Gestão.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB da <b>Starr</b> — único endereço digitado —, entrar com o usuário de operador da QA e registrar a tela de módulos (NA).</li><li>Clicar em <b>Gestão</b> (nova aba) › <b>Relatórios</b> › <b>Quantidade de Certificados Emitidos por Usuário</b> e registrar a tela do filtro (NB).</li><li>Preencher «Periodo de:» 30/11/2026 e «ate:» 01/11/2026, marcar <b>CIT</b> e <b>CITNET</b>, clicar em <b>Pesquisar</b> e registrar o aviso exato (ND).</li><li>Clicar em <b>Novo</b>; preencher 01/11/2026 a 30/11/2026, <b>não marcar nenhuma origem</b>, clicar em <b>Pesquisar</b> e registrar o aviso exato (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Com as datas invertidas a tela mostra «Datas informadas com intervalo inválido.» e, sem origem, «Selecione a origem CIT e/ou CITNET.» (textos atuais do ambiente); em ambos a grade fica sem linhas e <b>não há erro interno</b>. Erro interno, aviso diferente ou pesquisa executada com filtro inválido é REPROVADO. Evidência: captura de cada aviso, desde o login.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CRT-006"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — devolve a quantidade de certificados por usuário para a origem e o período informados</td><td>CT-CRT-001 · CT-CRT-002 · CT-CRT-004 · CT-CRT-005</td><td>Pendente</td></tr><tr><td>CA2 — ou estado vazio tratável (sem dados no período)</td><td>CT-CRT-003 · CT-CRT-006</td><td>Pendente</td></tr><tr><td>CA3 — sem erro interno (HTTP 500) em qualquer combinação de origem e período</td><td>CT-CRT-001 · CT-CRT-002 · CT-CRT-003 · CT-CRT-004 · CT-CRT-005 · CT-CRT-006</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11) — ao fim da execução, sem CT próprio; registrado em comentário no card</td><td>— (sem CT)</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto pela competência de novembro (com as duas origens e com cada uma), pelo ano e pelo período longo, sempre com a quantidade de cada usuário comparada à leitura; o CA2 pelo período sem certificados e pelos avisos do filtro; o CA3 por todos os CTs (resposta sem erro interno); o exploratório fecha com uma origem com dados e a outra sem, o botão «Novo», a paginação e o «Exportar».</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — o erro pode voltar a aparecer</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito.</td></tr><tr><td>O erro do card não reproduzir hoje com uma competência (intermitente ou dependente do período)</td><td>Média</td><td>Médio — o CT-CRT-001 passaria sem exercer a falha</td><td>O plano cobre também o ano e o período longo (consulta mais pesada); um CT que passa sem prova de que exercita a falha não é lido como correção comprovada.</td></tr><tr><td>Período longo derrubar ou sobrecarregar a consulta de CITNET no ambiente</td><td>Média</td><td>Médio — pode afetar quem usa o ambiente</td><td>Uma única tentativa com espera máxima de 120 s (CT-CRT-005) e execução fora do uso de outros testes da mesma base.</td></tr><tr><td>Entrada de certificados novos no ambiente mudar a contagem depois da leitura</td><td>Baixa</td><td>Baixo</td><td>A QA relê a contagem no dia de cada CT e compara com a leitura do dia.</td></tr><tr><td>Aviso e texto de «sem dados» mudarem com a correção</td><td>Baixa</td><td>Baixo</td><td>Os textos exatos são os atuais do ambiente (medidos em 10/12/2026); mudança de texto sem pedido do card é registrada e avaliada contra o critério de aceite.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
