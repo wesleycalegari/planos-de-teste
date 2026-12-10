@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10315 · [AXA] FaturamentoAutomaticoEmail registra envio como realizado mesmo quando o e-mail falha</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10315 · Sprint 21 Sustentação</span>
+    <h1>[AXA] FaturamentoAutomaticoEmail registra envio como realizado mesmo quando o e-mail falha</h1>
+    <div class="sub">Programa em lote FaturamentoAutomaticoEmail (AXA) · Ambiente: HML AXA · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">5/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (5×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Todo dia, de hora em hora, um programa automático da AXA manda ao corretor o e-mail com o link da Autorização Prévia e as faturas do mês. Quando o e-mail <b>não sai</b> (por exemplo, a lista de cópia está com defeito), o programa continua como se tivesse saído: grava que o envio foi feito, <b>desativa o link que o corretor já tinha</b> e marca as faturas como enviadas. Resultado: o corretor fica sem nenhum link válido e sem e-mail, e isso se repete a cada hora. O card pede que, se o envio falhar, o programa <b>não registre o envio, mantenha o link antigo, deixe as faturas para uma nova tentativa e escreva a falha no registro de execução</b>.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos provocar a falha de envio no ambiente de testes da AXA (por exemplo, uma lista de cópia terminada em «;») para um corretor que já tem link ativo e faturas novas, e conferir: (1) o link antigo continua ativo; (2) nenhum envio novo é registrado; (3) as faturas ficam marcadas como «erro» e não como enviadas; (4) o registro de execução traz a mensagem de aviso; (5) na rodada seguinte, com a causa corrigida, o envio é tentado de novo e funciona; (6) os outros corretores da mesma rodada seguem normalmente; (7) quando o e-mail sai, tudo continua como hoje.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em desenvolvimento e a correção não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Já medimos no ambiente de testes da AXA:</b> existem corretores com link ativo para usar de base e a estrutura do programa está lá; hoje não há faturas pendentes de envio, então a QA monta a situação pela tela (fechamento do mês) e provoca a falha.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> O corretor que não recebeu o e-mail continua com o link anterior válido, e a rodada seguinte tenta enviar de novo — em vez de o sistema «achar» que já mandou. Quando o e-mail sai, nada muda.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). As quatro perguntas de negócio da descrição do card já estão respondidas nos critérios de aceite (não gravar o envio, manter o link, deixar as faturas para nova tentativa). Só uma ciência: <b>avisar a AXA por e-mail quando um corretor não recebe</b> aparece na descrição como pergunta, mas <b>não está nos critérios de aceite</b> — a QA não testa isso (o aviso é só no registro de execução). Se Produtos quiser esse alerta, é um pedido novo.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB — FaturamentoAutomaticoEmail</b> (programa em lote da AXA que envia ao corretor o e-mail com o link de Autorização Prévia e as faturas do mês).</td></tr><tr><th>Card</th><td>BUG-10315 — «[AXA] FaturamentoAutomaticoEmail registra envio como realizado mesmo quando o e-mail falha» · board Sustentação · estado <b>In Progress</b> · aberto pelo desenvolvimento a partir da análise do card #10310 · sem tarefas filhas · relacionado: #10310 (causa da falha de envio de 09/12, endereço vazio ao final da lista de cópia).</td></tr><tr><th>Tasks</th><td>#10316 [QA] Plano de teste — BUG #10315 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da AXA (programa em lote e base de dados de homologação). Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Nos registros de execução de produção da AXA (08 e 09/12/2026) viu-se que, quando o disparo do e-mail ao corretor falha, o programa ignora o resultado do envio e segue o fluxo normal: <b>inativa o link anterior</b> do corretor, <b>grava um envio novo</b> (com link ativo, para um e-mail que não foi entregue), <b>vincula as faturas</b> do corretor — inclusive as já enviadas — a esse envio e marca as apólices como enviadas. A falha se repete a cada rodada (de hora em hora) e o corretor fica sem nenhum link válido. O caso concreto de 09/12 (lista de cópia com «;» no final) tem a causa tratada no #10310; este card trata de <b>o programa não reagir a nenhuma falha de envio</b> (SMTP fora, anexo ausente, endereço inválido).</p><p><b>Critérios de aceite do card (envio por SMTP «Erro» ou por SendGrid diferente de «Email enviado com sucesso») e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — o link anterior do corretor continua ativo</td><td>CT-FAE-001 · CT-FAE-006</td></tr><tr><td><b>CA2</b> — nenhum registro novo é gravado na tabela de envios</td><td>CT-FAE-001 · CT-FAE-006 · CT-FAE-007</td></tr><tr><td><b>CA3</b> — nenhuma fatura é vinculada ao envio que falhou (inclusive as já enviadas)</td><td>CT-FAE-001 · CT-FAE-002</td></tr><tr><td><b>CA4</b> — as faturas da execução ficam com situação «erro» (A) — vale para SMTP e SendGrid</td><td>CT-FAE-001 · CT-FAE-006</td></tr><tr><td><b>CA5</b> — o registro de execução mostra «ATENCAO - E-mail NAO enviado para o corretor {cnpj}: envio nao registrado e link anterior mantido»</td><td>CT-FAE-001 · CT-FAE-006 · CT-FAE-007</td></tr><tr><td><b>CA6</b> — na execução seguinte as faturas voltam a ser geradas e o envio é tentado de novo</td><td>CT-FAE-003</td></tr><tr><td><b>CA7</b> — a chave de e-mail gravada nas faturas com erro não é reaproveitada por outro corretor em execuções seguintes</td><td>CT-FAE-005</td></tr><tr><td><b>CA8</b> — se o envio der certo, o comportamento atual continua (inativa o anterior, grava o envio, vincula as faturas, marca enviada)</td><td>CT-FAE-008 · CT-FAE-009</td></tr><tr><td><b>CA9</b> — os demais corretores da mesma execução são processados normalmente, independentemente da falha de um deles</td><td>CT-FAE-004</td></tr><tr><td>Fora do critério: alerta por e-mail ao time quando um corretor não recebe (pergunta da descrição, ausente dos critérios) · causa do endereço vazio (#10310) · conferência em produção</td><td>— sem CT (ver escopo e decisões)</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FAE-010</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora (AXA) e sistema pelas tags e pelo título do card ✓ · Bug com contexto, cenário, passos para reproduzir (corretor com link ativo e faturas novas + falha provocada de três formas), resultado obtido e esperado, ambiente (HML AXA) e evidência de registro de execução ✓ · critérios de aceite testáveis com oráculo observável: situação dos registros nas tabelas de envio e de faturas, vínculo envio×fatura e linha do registro de execução (<b>banco + arquivo de log</b>), e o e-mail na caixa do destinatário (<b>caixa de entrada</b>) ✓ · ramos: o programa é por corretor/competência, sem ramo específico — não há regra de ramo nos critérios ✓ · descrição, passos, critérios de aceite, relacionamento (#10310) e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta, sem informação de negócio). As quatro perguntas de negócio da descrição foram respondidas pelos critérios de aceite (não gravar o envio · manter o link · faturas para nova tentativa); a quarta (alerta por e-mail) não é critério e não entra. <b>Não é débito técnico:</b> o comportamento é observável (link, envio, situação das faturas).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b>: a correção ainda não foi entregue (a versão em produção lê o resultado do envio e o ignora). A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável: link do corretor, envios gravados, situação das faturas e e-mail na caixa. Causa do endereço vazio (#10310), conferência em produção e investigação dos corretores afetados não viram CT.</td></tr><tr><td><b>DI2</b></td><td><b>As quatro perguntas de negócio da descrição</b></td><td>Três estão respondidas pelos critérios de aceite (não gravar o envio · manter o link anterior · faturas para nova tentativa). A quarta — alertar a AXA por e-mail quando o corretor não recebe — não está nos critérios: fica fora do plano (o aviso é só no registro de execução). Não é escalação: não bloqueia teste nenhum.</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo</b></td><td>Critérios de aceite escritos no card: o estado das tabelas antes×depois da rodada, a linha de aviso no registro de execução e o e-mail na caixa. Relato de dev não é oráculo; o que a rodada gravar é o veredito.</td></tr><tr><td><b>DI4</b></td><td><b>Massa e forma de provocar a falha</b></td><td>A QA monta o corretor, as faturas e provoca a falha (lista de cópia com «;», configuração do programa, destinatário inválido) sem escrever em dado de negócio no banco; cadastros alterados são restaurados. Não pede massa a Produtos nem ao dev.</td></tr><tr><td><b>DI5</b></td><td><b>SMTP e SendGrid</b></td><td>O critério vale para os dois meios. SMTP é o do relato e o caminho principal (CT-FAE-001); SendGrid (CT-FAE-006) depende de o ambiente permitir — sem meio de provocar, N/A com evidência, nunca aprovado por ausência de erro.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Programa em lote de envio de e-mail ao corretor (AXA): reação à falha do disparo por SMTP e por SendGrid.</li><li>Estado dos dados depois da falha: link anterior, envios gravados, vínculos com faturas, situação das faturas e chave de e-mail.</li><li>Registro de execução: linha de aviso de e-mail não enviado.</li><li>Nova tentativa na rodada seguinte; isolamento entre corretores; regressão do envio com sucesso e dos caminhos especiais (corretor sem e-mail / sem CNPJ).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Causa do endereço vazio ao final da lista de cópia</b> — corrigida no card #10310; aqui o endereço vazio serve só para provocar a falha.</li><li><b>Alerta por e-mail à AXA quando um corretor não recebe</b> — pergunta da descrição que não virou critério de aceite; se Produtos quiser, é pedido novo.</li><li><b>Recompilação .NET (#10304)</b> e a investigação dos corretores afetados em produção (levantamento sugerido no card) — trabalho do desenvolvimento/suporte.</li><li>Código, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Medido em 10/12/2026, antes de publicar (base HML da AXA, consulta somente leitura; nada gravado; código da versão de produção lido, sem alteração):</b> as tabelas de envios, de faturas do e-mail e de vínculo existem no HML; a tabela de envios tem <b>8 envios com link ativo</b> (o último registro de envio é de 06/10/2026) e 49 inativos; a tabela de faturas do e-mail <b>não tem hoje nenhuma fatura temporária nem em erro</b> (só enviadas/outros estados antigos). Pelo código da versão de produção: o disparo devolve «verdadeiro» mesmo quando o envio falha, e o fluxo seguinte (inativar link anterior, gravar envio, vincular faturas, marcar enviada) roda sempre — é o defeito do card. Os horários de execução do programa estão parametrizados no ambiente. Por isso as faturas temporárias dos CTs são geradas pela própria execução do programa a partir de uma competência fechada pela tela (massa da QA). Nenhum CT foi executado por este plano.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da AXA — base de dados de homologação (acesso somente-leitura de QA para conferência, VPN ligada) e a pasta do programa em lote no servidor de HML; credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Como a QA roda o programa</b> — A QA roda o programa em lote do build entregue (na pasta de execução do HML, ou numa cópia local apontada para a base de HML) e lê o registro de execução gerado; o programa decide sozinho a hora de envio — para forçar a rodada, a QA ajusta o horário no parâmetro do ambiente (campo de horário da tabela de parâmetros) ou executa no horário já configurado. A forma usada, o horário e o build ficam registrados no resultado de cada CT.</li><li><b>Massa — corretor com link ativo</b> — Um corretor da AXA que já tenha envio com link ativo (8 existem hoje, leitura de 10/12/2026) <b>e</b> faturas da competência para gerar; ou, se nenhum servir, a QA cria o cenário pela tela (apólice AXA própria da QA, averbações e fechamento do mês da competência) — fechamento, emissão e número de fatura são massa da QA, sem pedir a ninguém.</li><li><b>Massa — provocar a falha de envio (sem tocar em dado de negócio)</b> — (a) <b>Lista de cópia terminada em «;»</b> no cadastro da assessoria do corretor, pela tela de cadastro; (b) <b>servidor de e-mail inválido</b> no arquivo de configuração do programa na cópia/pasta usada pela QA; (c) <b>endereço de destinatário inválido</b> no cadastro do corretor. Cada CT diz qual forma usa. O cadastro alterado é restaurado ao final do CT (valor anterior registrado).</li><li><b>Ferramentas</b> — Script local (Python) lê o estado das tabelas antes e depois de cada rodada e o registro de execução, e grava em disco o resultado e as capturas; a tela (cadastro do corretor, Fechamento Mensal) é operada por clique (Playwright local). A conferência na caixa de entrada do destinatário de teste é por captura da própria caixa.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): o <b>antes e o depois</b> do estado lido nas tabelas, o trecho do registro de execução e, onde há envio, a captura da caixa de entrada. A QA não escreve em dado de negócio no banco: o estado é produzido pela execução do programa e pela tela.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Antes da rodada:</b> ler (somente leitura) e anotar, para o corretor do CT: envios existentes e a situação do link (ativo/inativo), faturas da competência e a situação de cada uma, e os vínculos envio×fatura já gravados — é o estado de partida.</li><li><b>NB — Rodada:</b> executar o programa em lote do build entregue (ver Pré-requisitos) para a competência do CT; guardar o registro de execução da rodada.</li><li><b>NC — Depois da rodada:</b> ler de novo o mesmo estado (NA) e comparar linha a linha; ler o registro de execução e procurar as linhas esperadas (aviso de e-mail não enviado, ou o fluxo normal).</li><li><b>ND — Massa pela tela:</b> Cadastros do CITWEB para o corretor/assessoria (lista de cópia, destinatário) e Fechamento Mensal para gerar as faturas da competência; restaurar o cadastro ao final.</li><li><b>O1 — Oráculo do banco:</b> a comparação NA × NC (link anterior, envios novos, vínculos e situação das faturas) é o veredito dos critérios CA1 a CA4 e CA7. <b>O2 — Oráculo do registro de execução:</b> a linha de aviso do CA5 com o CNPJ do corretor (mascarado na evidência pública). <b>O3 — Caixa de entrada:</b> e-mail recebido (ou ausente) no destinatário de teste.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Corretor-base:</b> Corretor AXA com link ativo e e-mail de teste da QA como destinatário (caixa de entrada controlada pela QA); número do corretor, competência e data registrados no resultado do CT.</li><li><b>Estado de partida do CT-FAE-001:</b> 1 envio com link ativo do corretor; faturas da competência: 2 já enviadas (E) + as novas geradas pela rodada (T → A após a falha).</li><li><b>Vários corretores (CT-FAE-004):</b> 3 corretores na mesma rodada: o 1º com falha provocada (lista de cópia com «;» final), os outros 2 normais, cada um com link ativo anterior.</li><li><b>Restauração:</b> Todo cadastro alterado para provocar a falha volta ao valor original ao final do CT; o valor original fica registrado no resultado.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar a data/versão do executável entregue e confirmar o DoD (card em homologação). Reconfirmar por leitura o estado de partida.</li><li>Grupo A → B → C → D (exploratório por último, 15 a 30 minutos).</li><li>Cada CT registra NA (antes) e NC (depois); a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Falha no envio por SMTP: o programa não registra o envio nem mexe no link anterior</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-001</span><span class="ct-title">Falha de envio por SMTP (lista de cópia terminada em «;»): link anterior mantido, nenhum envio novo, nenhuma fatura vinculada, faturas em erro, aviso no registro</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 a CA5) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Corretor AXA com 1 link ativo e faturas da competência (2 já enviadas + novas a gerar). Disparo por SMTP. Lista de cópia da assessoria do corretor terminada em «;» (cadastro alterado pela tela; valor original registrado).</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos).</li><li>Cadastro do corretor/assessoria (ND): gravar a lista de cópia terminada em «;» e confirmar na tela.</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Conferir na caixa de entrada do destinatário que <b>nenhum</b> e-mail novo chegou; restaurar o cadastro.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O envio falha e o programa <b>reage</b>: (CA1) o link anterior continua <b>ativo</b>; (CA2) <b>nenhum</b> registro novo na tabela de envios; (CA3) <b>nenhuma</b> fatura vinculada ao envio que falhou — vínculos iguais aos de antes; (CA4) as faturas novas da execução ficam em <b>erro (A)</b>; (CA5) o registro de execução traz «ATENCAO - E-mail NAO enviado para o corretor {cnpj}: envio nao registrado e link anterior mantido». Qualquer um dos efeitos do defeito (link anterior inativado, envio novo gravado com link ativo, fatura vinculada, fatura marcada enviada) é REPROVADO. Evidência: estado antes/depois, trecho do registro, caixa de entrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-002</span><span class="ct-title">Faturas já enviadas do corretor (situação E) não são vinculadas ao envio que falhou nem mudam de situação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — parte do relato: «inclusive as já enviadas»</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo estado do CT-FAE-001: o corretor tem 2 faturas já enviadas (E) na competência e a rodada gera novas.</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos). Anotar a situação e o vínculo de cada uma das 2 faturas enviadas.</li><li>Provocar a falha como no CT-FAE-001 e executar o programa em lote do build entregue para a competência (nb) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As 2 faturas já enviadas continuam <b>enviadas (E)</b>, sem vínculo novo ao envio que falhou (nenhum envio novo existe). Qualquer fatura enviada vinculada a envio novo, ou alterada para erro, é REPROVADO. Evidência: antes/depois por fatura.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-002"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Nova tentativa, vários corretores e outros caminhos de falha</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-003</span><span class="ct-title">Nova tentativa: na rodada seguinte, com a causa corrigida, as faturas voltam a ser geradas e o envio é tentado de novo — e funciona</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA6) — recuperação depois da falha</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Continuação do CT-FAE-001: faturas em erro (A) e link anterior ativo. Causa da falha corrigida pela QA (cadastro restaurado).</li></ul>
+      <h4>Passos</h4><ol><li>Restaurar a lista de cópia ao valor correto (ND).</li><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos).</li><li>Executar uma nova rodada para a mesma competência (NB).</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Conferir na caixa de entrada o e-mail recebido e que o link novo é o único ativo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A rodada seguinte <b>gera de novo</b> as faturas do corretor e <b>tenta o envio</b>; como a causa foi corrigida, o e-mail <b>chega</b>, o link anterior passa a inativo, <b>1</b> envio novo com link ativo é gravado, as faturas ficam vinculadas a ele e marcadas como enviadas (E). Fatura que continua em erro sem nova tentativa, ou envio duplicado, é REPROVADO. Evidência: antes/depois, caixa de entrada, registro de execução.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-004</span><span class="ct-title">Vários corretores na mesma rodada: a falha de um não impede os demais</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / isolamento (CA9)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>3 corretores com link ativo e faturas na mesma competência; o 1º com a lista de cópia terminada em «;» (falha), os outros 2 normais.</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos). (para os 3 corretores)</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas. (para os 3)</li><li>Conferir a caixa de entrada dos 2 corretores normais.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Corretor 1: como no CT-FAE-001 (nada gravado, link mantido, faturas em erro, aviso no registro). Corretores 2 e 3: <b>fluxo normal completo</b> — e-mail recebido, link anterior inativo, envio novo ativo, faturas vinculadas e enviadas — na mesma rodada, <b>depois e independentemente</b> da falha do 1º. Rodada interrompida na falha (corretores 2 e 3 sem processar) ou 2 e 3 afetados pela falha do 1º é REPROVADO. Evidência: antes/depois dos 3 e caixas de entrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-005</span><span class="ct-title">A chave de e-mail gravada nas faturas com erro não é reaproveitada por outro corretor nas rodadas seguintes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA7) — integridade entre corretores</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Estado do CT-FAE-004 depois da rodada (corretor 1 com faturas em erro marcadas com a chave da execução; corretores 2 e 3 com envio normal). Mais uma rodada com um 4º corretor normal.</li></ul>
+      <h4>Passos</h4><ol><li>Anotar a chave de e-mail gravada nas faturas em erro do corretor 1 (NC do CT-FAE-004).</li><li>Executar nova rodada em que o 4º corretor (e os demais) enviam normalmente (NB) e ler a chave de cada envio novo gravado.</li><li>Comparar: nenhum envio novo de <b>outro</b> corretor pode ter a mesma chave que ficou nas faturas em erro do corretor 1.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A chave das faturas em erro do corretor 1 <b>não</b> aparece em nenhum envio ou vínculo de outro corretor nas rodadas seguintes. Chave repetida entre corretores diferentes (fatura de um corretor ligada ao envio de outro) é REPROVADO. Evidência: chaves lidas antes/depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-006</span><span class="ct-title">Falha de envio por SendGrid (retorno diferente de «Email enviado com sucesso»): mesmo tratamento</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 a CA5) — segundo meio de disparo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Programa configurado para o disparo por SendGrid com credencial inválida na cópia/pasta usada pela QA (config original registrada e restaurada ao final). Corretor com link ativo e faturas a gerar.</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos).</li><li>Alterar o meio de disparo para SendGrid com chave inválida no arquivo de configuração do programa usado pela QA.</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Restaurar a configuração original.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmos efeitos do CT-FAE-001 para o meio SendGrid: link anterior <b>ativo</b>, <b>nenhum</b> envio novo, <b>nenhum</b> vínculo, faturas em <b>erro (A)</b> e a linha de aviso no registro. A critério do card, vale «para SMTP e SendGrid»; se o ambiente não permitir o disparo por SendGrid, registrar o motivo com a evidência e marcar o CT como N/A (sem meio de provocar) — não como aprovado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-007</span><span class="ct-title">Endereço de destinatário inválido no cadastro do corretor: o envio falha e o programa não registra o envio</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2 e CA5) — terceira forma de falha do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor com link ativo e e-mail de destinatário cadastrado com formato inválido (cadastro alterado pela tela; valor original registrado).</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos).</li><li>Cadastro do corretor (ND): gravar o e-mail inválido e confirmar na tela.</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Restaurar o cadastro.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Se o disparo falhar por causa do endereço, valem os mesmos efeitos do CT-FAE-001 (link mantido, nada gravado, faturas em erro, aviso). Se o programa <b>aceitar</b> o endereço e o envio sair, registrar o texto exato do registro e a caixa; o CT fica N/A (não houve falha a testar) com a evidência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: quando o e-mail sai, tudo continua como hoje</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-008</span><span class="ct-title">Contraprova: com o e-mail saindo, o comportamento atual continua (inativa o anterior, grava o envio, vincula as faturas, marca enviada)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA8) — contraprova positiva dos Grupos A e B</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor com link ativo, e-mail de destinatário correto e lista de cópia válida; faturas da competência a gerar.</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos).</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Conferir na caixa de entrada o e-mail recebido (assunto, anexo, link).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O e-mail <b>chega</b>; o link anterior fica <b>inativo</b> e <b>1</b> envio novo com link ativo é gravado; as faturas da competência ficam <b>vinculadas</b> ao envio e marcadas como <b>enviadas (E)</b>; o registro de execução não traz o aviso de falha. A contraprova mostra que os CTs dos Grupos A e B passaram porque o programa reage à falha, e não porque deixou de gravar qualquer envio. Qualquer deixar de gravar/vincular num envio com sucesso é REPROVADO. Evidência: antes/depois e caixa de entrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-009</span><span class="ct-title">Caminhos especiais continuam: corretor sem e-mail cadastrado e corretor sem CNPJ vão para a caixa interna e são tratados como envio normal</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA8) — caminhos do programa que não são falha</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Um corretor sem e-mail cadastrado (e sem e-mail de assessoria) e outro sem CNPJ cadastrado, ambos com faturas a gerar (massa da QA pela tela, valores originais restaurados).</li></ul>
+      <h4>Passos</h4><ol><li>Antes da rodada (NA): ler e anotar o estado de partida do corretor (link ativo, envios, faturas por situação, vínculos). (para os 2 corretores)</li><li>Executar o programa em lote do build entregue para a competência (NB) e guardar o registro de execução da rodada.</li><li>Depois da rodada (NC): ler o mesmo estado e comparar com o de antes; abrir o registro de execução e localizar as linhas esperadas.</li><li>Conferir na caixa interna de destino que os e-mails de atenção chegaram.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Para cada um, o programa envia o e-mail de atenção à caixa interna da AXA e, como o envio <b>sai</b>, grava o envio e marca as faturas como no fluxo normal; <b>não</b> aparece o aviso de falha. Tratar esses caminhos como falha (nada gravado) ou perder o envio é REPROVADO. Se o ambiente não permitir criar o corretor sem CNPJ pela tela, registrar o motivo e marcar só esse item N/A. Evidência: antes/depois e caixa interna.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-009"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-010</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: falhas em rodadas consecutivas (a de hora em hora) sem acúmulo de registros; falha só no anexo; lista de cópia com espaços e vírgulas; destinatário com vários endereços e um inválido; rodada com corretor sem faturas.</li><li>Conferir se o registro de execução fica legível e se nenhuma situação intermediária (faturas temporárias presas) sobra depois de uma rodada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem registros duplicados, sem faturas presas em situação intermediária e sem aviso de falha em envio com sucesso. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — link anterior do corretor continua ativo</td><td>CT-FAE-001 · CT-FAE-006</td><td>Pendente</td></tr><tr><td>CA2 — nenhum registro novo na tabela de envios</td><td>CT-FAE-001 · CT-FAE-006 · CT-FAE-007</td><td>Pendente</td></tr><tr><td>CA3 — nenhuma fatura (inclusive já enviada) vinculada ao envio que falhou</td><td>CT-FAE-001 · CT-FAE-002</td><td>Pendente</td></tr><tr><td>CA4 — faturas da execução em situação erro (SMTP e SendGrid)</td><td>CT-FAE-001 · CT-FAE-006</td><td>Pendente</td></tr><tr><td>CA5 — linha «ATENCAO - E-mail NAO enviado…» no registro de execução</td><td>CT-FAE-001 · CT-FAE-006 · CT-FAE-007</td><td>Pendente</td></tr><tr><td>CA6 — na execução seguinte as faturas voltam a ser geradas e o envio é tentado de novo</td><td>CT-FAE-003</td><td>Pendente</td></tr><tr><td>CA7 — chave de e-mail das faturas com erro não reaproveitada por outro corretor</td><td>CT-FAE-005</td><td>Pendente</td></tr><tr><td>CA8 — com envio com sucesso, comportamento atual mantido</td><td>CT-FAE-008 · CT-FAE-009</td><td>Pendente</td></tr><tr><td>CA9 — demais corretores processados normalmente</td><td>CT-FAE-004</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FAE-010</td><td>Pendente</td></tr><tr><td>Fora do critério: alerta por e-mail ao time · causa do endereço vazio (#10310) · conferência em produção</td><td>— sem CT: alerta não é critério do card; #10310 trata a causa; produção é N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios CA1 a CA5 estão cobertos no cenário do card (SMTP) e no segundo meio de disparo; CA6 pela nova tentativa; CA7 pela chave entre corretores; CA8 pela contraprova com envio com sucesso e pelos caminhos especiais; CA9 pelo isolamento entre corretores. O alerta por e-mail, a causa do #10310 e produção ficam registrados na matriz, sem CT.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em In Progress)</td><td>Alta</td><td>Médio — os CTs dos Grupos A e B reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO com a evidência. A QA não condiciona o teste a versão/branch.</td></tr><tr><td>Não conseguir rodar o programa em lote no HML (acesso à pasta do servidor, horário de execução)</td><td>Média</td><td>Médio</td><td>A QA tenta a pasta do HML e a cópia local apontada para a base de HML; o horário é parâmetro do ambiente. Se nada servir, registra o motivo medido (sem VPN/servidor) e retoma quando voltar; execução interrompida não é veredito.</td></tr><tr><td>Provocar a falha de SendGrid ou o destinatário inválido não ser possível no ambiente</td><td>Média</td><td>Baixo</td><td>CT-FAE-006 e CT-FAE-007 ficam N/A com a evidência (sem meio de provocar); o caminho principal (SMTP, CT-FAE-001) cobre os critérios do card.</td></tr><tr><td>E-mails de teste saindo de verdade para corretores reais do HML</td><td>Média</td><td>Médio</td><td>Destinatários e listas de cópia de teste só com caixas controladas pela QA; cadastros alterados são restaurados ao final do CT.</td></tr><tr><td>Faturas temporárias geradas dependerem de fechamento do mês pela tela</td><td>Média</td><td>Baixo</td><td>Fechamento é massa da QA pela tela (sem pedir a ninguém); se a competência já tem faturas, a QA usa outra competência.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
