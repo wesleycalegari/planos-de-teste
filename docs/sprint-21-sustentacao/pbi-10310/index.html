@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10310 · Apólice trava processamento do Faturamento Automático por E-mail (AXA)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10310 · Sustentação · Sprint 21</span>
+    <h1>Apólice trava processamento do Faturamento Automático por E-mail (AXA)</h1>
+    <div class="sub">Rotina batch Faturamento Automático por E-mail (AXA) · Board Sustentação · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">9</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">9</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 9 executados · 9 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>9 CTs</strong> (4×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 9, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 9}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> A rotina que envia as faturas por e-mail todos os dias, no horário programado, parava no meio quando chegava em uma apólice internacional da AXA. Com isso as apólices seguintes não eram processadas e nenhum e-mail saía, e a rotina caía de novo a cada horário. O card pede que a rotina termine normalmente, inclusive com essa apólice, e que as demais apólices continuem funcionando como hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos, no ambiente de testes da AXA, rodar a rotina com uma apólice internacional parecida com a do problema (um cadastro de dias que vem em branco), colocada antes de outras apólices, e conferir se a rotina termina, se cada apólice ganha o seu registro de fatura, se os e-mails dos corretores saem e se o aviso «apólice ignorada» aparece quando algum caso dá erro. Também vamos conferir apólices nacionais e internacionais comuns, corretores com lista de cópia terminando em «;» e repetição da rotina em horários seguidos.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o desenvolvimento informou a causa e a correção, mas ela ainda não está publicada no ambiente de testes. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Uma apólice com problema deixa de derrubar a rotina inteira: o envio dos e-mails das demais apólices segue normal e o caso com erro fica registrado no log para o suporte.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: a rotina envia e-mail de verdade, então os testes usam apenas corretores com endereços de teste.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB / CITNET (AXA)</b> — rotina batch <b>Faturamento Automático por E-mail</b> (processamento das apólices e envio das faturas aos corretores).</td></tr><tr><th>Card</th><td>BUG-10310 — «[Movidesk #518699] Apólice trava processamento do Faturamento Automático por E-mail (AXA)» · board Sustentação (kanban, sem sprint) · estado <b>In Progress</b> · tags AXA, main.</td></tr><tr><th>Tasks</th><td>#10319 [QA] Plano de teste — BUG #10310 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver publicada no ambiente de testes.</td></tr><tr><th>Ambiente</th><td>HML da AXA (batch de faturamento por e-mail). Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Em produção, a rotina de Faturamento Automático por E-mail terminava de forma abrupta ao chegar em uma apólice internacional da AXA (ramo 32). A causa, informada pelo desenvolvimento a partir do log do servidor: o cadastro internacional dessa apólice tem dois campos de dias em branco e o cálculo do fechamento internacional não tratava o valor em branco (o fechamento nacional já tratava). Como o erro de <b>uma</b> apólice encerrava o programa inteiro, as apólices seguintes não eram processadas, nenhum e-mail saía e a mesma apólice derrubava a rotina de novo a cada horário, até ser retirada da rotina. Não havia lentidão nem tempo-limite: o processo encerrava cerca de 1 minuto depois de iniciar.</p><p>A correção informada: (1) campos de dias em branco passam a valer 0 no fechamento internacional, como no nacional; (2) isolamento por apólice nos quatro laços da rotina — se uma apólice der erro, ela é registrada no log com a linha «apolice IGNORADA … motivo» e a rotina segue para as demais e para o envio; (3) listas de e-mail ignoram endereços vazios (por exemplo, «;» no final).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — com a apólice problemática incluída, a rotina conclui sem travar</td><td>CT-FAE-001 · CT-FAE-002 · CT-FAE-003</td></tr><tr><td><b>CA2</b> — demais apólices sem regressão</td><td>CT-FAE-004 · CT-FAE-005 · CT-FAE-006 · CT-FAE-007 · CT-FAE-008</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FAE-009</td></tr><tr><td>Definition of Done «corrigido», «conferido em produção» e «cliente avisado»</td><td>sem CT: a QA não testa em produção; os demais itens são do desenvolvimento e do suporte</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora e sistema pelas tags (AXA) ✓ · Bug com contexto, cenário atual, cenário desejado, ambiente e frequência ✓ · critérios de aceite com oráculo observável ✓ — o oráculo foi definido pelo desenvolvimento no card (comentário de resposta ao QA): o log da rotina termina com a mensagem de fim de processo, a apólice gera registro de fatura temporário e depois de enviado, as demais apólices geram os mesmos registros de hoje e os e-mails saem · ramo: internacional (ramo 32, o card cita também o 22 como massa equivalente) ✓ · descrição, passos, comentários e anexos lidos. O ponto exato do travamento, a forma de disparar a rotina em HML e a ausência de tempo-limite foram esclarecidos pelo desenvolvimento. <b>Não é débito técnico:</b> o comportamento é observável (rotina termina, registros e e-mails).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b> e o desenvolvimento informou que a correção ainda não foi publicada (sem PR) e que a rotina precisa do ambiente de execução atualizado no servidor de HML. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>A falha é observável: a rotina encerra no meio, apólices ficam sem processar e e-mails não saem.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Definido pelo desenvolvimento no card: o log termina com a mensagem de fim de processo e sem o erro de formato; a apólice gera registro T e depois E; as demais geram os mesmos registros e e-mails; um erro isolado vira a linha «apolice IGNORADA».</td></tr><tr><td><b>DI3</b></td><td><b>Tempo-limite</b></td><td>Não existe: a rotina encerrava no erro (cerca de 1 minuto), não ficava pendurada. «Travar» no card significa encerrar sem processar o restante.</td></tr><tr><td><b>DI4</b></td><td><b>Testes do desenvolvimento</b></td><td>Os 31 testes automáticos do desenvolvimento são insumo, não veredito: a QA executa a rotina real em HML.</td></tr><tr><td><b>DI5</b></td><td><b>Massa e acesso</b></td><td>Apólice, corretores de teste, ajuste do horário do controle e consultas de leitura são da QA; nada vai a Produtos.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação adicional</b></td><td>A dúvida escalada em 09/12 foi respondida pelo desenvolvimento no card (causa, disparo, oráculo e massa); não há decisão de produto pendente.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Rotina de Faturamento Automático por E-mail da AXA em HML: processamento de apólices internacionais com campos de dias em branco, isolamento por apólice, envio dos e-mails e fim normal do processo (CA1).</li><li>Registros de fatura por e-mail e e-mails recebidos das apólices comuns, nacionais e internacionais (CA2).</li><li>Listas de e-mail com endereço vazio (por exemplo «;» no final) e repetição da rotina em horários seguidos.</li><li>Exploratório: muitos corretores, mais de uma apólice com problema, execução fora dos horários do controle (NOR_QA_002 §11).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); a conferência em produção e o aviso ao cliente são do desenvolvimento e do suporte.</li><li><b>Envio com falha registrado como enviado</b> e a atualização do ambiente de execução do projeto — são os cards #10315 e #10304, com planos próprios; aqui só o que o #10310 pede.</li><li><b>Testes automáticos do desenvolvimento</b> (unitários e de integração) — são do desenvolvimento e não substituem a execução em HML.</li><li>Código, revisão de código e documentação técnica.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card em 10/12/2026 (nenhum CT executado por este plano):</b> o desenvolvimento reportou 31 testes automáticos aprovados em ambiente local; isso mostra que o código foi corrigido, mas <b>não substitui</b> a execução da rotina real em HML, que é o que este plano faz. Cada CT conclui pelo que o <b>log da rotina</b>, os <b>registros de fatura</b> e a <b>caixa de entrada de teste</b> mostram.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da AXA, com acesso ao servidor do batch e ao banco de HML em modo de leitura (endereços e usuário de QA no arquivo de ambiente do time; credenciais fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (execução interrompida, sem veredito, retomada quando voltar). Banco sem resposta = VPN desligada: a QA religa e segue.</li><li><b>⛔ DoD do dev — card em homologação e correção publicada</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Disparo da rotina</b> — A rotina completa (apólices + envio) só roda quando a hora atual é um dos horários cadastrados no controle do batch; fora deles processa apenas a «prévia corrigida». Para testar a qualquer hora, a QA ajusta um dos horários do controle de HML para a hora corrente (configuração do batch, não dado de negócio) e executa o programa do batch na pasta de HML. A rotina processa sempre o <b>mês anterior</b> ao da execução.</li><li><b>⚠️ Envio real de e-mail</b> — A rotina envia e-mail de verdade. Todos os corretores usados nos CTs têm apenas endereços de teste (caixa da QA); antes de rodar, a QA confere o destino dos e-mails e o servidor de envio de HML. Nunca rodar com corretores reais.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): arquivo de log da execução (início, linha da apólice, mensagem de fim ou erro), consulta de leitura dos registros de fatura antes e depois, captura da caixa de entrada de teste e a hora da execução.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Preparar:</b> registrar a hora, a competência (mês anterior) e a lista de apólices elegíveis (consulta de leitura) antes de rodar; conferir que os corretores da massa têm só endereços de teste.</li><li><b>NB — Disparar:</b> ajustar um horário do controle do batch de HML para a hora corrente e executar o programa do batch na pasta de HML (ou deixar a tarefa agendada rodar).</li><li><b>NC — Ler o log:</b> abrir o arquivo de log gerado (um por execução) e registrar: se há a linha de erro de formato, a linha «apolice IGNORADA … motivo», o bloco de envio de e-mail e a mensagem final de fim de processo.</li><li><b>ND — Ler os registros:</b> consulta de leitura dos registros de fatura por e-mail da competência (situações: T temporário, E enviado, A erro de e-mail, F fechado) para cada apólice da massa.</li><li><b>NE — Ler a caixa de entrada:</b> conferir, na caixa de teste, os e-mails recebidos por corretor (assunto, anexo e endereços de cópia).</li><li><b>O1 — Oráculo:</b> o log termina com a mensagem de fim de processo e <b>sem</b> o erro de formato; a apólice com campo em branco gera registro temporário e depois de enviado; as demais apólices geram os mesmos registros e e-mails que a versão anterior geraria; um erro numa apólice vira a linha «apolice IGNORADA» e a rotina continua (comportamento de referência: o definido pelo desenvolvimento no card).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice internacional com dias em branco (CT-FAE-001, 002, 003):</b> Uma apólice internacional (ramo 32 ou 22) com movimento na competência e os dois campos de dias do cadastro internacional em branco, equivalente à do problema, posicionada <b>antes</b> de outras apólices elegíveis. A QA localiza por consulta de leitura ou cria pela tela; se a tela não permitir deixar o campo em branco, a QA registra a limitação e usa uma existente.</li><li><b>Apólices elegíveis comuns (CT-FAE-002, 004, 007):</b> Pelo menos 2 apólices nacionais e 1 internacional com os dias preenchidos, de corretores diferentes, todas com movimento na competência.</li><li><b>Corretor com cópia terminada em «;» (CT-FAE-005):</b> Um corretor de teste cuja lista de cópia da assessoria termina em «;» e outro com espaços entre os endereços, todos endereços de teste.</li><li><b>Apólice com CNPJ alfanumérico (CT-FAE-006):</b> Uma apólice cujo segurado ou corretor tem CNPJ alfanumérico (migração para CNPJ alfa) e movimento na competência.</li><li><b>Apólice com erro provocável (CT-FAE-003):</b> Uma apólice de HML com dado inconsistente que provoque erro de cálculo, se existir; sem ela, o CT usa o relato do log e fica documentado (ver CT).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação, correção publicada e ambiente de execução do servidor atualizado).</li><li>Preparar a massa e registrar a lista de apólices e os registros de fatura antes. Grupo A (001 → 002 → 003) → Grupo B (004 a 008) → exploratório (009) por último, 15 a 30 minutos.</li><li>Cada CT dispara a rotina completa (um disparo pode servir a mais de um CT, desde que o log e os registros de cada CT sejam registrados no bloco dele) e guarda o log inteiro da execução.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — A rotina não trava: apólice internacional com cadastro de dias em branco e isolamento por apólice (CA1)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-001</span><span class="ct-title">Apólice internacional com os campos de dias em branco, incluída na rotina: a rotina conclui sem o erro de formato e a apólice gera o registro de fatura</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada em HML. Apólice internacional com campos de dias em branco e movimento na competência, antes das demais (massa da QA, corretor com endereços de teste).</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Abrir o log da execução (NC) e registrar: ausência do erro de formato na linha da apólice, a linha de verificação da apólice e a mensagem final de fim de processo.</li><li>Consultar os registros de fatura da competência (ND) e registrar as linhas da apólice (situação T e, depois do envio, E).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O log <b>não tem</b> o erro de formato nem termina abruptamente: ele chega à mensagem de <b>fim de processo</b>; a apólice gera registro temporário (T) e depois enviado (E) para a competência. Erro de formato, log que termina sem a mensagem final ou ausência do registro é REPROVADO. Evidência: log completo, registros antes e depois, hora da execução.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-002</span><span class="ct-title">As apólices seguintes à apólice problemática são processadas e os e-mails dos corretores saem na mesma execução</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — a rotina segue para as demais</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma massa do CT-FAE-001 com pelo menos 2 apólices comuns elegíveis colocadas depois da apólice problemática.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Registrar no log a ordem das apólices processadas e o bloco de envio de e-mail (NC).</li><li>Consultar os registros de fatura das apólices comuns (ND) e conferir os e-mails na caixa de teste por corretor (NE).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as apólices elegíveis, inclusive as que vêm <b>depois</b> da problemática, aparecem no log e têm registro T/E; o bloco de envio de e-mail é executado e cada corretor de teste recebe o seu e-mail. Apólice posterior sem processar, bloco de envio ausente ou e-mail não recebido é REPROVADO. Evidência: log, registros e captura da caixa de entrada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-003</span><span class="ct-title">Isolamento por apólice: uma apólice que gera erro é registrada como «apolice IGNORADA» com o motivo e a rotina continua para as demais e para o envio</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 — defesa) — erro isolado por apólice</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Uma apólice de HML que provoque erro de cálculo na rotina (massa da QA, sem alterar dado de negócio no banco), posicionada antes de apólices comuns. Se não for possível provocar erro por massa legítima, o CT fica N/A com a justificativa registrada e o isolamento é conferido pelo CT-FAE-009.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Procurar no log a linha «apolice IGNORADA» e registrar o texto exato (apólice, filial, ramo, subgrupo e motivo) e a linha de detalhe técnico (NC).</li><li>Conferir que as apólices seguintes foram processadas, que o bloco de envio foi executado e que o log termina com a mensagem de fim de processo; consultar os registros (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O erro aparece como <b>«apolice IGNORADA nesta execucao: …/ motivo: …»</b>, a rotina <b>não encerra</b> e processa as demais apólices e o envio, chegando à mensagem de fim de processo. Rotina encerrada no erro, apólices seguintes sem processar ou ausência da linha de aviso é REPROVADO. Evidência: trecho do log com a linha de aviso e o fim de processo, registros das apólices seguintes.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Regressão: demais apólices, listas de e-mail, repetição da rotina e exploratório (CA2 e NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-004</span><span class="ct-title">Regressão (CA2): apólices nacionais e internacional comuns geram os mesmos registros de fatura e os mesmos e-mails de antes</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — comportamento das demais apólices</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pelo menos 2 apólices nacionais e 1 internacional com os dias preenchidos, corretores de teste diferentes, movimento na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Registrar no log cada apólice processada e a mensagem de fim (NC).</li><li>Consultar os registros de fatura (situação, importância segurada, prêmio, quantidade de averbações) e comparar com a base da execução anterior da mesma competência, se houver, ou com o fechamento da tela (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada apólice gera linha T e depois E com os valores do fechamento (mesmos valores que a versão anterior calcularia: prêmio e importância segurada conferidos contra o fechamento da tela); e-mails recebidos por corretor. Valor diferente do fechamento, apólice sem registro ou e-mail ausente é REPROVADO. Evidência: log, registros e conferência de valores.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-005</span><span class="ct-title">Corretor com lista de cópia terminada em «;» (ou com espaços): o e-mail é enviado a todos os endereços válidos, sem erro de endereço vazio</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional/regressão — listas de e-mail</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Corretor de teste com a lista de cópia terminando em «;» e outro com espaços entre os endereços; apólice elegível de cada um.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Procurar no log o erro de endereço vazio e o registro de envio de cada corretor (NC).</li><li>Conferir na caixa de teste que cada endereço da lista recebeu o e-mail (NE) e a situação do registro de fatura de cada corretor (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Não aparece o erro de endereço vazio; o e-mail é enviado e <b>todos</b> os endereços válidos (inclusive os de cópia) o recebem; o registro fica como enviado (E). Erro de endereço vazio, e-mail não enviado ou endereço de cópia sem receber é REPROVADO. Evidência: log, registros e captura da caixa de entrada por endereço.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-006</span><span class="ct-title">Apólice com CNPJ alfanumérico (migração CNPJ alfa) continua processada normalmente pela rotina</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CNPJ alfanumérico</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice cujo segurado ou corretor tem CNPJ alfanumérico, com movimento na competência.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Registrar a apólice no log e a mensagem de fim (NC).</li><li>Consultar o registro de fatura da apólice (ND) e conferir o e-mail recebido (NE).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice é processada sem erro, gera registro T e depois E e o e-mail sai; os campos de CNPJ antigos em branco (esperado depois da migração) não impedem o processamento. Erro de formato ou apólice não processada é REPROVADO. Evidência: log, registro e e-mail recebido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-007</span><span class="ct-title">Regressão do fechamento nacional: apólice nacional com os campos de dias em branco continua processada como antes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — fechamento nacional</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice nacional com movimento na competência e, se existir em HML, com os campos de dias em branco (o fechamento nacional já tratava o valor em branco).</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Registrar a apólice no log e a mensagem de fim (NC).</li><li>Consultar o registro de fatura (ND) e comparar os valores com o fechamento da tela.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice nacional é processada sem erro e gera registro T e depois E com os valores do fechamento; nada mudou em relação à versão anterior. Erro ou valor diferente é REPROVADO. Evidência: log e registros.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-008</span><span class="ct-title">Repetição da rotina em horários seguidos: a apólice que antes derrubava a rotina não a derruba de novo e não duplica registros</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional/regressão — repetição por horário</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma massa do CT-FAE-001 já processada em uma execução anterior; novo horário do controle ajustado para a hora corrente.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Registrar os registros de fatura já existentes da apólice problemática e das demais (ND).</li><li>Disparar a rotina completa em HML (NB): ajustar o horário do controle para a hora corrente e executar o programa do batch; registrar o horário de início.</li><li>Abrir o novo log (NC) e registrar o resultado; consultar de novo os registros (ND) e comparar com o antes.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A rotina termina de novo com a mensagem de fim de processo; os registros das apólices já enviadas não são duplicados nem regridem de situação; as apólices elegíveis restantes continuam sendo processadas. Rotina derrubada de novo, registros duplicados ou apólice ficando para trás é REPROVADO. Evidência: dois logs e os registros antes e depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FAE-009</span><span class="ct-title">Exploratório (NOR_QA_002 §11): mais de uma apólice com problema, muitos corretores e execução fora dos horários do controle</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos, guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Concluídos os CTs formais. Corretores só de teste.</li></ul>
+      <h4>Passos</h4><ol><li>Preparar a execução (NA): registrar a hora, a competência (mês anterior), a lista de apólices elegíveis e os registros de fatura da competência antes de rodar.</li><li>Rodar a rotina com duas apólices que gerem erro em posições diferentes (primeira e última da lista) e registrar o log (NC).</li><li>Rodar com o programa do batch fora dos horários do controle e registrar o que é processado (prévia corrigida) sem derrubar a rotina.</li><li>Rodar com 10 ou mais corretores de teste e registrar o tempo total e se o log chega à mensagem de fim.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhum dos caminhos encerra a rotina no meio sem a mensagem de fim ou perde apólices sem aviso no log; cada erro vira uma linha «apolice IGNORADA». Achado novo fora do escopo do card é registrado à parte (com prova de pré-existência se for o caso); sem ocorrências: comentário «Exploratório executado [data] HML. Sem ocorrências.» Evidência: logs e registros.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FAE-009"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — com a apólice problemática incluída, a rotina conclui sem travar</td><td>CT-FAE-001 · CT-FAE-002 · CT-FAE-003</td><td>Pendente</td></tr><tr><td>CA2 — demais apólices sem regressão (nacionais, internacionais, listas de e-mail, CNPJ alfa e repetição)</td><td>CT-FAE-004 · CT-FAE-005 · CT-FAE-006 · CT-FAE-007 · CT-FAE-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FAE-009</td><td>Pendente</td></tr><tr><td>Definition of Done: corrigido, conferido em produção e cliente avisado</td><td>— sem CT: produção é N/A para a QA; os demais itens são do desenvolvimento e do suporte</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto pela apólice problemática (reprodução e correção), pelo processamento das apólices seguintes e pelo isolamento por apólice; o CA2 pelas apólices comuns nacionais e internacionais, pelas listas de e-mail com endereço vazio, pelo CNPJ alfanumérico, pelo fechamento nacional e pela repetição da rotina; o exploratório fecha com mais de uma apólice com problema e execução fora dos horários.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não publicada em HML e ambiente de execução do servidor desatualizado quando a execução começar</td><td>Alta</td><td>Médio — a rotina nem abriria</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito (execução adiada, sem consumir tentativa).</td></tr><tr><td>Envio de e-mail real a corretor de verdade durante o teste</td><td>Média</td><td>Alto — e-mail indevido ao cliente</td><td>A QA só usa corretores com endereços de teste e confere o servidor de envio de HML antes de cada disparo.</td></tr><tr><td>Não conseguir deixar o campo em branco pela tela para montar a apólice equivalente</td><td>Média</td><td>Médio — o CT-FAE-001 perderia a reprodução</td><td>A QA usa uma apólice existente com o campo em branco (consulta de leitura); sem nenhuma, registra a limitação e leva o item ao desenvolvimento como pedido de massa, sem deixar o CT pendente.</td></tr><tr><td>A rotina só roda completa em horários do controle</td><td>Média</td><td>Baixo</td><td>A QA ajusta um horário do controle de HML para a hora corrente (configuração do batch) e registra o valor original.</td></tr><tr><td>Outros processos usando o mesmo batch de HML ao mesmo tempo</td><td>Baixa</td><td>Baixo</td><td>A QA registra a hora de cada execução e a lista de apólices antes e depois.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
