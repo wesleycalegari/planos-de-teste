@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10302 · O cadastro de corretor alfanumérico no Internacional retorna erro interno (Berkley)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10302 · Sustentação · Sprint 21</span>
+    <h1>O cadastro de corretor alfanumérico no Internacional retorna erro interno (Berkley)</h1>
+    <div class="sub">Internacional › Cadastros › Corretor (Berkley) · Board Sustentação · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">8</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">8</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 8 executados · 8 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>8 CTs</strong> (4×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 8, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 8}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No ambiente da Berkley, ao cadastrar um corretor pessoa jurídica no módulo Internacional com um CNPJ que tem letras (o novo formato), a tela mostra erro e o corretor não é salvo. O card pede que, quando o formato com letras estiver habilitado, o corretor seja salvo e apareça na consulta com o CNPJ idêntico; quando não estiver habilitado, ou quando o CNPJ for inválido, a tela deve mostrar uma mensagem clara em vez do erro interno. O cadastro com CNPJ só de números tem que continuar funcionando como hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos, no ambiente de testes da Berkley, cadastrar corretores com CNPJ com letras (um válido e vários inválidos), consultar de novo para conferir o CNPJ letra por letra, e repetir o cadastro com CNPJ só de números e com CPF para garantir que nada piorou. Também vamos conferir, na própria medição do ambiente, se o documento do corretor já comporta letras: hoje o banco da Berkley ainda guarda esse dado como número, o que explica o erro.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» e a correção ainda não foi entregue. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem cadastra corretores no Internacional deixa de ver um erro genérico: ou o corretor com CNPJ com letras passa a ser salvo, ou aparece uma mensagem dizendo que o formato não é aceito.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: o critério do card já cobre os dois caminhos (formato habilitado → salva; não habilitado → mensagem clara). Testamos o caminho que corresponder à correção entregue; se for liberar o formato, testamos que salva e reconsulta; se for só a mensagem, testamos a mensagem.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — Internacional › Cadastros › Corretor (inclusão de corretor pessoa jurídica). Tenant <b>Berkley</b>.</td></tr><tr><th>Card</th><td>BUG-10302 — «[ CITWEB - Berkley ] O cadastro de corretor alfanumérico no Internacional retorna erro interno» · board Sustentação (kanban, sem sprint) · estado <b>Pronto para desenvolvimento</b> · origem: análise automatizada de 5 a 9/12/2026.</td></tr><tr><th>Tasks</th><td>#10328 [QA] Plano de teste — BUG #10302 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ambiente de testes.</td></tr><tr><th>Ambiente</th><td>HML da Berkley (CITWEB, módulo Internacional). Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Em 5 a 9/12/2026, uma análise automatizada no HML da Berkley registrou: ao gravar um corretor pessoa jurídica no módulo Internacional com <b>CNPJ alfanumérico</b> (letras e números, o novo formato), a tela mostra «erro ao enviar os dados» e a requisição de Salvar responde com <b>erro interno (HTTP 500)</b>. Dois casos com documento alfanumérico falharam; o <b>controle com CNPJ numérico gravou</b> no mesmo formulário. O registro cita um precedente: no tenant Allianz o mesmo erro no cadastro de corretor cessou depois que a coluna do documento do corretor passou de número (float) para texto de 14 posições.</p><p><b>Medição da QA em 10/12/2026 (somente leitura):</b> no banco do HML da Berkley a coluna do documento do corretor ainda é <b>numérica</b> (não comporta letras) — como todas as colunas de documento desse tenant; no Allianz ela já é texto de 14 posições. Isso torna a causa provável (formato não suportado pelo banco, sem crítica na tela) uma <b>hipótese a confirmar</b>, não um fato: o card pede o resultado observável, não a forma da correção.</p><p><b>Tela mapeada em 10/12/2026 (sem gravar):</b> Internacional › Cadastros › Corretor — Filial + código do corretor (até 15 posições) → lupa; o campo CNPJ/CPF aceita até 14 caracteres; obrigatórios pelo rótulo da tela: Endereço, Cidade, UF e CEP. Fluxo da inclusão: <i>Novo</i> → digitar um código livre → lupa → formulário habilita (Tipo começa em Física) → Salvar.</p><p><b>Critério de aceite do card (um parágrafo, aberto aqui em três partes) e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — com o formato habilitado, um CNPJ alfanumérico válido é gravado e reconsultado sem perda de caracteres</td><td>CT-COR-001 · CT-COR-002</td></tr><tr><td><b>CA2</b> — com o formato desabilitado ou o documento inválido, a interface mostra a crítica funcional, sem HTTP 500</td><td>CT-COR-001 · CT-COR-003 · CT-COR-004</td></tr><tr><td><b>CA3</b> — o fluxo numérico continua funcionando</td><td>CT-COR-005 · CT-COR-006 · CT-COR-007</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-COR-008</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora e sistema pelas tags do card (CITWEB, Berkley) ✓ · Bug com contexto, local, pré-condições, passos, resultado esperado, resultado obtido e impacto ✓ · critérios de aceite com oráculo observável (corretor gravado e reconsultado com o mesmo documento; ou crítica funcional na tela; nunca HTTP 500) ✓ · ramo: não se aplica (cadastro do módulo Internacional, sem ramo) ✓ · descrição, comentários (1 comentário automático) e anexos lidos; o card não tem tarefas filhas. <b>Não é débito técnico:</b> o comportamento é observável na tela.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b> e não há correção entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento. A QA não pergunta ao desenvolvimento qual versão está no ar.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>A falha é observável na tela: erro ao gravar o corretor com CNPJ com letras.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo — dois estados do ambiente</b></td><td>O critério de aceite já descreve os dois caminhos. <b>Estado T</b> (coluna do documento comporta letras): grava e reconsulta idêntico. <b>Estado N</b> (numérica): crítica funcional clara, sem erro interno e sem gravar — mesma regra já adotada para o CNPJ alfanumérico em ambiente ainda não migrado. Medir antes do CT-COR-001.</td></tr><tr><td><b>DI3</b></td><td><b>Estado do Berkley em 10/12/2026</b></td><td>Medido por leitura: coluna do documento do corretor numérica (Estado N). A correção pode migrá-la (Estado T) ou só tratar a entrada (Estado N); o plano vale para os dois e a QA registra o estado encontrado.</td></tr><tr><td><b>DI4</b></td><td><b>Causa raiz do relato é hipótese</b></td><td>O precedente do Allianz sugere a coluna numérica como causa; a QA não conclui por isso. O veredito vem do que a tela e a resposta de Salvar mostram.</td></tr><tr><td><b>DI5</b></td><td><b>CA1 no Estado N</b></td><td>CA1 só vale «com o formato habilitado»; no Estado N o CT-COR-002 fica N/A (não aprovado, não reprovado) e o card é julgado por CA2 e CA3.</td></tr><tr><td><b>DI6</b></td><td><b>Massa, acesso e sem escalação</b></td><td>Código de corretor, documentos sintéticos, usuário de QA e leituras de banco são da QA; o critério de aceite não é ambíguo, então nada é escalado a Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Inclusão de corretor pessoa jurídica no módulo Internacional (tenant Berkley) com CNPJ alfanumérico válido e inválido: gravação, reconsulta, crítica funcional e ausência de erro interno (CA1 e CA2).</li><li>Regressão do cadastro com CNPJ e CPF numéricos, consulta, alteração e exclusão de massa própria no mesmo formulário (CA3).</li><li>Entradas-limite do campo de documento e exploratório (NOR_QA_002 seção 11).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Vínculo do corretor com a apólice internacional e demais telas que usam o corretor</b> — não fazem parte do card; se a correção habilitar o formato com letras, vira CT novo em nova entrega.</li><li><b>Cadastro de corretor no módulo Nacional e em outros tenants</b> — fora do card; o precedente do Allianz é só contexto.</li><li><b>Forma da correção</b> (alteração do banco ou crítica na tela), código e documentação técnica — o plano valida o resultado observável.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card e medido em 10/12/2026 (nenhum CT executado por este plano):</b> a causa descrita no card é hipótese; a medição de leitura do banco mostra a coluna do documento do corretor como numérica no Berkley. Antes do 1º CT a QA <b>mede de novo</b> o tipo da coluna e registra o <b>estado do ambiente</b> (ver as decisões DI2 e DI3), porque a correção pode mudar isso.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Berkley (CITWEB) com um usuário da QA com permissão de inclusão em Cadastros do Internacional, e acesso de leitura ao banco de HML (endereços e credenciais no arquivo de ambiente do time; fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar = execução interrompida sem veredito.</li><li><b>⛔ DoD do dev — card em homologação e correção entregue</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito, sem consumir tentativa).</li><li><b>Estado do ambiente (medir antes do CT-COR-001)</b> — Consulta de leitura do tipo da coluna do documento do corretor: <b>Estado T</b> = texto com 14 ou mais posições (comporta letras); <b>Estado N</b> = numérica (não comporta). Registrar o resultado e a hora no bloco do CT-COR-001 e repetir antes do CT-COR-002.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura do formulário preenchido, da mensagem exata devolvida pelo Salvar, da reconsulta, da resposta da requisição de Salvar (código HTTP) e da leitura de banco antes e depois. Documento de teste sempre mascarado nas capturas.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Entrar e abrir a tela:</b> login do tenant (única URL digitada) → tile <b>Internacional</b> → menu <b>Cadastros</b> → <b>Corretor</b>; confirmar a Filial «0001 SÃO PAULO» (ou a filial de teste do tenant).</li><li><b>NB — Estado do ambiente:</b> consulta de leitura ao banco do tipo da coluna do documento do corretor (Estado T ou N) e da contagem de corretores da filial, registradas antes do CT.</li><li><b>NC — Incluir:</b> clicar <b>Novo</b> → digitar um código de corretor livre (até 15 posições, confirmado por leitura) → clicar a lupa → escolher <b>Jurídica</b> (ou Física) → preencher Nome, CNPJ/CPF, Endereço, Cidade, UF, CEP e e-mail de teste → clicar <b>Salvar</b>.</li><li><b>ND — Ler o resultado:</b> mensagem exata na tela, código HTTP da requisição de Salvar (rede do navegador), reconsulta pela lupa e leitura de banco do corretor.</li><li><b>O1 — Oráculo:</b> nenhuma tela de «erro inesperado»/«erro ao enviar os dados» e nenhum HTTP 500 em nenhum CT. <b>Estado T</b> (comporta letras): o corretor é gravado e reconsultado com o documento idêntico. <b>Estado N</b> (não comporta): crítica funcional em português com o motivo, formulário mantido e nada gravado. Documento inválido: crítica funcional nos dois estados.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Código de corretor livre (todos os CTs que incluem):</b> Um código por inclusão, confirmado como inexistente por leitura antes do uso; cada CT usa o seu e registra no bloco.</li><li><b>CNPJ alfanumérico sintético válido e inédito (CT-COR-001, 002):</b> Gerado pela QA com o dígito verificador do CNPJ alfanumérico; confirmar por leitura que não existe no tenant. O valor completo fica só no card (nunca neste plano).</li><li><b>CNPJ alfanumérico com dígito verificador errado (CT-COR-003):</b> O mesmo valor do CT-COR-001 com o último caractere trocado.</li><li><b>CNPJ e CPF numéricos sintéticos válidos e inéditos (CT-COR-005, 006):</b> Gerados pela QA; confirmar inexistência por leitura.</li><li><b>Corretor já existente de teste (CT-COR-007):</b> Um corretor de teste do Internacional já cadastrado no tenant, escolhido por leitura, usado só para consulta.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação e correção entregue); medir o estado do ambiente (NB).</li><li>Grupo A (001 → 002 → 003 → 004) → Grupo B (005 → 006 → 007) → exploratório (008) por último, 15 a 30 minutos.</li><li>Cada CT cria a sua própria massa (código e documento próprios, sem depender de outro CT); o CT-COR-002 só reabre o corretor criado no CT-COR-001 quando este gravou. Toda massa criada é excluída pelo próprio CT ou no CT-COR-007.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Cadastro do corretor com CNPJ alfanumérico: gravar e reconsultar, crítica tratada, sem erro interno (CA1 e CA2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-001</span><span class="ct-title">Incluir corretor pessoa jurídica com CNPJ alfanumérico válido e inédito: sem erro interno, com o resultado correto para o estado do ambiente</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção entregue e card em homologação. Código de corretor livre; CNPJ alfanumérico sintético válido e inédito; Endereço, Cidade, UF, CEP e e-mail de teste preenchidos. Filial de teste do tenant. Cenário do card: o mesmo formulário que antes devolvia erro interno.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Registrar o estado do ambiente (NB): Estado T (coluna do documento comporta letras) ou Estado N (numérica), com data e hora.</li><li>Incluir (NC): Novo → código livre → lupa → Jurídica → preencher os campos obrigatórios; capturar o formulário preenchido com o documento mascarado.</li><li>Clicar Salvar e capturar a mensagem exata na tela e o código HTTP da requisição de Salvar (ND).</li><li>Ler no banco (somente leitura) se o corretor foi gravado e, se foi, o documento gravado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Em qualquer estado:</b> nenhuma tela de «erro inesperado»/«erro ao enviar os dados» e nenhum HTTP 500 (é o defeito do card). <b>Estado T:</b> mensagem de sucesso e corretor gravado com o documento idêntico ao informado. <b>Estado N:</b> crítica funcional em português dizendo que o formato não é aceito no ambiente (texto exato registrado), formulário mantido e nada gravado. HTTP 500, erro genérico, gravação parcial ou documento gravado diferente do informado é REPROVADO. Evidência: captura do formulário, mensagem, resposta de Salvar e leitura de banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-002</span><span class="ct-title">Reconsultar o corretor com CNPJ alfanumérico gravado: documento idêntico, sem perda de caracteres (Estado T)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — persistência e leitura</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Só se aplica no <b>Estado T</b> e com o CT-COR-001 aprovado na gravação. No <b>Estado N</b> o CT não exercita o formato (CA1 vale «com o formato habilitado»): fica <b>N/A — formato desabilitado no ambiente</b>, não conta como aprovado nem reprovado, e o oráculo desse estado é o do CT-COR-001.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Selecionar a Filial e digitar o código do corretor criado no CT-COR-001; clicar a lupa.</li><li>Comparar o CNPJ/CPF exibido na tela com o valor enviado, caractere a caractere (letras em maiúsculas, nenhum zero acrescentado ou removido, nenhum caractere perdido).</li><li>Ler no banco (somente leitura) o documento gravado e comparar com o informado e com o exibido.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O corretor é encontrado pela lupa e o documento exibido é <b>idêntico</b> ao informado, assim como o gravado no banco. Documento diferente (caractere perdido, trocado ou com zero a mais) ou corretor não encontrado é REPROVADO. Evidência: captura da reconsulta com o documento mascarado, leitura de banco e a comparação feita.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-003</span><span class="ct-title">CNPJ alfanumérico inválido (dígito verificador errado): crítica funcional, sem erro interno e nada gravado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (CA2) — documento inválido</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo código livre e dados do CT-COR-001, com o último caractere do CNPJ alfanumérico trocado para tornar o dígito verificador inválido. Vale nos dois estados do ambiente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Registrar o estado do ambiente (NB): Estado T (coluna do documento comporta letras) ou Estado N (numérica), com data e hora.</li><li>Incluir (NC): Novo → código livre → lupa → Jurídica → preencher os campos obrigatórios; capturar o formulário preenchido com o documento mascarado.</li><li>Clicar Salvar e capturar a mensagem exata e o código HTTP da requisição (ND).</li><li>Ler no banco (somente leitura) que o corretor <b>não</b> foi gravado; reconsultar o código pela lupa e capturar o resultado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Crítica funcional em português (texto exato registrado: documento inválido ou formato não aceito), formulário mantido, <b>sem</b> HTTP 500 e <b>sem</b> gravação. Erro interno, gravação do corretor com documento inválido ou mensagem em branco é REPROVADO. Evidência: formulário, mensagem, resposta de Salvar e leitura de banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-004</span><span class="ct-title">Entradas-limite no campo de documento: 13 e 15 caracteres, símbolos, espaços e letras minúsculas — sem erro interno</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo/limite (CA2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>O campo aceita até 14 caracteres na digitação; um código livre por tentativa (ou o mesmo código se a tentativa anterior não gravou).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Para cada entrada (13 caracteres alfanuméricos; 15 caracteres digitados, observando o que o campo aceita; texto com símbolos e espaços; CNPJ alfanumérico válido em minúsculas): repetir Novo → código livre → lupa → preencher → Salvar.</li><li>Para cada tentativa registrar a mensagem exata, o código HTTP e, por leitura de banco, o que foi (ou não) gravado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em todas as tentativas: sem HTTP 500 e sem erro genérico. Entradas inválidas recebem crítica funcional e não gravam. Minúsculas: ou são aceitas e gravadas em maiúsculas (Estado T), ou criticadas (Estado N) — registrar qual; nunca gravar um valor diferente do informado sem aviso. Erro interno ou gravação de valor truncado/alterado sem aviso é REPROVADO. Evidência: uma captura por entrada, mensagens e leitura de banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Regressão: CNPJ/CPF numérico, consulta, alteração e exclusão de massa própria, e exploratório (CA3 e NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-005</span><span class="ct-title">Regressão: corretor pessoa jurídica com CNPJ numérico válido continua gravando e reconsultando (controle do relato)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Código livre; CNPJ numérico sintético válido e inédito; demais obrigatórios preenchidos. Mesmo formulário e filial dos CTs do grupo A.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Incluir (NC): Novo → código livre → lupa → Jurídica → preencher os campos obrigatórios; capturar o formulário preenchido com o documento mascarado.</li><li>Clicar Salvar; capturar a mensagem de sucesso e o código HTTP.</li><li>Reconsultar pela lupa, comparar o documento exibido com o informado e ler o gravado no banco (somente leitura).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de sucesso, sem HTTP 500, corretor reconsultado com o documento <b>idêntico</b> ao informado e gravado no banco. Falha ao gravar, erro interno ou documento alterado é REPROVADO (regressão). Evidência: formulário, mensagem, resposta de Salvar, reconsulta e leitura de banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-006</span><span class="ct-title">Regressão: corretor pessoa física com CPF numérico válido grava e reconsulta</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Código livre; CPF numérico sintético válido e inédito; Tipo Física (padrão da tela); demais obrigatórios preenchidos.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Novo → código livre → lupa → manter Física → preencher Nome, CPF, Endereço, Cidade, UF, CEP e e-mail de teste; capturar o formulário com o documento mascarado.</li><li>Clicar Salvar; capturar a mensagem e o código HTTP; reconsultar pela lupa e comparar o documento; ler o gravado no banco (somente leitura).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de sucesso, sem HTTP 500, corretor reconsultado como pessoa física com o CPF idêntico ao informado. Erro interno, tipo ou documento alterado é REPROVADO. Evidência: formulário, mensagem, reconsulta e leitura de banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-007</span><span class="ct-title">Regressão: consultar corretor já existente, alterar um corretor próprio sem perder o documento e excluir a massa própria</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3) — consulta, alteração e exclusão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Um corretor de teste do Internacional já cadastrado (só consulta) e o corretor numérico criado no CT-COR-005 (alteração e exclusão). Excluir apenas massa criada por este plano.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Consultar pela lupa um corretor de teste já existente; capturar os dados carregados sem erro.</li><li>Consultar o corretor do CT-COR-005; alterar o Endereço e o e-mail; clicar Salvar; reconsultar e confirmar que o documento e o nome seguem iguais e que o endereço novo foi gravado.</li><li>Excluir os corretores criados por este plano (CT-COR-001, 005 e 006, conforme o que foi gravado): Excluir → confirmar; reconsultar o código e ler o banco (somente leitura) confirmando a remoção.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A consulta do corretor existente carrega sem erro; a alteração grava o novo endereço sem alterar documento ou nome; a exclusão remove somente a massa própria e a reconsulta mostra o corretor inexistente. Erro interno, documento alterado pela alteração ou exclusão de corretor que não é massa deste plano é REPROVADO. Evidência: capturas de cada etapa e leitura de banco antes e depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-COR-008</span><span class="ct-title">Exploratório (NOR_QA_002 seção 11): sessão de 15 a 30 minutos no cadastro de corretor do Internacional</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais. Guias: duplo clique em Salvar; código de corretor já existente com documento diferente; documento já usado por outro corretor; e-mail em formato incomum e muito longo; campos obrigatórios vazios; troca de Física para Jurídica com o documento preenchido; outra filial; voltar com o botão do navegador depois de Salvar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (NA): login do tenant → tile Internacional → menu Cadastros → Corretor; capturar a tela inicial.</li><li>Percorrer os guias da pré-condição por 15 a 30 minutos, registrando cada tentativa (entrada, mensagem exata, código HTTP, leitura de banco do que foi gravado).</li><li>Qualquer comportamento anormal: reproduzir, capturar e classificar (defeito deste card, achado pré-existente ou observação).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhuma tentativa devolve erro interno ou grava dado inconsistente; mensagens são claras para o usuário. Se achar defeito: abrir conforme a classificação (do card → Task de defeito; pré-existente → Bug novo na Sustentação, CT N/A). Sem ocorrências: registrar «Exploratório executado [data] HML. Sem ocorrências.». Evidência: registro das tentativas e capturas dos achados.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-COR-008"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — com o formato habilitado, CNPJ alfanumérico válido é gravado e reconsultado sem perda de caracteres</td><td>CT-COR-001 · CT-COR-002</td><td>Pendente</td></tr><tr><td>CA2 — com o formato desabilitado ou documento inválido, crítica funcional sem HTTP 500</td><td>CT-COR-001 · CT-COR-003 · CT-COR-004</td><td>Pendente</td></tr><tr><td>CA3 — o fluxo numérico continua funcionando</td><td>CT-COR-005 · CT-COR-006 · CT-COR-007</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-COR-008</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto pela inclusão e pela reconsulta do corretor com CNPJ alfanumérico (no Estado T); o CA2 pela inclusão com o formato não suportado, pelo documento inválido e pelas entradas-limite; o CA3 pela regressão com CNPJ e CPF numéricos, consulta, alteração e exclusão de massa própria; o exploratório fecha com duplo clique, códigos e documentos repetidos e campos vazios.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — nada a testar</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito (execução adiada, sem consumir tentativa).</td></tr><tr><td>O estado do ambiente muda durante a rodada (por exemplo, o banco é alterado para comportar letras)</td><td>Média</td><td>Alto — o esperado do CT-COR-001 depende do estado</td><td>Medir o estado antes do CT-COR-001 e do CT-COR-002 e registrar data e hora; se mudar no meio, repetir o CT afetado e registrar.</td></tr><tr><td>CNPJ alfanumérico gerado com dígito verificador errado derruba o CT por documento inválido</td><td>Média</td><td>Médio — falso reprovado</td><td>Calcular o dígito verificador pelo algoritmo do CNPJ alfanumérico e conferir o valor com o CT-COR-003 (que usa o mesmo valor com o último caractere trocado).</td></tr><tr><td>Massa deixada no HML (corretores de teste que não foram excluídos)</td><td>Média</td><td>Baixo</td><td>Cada CT registra o que gravou; o CT-COR-007 exclui só massa própria e confere por leitura a remoção; nada de excluir corretor que não seja deste plano.</td></tr><tr><td>Colisão de código de corretor ou de documento com outro teste no mesmo tenant</td><td>Baixa</td><td>Baixo</td><td>Confirmar por leitura que código e documento não existem imediatamente antes de cada inclusão.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
