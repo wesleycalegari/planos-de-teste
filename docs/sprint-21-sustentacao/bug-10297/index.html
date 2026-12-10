@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10297 · [CITWEB - Tokio] O processamento da liberação de prévia RCV retorna erro interno</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10297 · Sprint 21 Sustentação</span>
+    <h1>[CITWEB - Tokio] O processamento da liberação de prévia RCV retorna erro interno</h1>
+    <div class="sub">Liberação de prévia para o corretor (RCV) · Ambiente: HML Tokio · Autor QA: Wesley Moreira · versão 1.0 (10/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">6</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">6</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">2/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 6 executados · 6 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>6 CTs</strong> (2×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 6, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 6}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela «Liberação de prévia para o corretor» (Nacional → Fechamento Mensal), na Tokio, o usuário busca a apólice RCV, marca uma linha e clica em Processar. Em vez de liberar a prévia, o sistema mostra erro interno e o corretor fica sem confirmação. O card pede que a liberação conclua e confirme o resultado — ou, se a linha não puder ser liberada, que apareça uma mensagem clara e o processamento termine.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos repetir o caminho do card na Tokio (filial 0001, referência 12/2026) e conferir: (1) a liberação conclui sem erro interno; (2) uma nova consulta mostra a prévia liberada; (3) uma linha que não pode ser liberada recebe mensagem clara; (4) marcar e desmarcar a linha não dá erro; (5) a mesma tela continua funcionando em outra seguradora; (6) uma exploração livre.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento» e a correção não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Pista já levantada na leitura do código:</b> para a Tokio, esse passo do processamento é interrompido com erro de propósito, antes de calcular — o que bate com o relato.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, o corretor da Tokio passa a receber a confirmação da liberação da prévia (ou uma mensagem clara quando a liberação não for possível).</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Os critérios de aceite do card já definem o esperado (liberação confirmada na reconsulta; linha inelegível com crítica clara).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB — Nacional › Fechamento Mensal › Liberação de prévia para o corretor</b> (ramo RCV).</td></tr><tr><th>Card</th><td>BUG-10297 — «[CITWEB - Tokio] O processamento da liberação de prévia RCV retorna erro interno» · board Sustentação · estado <b>Pronto para desenvolvimento</b> · importado da análise de automação (DEF-141) · sem tarefas filhas.</td></tr><tr><th>Tasks</th><td>#10331 [QA] Plano de teste — BUG #10297 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da Tokio (sistema CITWEB). Contraprova em HML de outra seguradora. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 10/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na rodada de 5 a 9/12/2026 a automação encontrou, na Tokio, que ao <b>processar</b> a liberação de prévia (depois de pesquisar a apólice RCV por filial, ramo e competência e marcar uma linha do subgrupo 001) o sistema responde com <b>erro interno (HTTP 500)</b>. O corretor fica sem confirmação e o estado da prévia depois do erro não foi comprovado.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — processar a linha selecionada confirma a liberação da prévia (sem erro interno)</td><td>CT-LPR-001 · CT-LPR-004 · CT-LPR-005</td></tr><tr><td><b>CA2</b> — a reconsulta mostra o resultado da liberação</td><td>CT-LPR-002</td></tr><tr><td><b>CA3</b> — uma linha inelegível recebe crítica clara e o processamento termina</td><td>CT-LPR-003</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LPR-006</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 10/12/2026:</b> seguradora (Tokio) e sistema (CITWEB) pelas tags e pelo título ✓ · Bug com ambiente, passos para reproduzir (filial 0001, referência 12/2026, opção Apólice, subgrupo 001, Processar), resultado obtido e esperado e evidência (captura e resposta do servidor) ✓ · critérios de aceite testáveis com oráculo observável: tela (confirmação ou crítica), resposta do servidor ao Processar e a reconsulta ✓ · ramo 59 (RCV) declarado ✓ · descrição, passos, critérios, anexo e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta). <b>Não é débito técnico:</b> o comportamento é observável na tela.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O comportamento é observável na tela (confirmação, crítica, reconsulta).</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Critérios de aceite escritos no card: confirmação/crítica na tela, resposta do servidor ao Processar e a reconsulta/estado antes×depois. Relato de dev não é oráculo.</td></tr><tr><td><b>DI3</b></td><td><b>Massa</b></td><td>A QA monta e consulta a massa (apólice RCV, averbação elegível, linha inelegível) sem pedir a ninguém; credencial de HML nunca é impedimento.</td></tr><tr><td><b>DI4</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Liberação de prévia para o corretor, ramo RCV (59), na Tokio: processar a linha selecionada, confirmação, reconsulta e crítica para linha inelegível.</li><li>Contraprova da mesma tela em outra seguradora (regressão).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Outros ramos além do RCV (a regra deste card não se generaliza para outros ramos).</li><li>Causa raiz, código e revisão do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Leitura de código da versão atual (10/12/2026, somente leitura):</b> o passo que processa a seleção da linha, quando a seguradora é a Tokio, é interrompido com erro antes de qualquer cálculo — coerente com o erro interno do relato (efeito esperado: CT-LPR-001 reprova enquanto a correção não estiver no ar). A massa (apólice RCV da Tokio com averbação elegível na competência) é descoberta na execução, por consulta ao HML e pela tela. Nenhum CT foi executado por este plano.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da Tokio e HML de uma segunda seguradora com a mesma tela (contraprova); credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação de ambiente antes do 1º CT; se o servidor estiver fora, interrompe sem veredito.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — Tokio</b> — Apólice do ramo 59 (RCV) com averbação elegível gravada na competência consultada (filial 0001; referência 12/2026 ou a competência da própria averbação), subgrupo 001. Consultada no HML (somente leitura) e, se não existir, criada pela tela (averbação). Valores registrados no resultado do CT.</li><li><b>Massa — linha inelegível</b> — Apólice/competência sem averbação elegível ou competência marcada como sem movimento, escolhida na execução; texto exato da crítica registrado.</li><li><b>Ferramentas</b> — Script local (Playwright) opera a tela por clique a partir do login, registra o resultado do Processar (resposta do servidor) e grava as capturas em disco; leitura do banco do HML somente para conferir o estado da liberação antes e depois.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela antes do Processar, captura do resultado (texto exato) e a resposta do servidor.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Entrada:</b> login do HML → menu <b>Nacional</b> → <b>Fechamento Mensal</b> → <b>Liberação de prévia para o corretor</b>; sempre por clique, nunca por endereço direto.</li><li><b>NB — Busca:</b> filtros de filial, ramo e competência; opção <b>Apólice</b>; pesquisar a apólice; a grade lista as linhas por subgrupo.</li><li><b>NC — Processar:</b> marcar a linha do subgrupo, clicar em <b>Processar</b> e observar a resposta terminal (mensagem na tela e resposta do servidor).</li><li><b>O1 — Oráculo da tela:</b> confirmação da liberação (ou crítica clara) com o texto exato; <b>O2 — Oráculo da resposta:</b> nenhuma resposta de erro interno ao Processar; <b>O3 — Oráculo de reconsulta/banco:</b> a nova pesquisa mostra a prévia liberada e o estado lido antes×depois confirma.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice RCV — Tokio:</b> Apólice do ramo 59 com averbação elegível na competência, filial 0001, subgrupo 001; número, competência e data da consulta registrados no resultado do CT.</li><li><b>Linha inelegível:</b> Apólice/competência sem averbação elegível (ou mês sem movimento) na Tokio.</li><li><b>Contraprova:</b> Apólice RCV de outra seguradora com averbação elegível na competência.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar a data/versão do sistema e confirmar o DoD (card em homologação). Descobrir e registrar a massa.</li><li>Grupo A → B → C (exploratório por último, 15 a 30 minutos).</li><li>Cada CT registra o estado antes e depois; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Liberação da prévia na Tokio (cenário do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-001</span><span class="ct-title">Processar a liberação da prévia RCV na Tokio conclui sem erro interno e confirma a liberação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV da Tokio com averbação elegível na competência (massa registrada). Usuário com permissão para liberar prévia.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no HML da Tokio (login) e abrir Nacional → Fechamento Mensal → Liberação de prévia para o corretor, sempre por clique (NA).</li><li>Informar filial 0001 e referência 12/2026 (ou a competência da averbação elegível), selecionar a opção Apólice, pesquisar a apólice RCV e confirmar que a grade lista as linhas do subgrupo 001 (NB).</li><li>Capturar a tela com a linha do subgrupo 001 marcada, antes do Processar.</li><li>Clicar em Processar (NC) e registrar a resposta do servidor ao Processar e a mensagem exibida na tela (texto exato); capturar a tela.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O processamento <b>termina</b> sem erro interno: a resposta do servidor ao Processar <b>não</b> é de erro (nada de HTTP 500) e a tela mostra a <b>confirmação da liberação</b> para a apólice selecionada. Erro interno, tela travada em «processando» ou ausência de confirmação é REPROVADO. Evidência: captura antes e depois, texto exato da mensagem e resposta do servidor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-002</span><span class="ct-title">Reconsulta depois do Processar mostra o resultado da liberação (estado persistido)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — o estado da prévia depois do processamento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo estado do CT-LPR-001. Estado da liberação da apólice/competência lido (somente leitura) antes do Processar.</li></ul>
+      <h4>Passos</h4><ol><li>Antes do Processar: anotar o estado da liberação da prévia da apólice/competência (tela e leitura no banco do HML).</li><li>Executar o CT-LPR-001 até a confirmação.</li><li>Repetir a pesquisa da apólice (mesmos filtros) pela tela (NB) e ler de novo o estado no banco.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A reconsulta <b>mostra o resultado</b> da liberação (a prévia aparece como liberada) e o estado lido no banco muda de <b>não liberada</b> para <b>liberada</b> para a linha processada. «Não deu erro» sem mudança de estado não é aprovação: estado inalterado é REPROVADO. Evidência: estado antes/depois e captura da reconsulta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-002"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Linha inelegível, seleção da linha e contraprova em outra seguradora</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-003</span><span class="ct-title">Linha inelegível recebe crítica clara e o processamento termina</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — cenário negativo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice/competência da Tokio sem averbação elegível (ou competência marcada como sem movimento) — massa registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no HML da Tokio (login) e abrir Nacional → Fechamento Mensal → Liberação de prévia para o corretor, sempre por clique (NA).</li><li>Pesquisar a apólice/competência inelegível (NB), marcar a linha e clicar em Processar (NC).</li><li>Registrar a mensagem exibida (texto exato), a resposta do servidor e confirmar que o estado da liberação não mudou (leitura no banco).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O processamento <b>termina</b> com uma <b>crítica funcional clara</b> (texto exato registrado) e <b>sem</b> erro interno; o estado da liberação permanece inalterado. Erro interno em vez de crítica, mensagem genérica sem explicar o impedimento ou liberação indevida é REPROVADO. Evidência: captura da crítica, resposta do servidor e estado antes/depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-004</span><span class="ct-title">Marcar e desmarcar a linha antes de processar não gera erro e a linha desmarcada não é processada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — seleção da linha</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice RCV da Tokio com averbação elegível (a mesma do CT-LPR-001, ainda não liberada) — pode exigir outra apólice/competência se a anterior já foi liberada.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no HML da Tokio (login) e abrir Nacional → Fechamento Mensal → Liberação de prévia para o corretor, sempre por clique (NA).</li><li>Informar filial 0001 e referência 12/2026 (ou a competência da averbação elegível), selecionar a opção Apólice, pesquisar a apólice RCV e confirmar que a grade lista as linhas do subgrupo 001 (NB).</li><li>Marcar a linha do subgrupo 001, desmarcá-la e capturar a tela; registrar a resposta do servidor a cada clique.</li><li>Marcar de novo e Processar; conferir o resultado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Marcar e desmarcar a linha <b>não</b> gera erro interno em nenhum clique; a linha desmarcada não entra no processamento; marcada de novo, o Processar conclui como no CT-LPR-001. Erro em marcar/desmarcar é REPROVADO. Evidência: capturas e respostas do servidor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-005</span><span class="ct-title">Contraprova: a mesma liberação de prévia RCV em outra seguradora continua funcionando</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA1) — isola o problema na Tokio e protege a correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>HML de outra seguradora com a mesma tela; apólice RCV com averbação elegível na competência (massa registrada).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no HML da outra seguradora e abrir Nacional → Fechamento Mensal → Liberação de prévia para o corretor, por clique.</li><li>Pesquisar a apólice RCV (filial, referência, opção Apólice) e marcar a linha.</li><li>Processar e registrar a mensagem e a resposta do servidor.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A liberação <b>conclui</b> e confirma, sem erro interno, na outra seguradora. A contraprova mostra se o erro é específico da Tokio e que a correção não quebrou as demais; falha aqui é REPROVADO (regressão). Evidência: captura e resposta do servidor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPR-006</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: duplo clique em Processar; processar a mesma linha duas vezes; vários subgrupos da mesma apólice; filial ou competência diferentes; usuário sem permissão para liberar; mensagens claras e legíveis.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem erro interno, sem liberação duplicada e com mensagens claras. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPR-006"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — processar a linha selecionada confirma a liberação da prévia</td><td>CT-LPR-001 · CT-LPR-004 · CT-LPR-005</td><td>Pendente</td></tr><tr><td>CA2 — a reconsulta mostra o resultado</td><td>CT-LPR-002</td><td>Pendente</td></tr><tr><td>CA3 — linha inelegível recebe crítica clara e o processamento termina</td><td>CT-LPR-003</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LPR-006</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA1 está coberto no cenário do card (CT-LPR-001), na seleção da linha (CT-LPR-004) e na contraprova em outra seguradora (CT-LPR-005); CA2 pela reconsulta e estado antes×depois (CT-LPR-002); CA3 pela linha inelegível (CT-LPR-003). Produção é N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — CT-LPR-001 e 002 reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO + defeito, sem perguntar versão ao dev.</td></tr><tr><td>Não existir apólice RCV da Tokio com averbação elegível na competência</td><td>Média</td><td>Médio</td><td>A QA consulta o HML e cria a massa pela tela (averbação); falta de massa não é motivo de CT pendente.</td></tr><tr><td>Liberação já feita em apólice/competência usada num CT anterior</td><td>Média</td><td>Baixo</td><td>Cada CT usa apólice/competência própria ou registra o estado de partida; a QA cria massa nova quando precisar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (10/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
