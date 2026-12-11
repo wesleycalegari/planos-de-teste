@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — PBI-10340 · NSSEG-CITNET: fechamento por serviço com ajuste manual (valor, sinal e motivo) e linha de status do lote</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">PBI-10340 · Sprint 21</span>
+    <h1>NSSEG-CITNET: fechamento por serviço com ajuste manual (valor, sinal e motivo) e linha de status do lote</h1>
+    <div class="sub">NSSEG-CITNET — fechamento por serviço: ajuste manual e linha de status do lote · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (11/12/2026) — plano para o Gate 2 de Produtos; nenhum CT executado (a execução começa depois do Gate 2, com o card em Pronto para homologação e a funcionalidade publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">18</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">18</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">12/4/2</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 18 executados · 18 pendentes</strong> — plano publicado, aguardando a validação do Gate 2 de Produtos (nenhum CT executado ainda). Falta testar: <strong>18 CTs</strong> (12×P1 · 4×P2 · 2×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 18, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 18}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Quando a fatura é fechada pelo novo sistema (NSSEG-CITNET), ele hoje ignora o ajuste que o usuário digita na tela do CITWEB (valor, se soma ou subtrai, e o motivo) e, para as seguradoras que não são a AXA, não deixa registrado o aviso que a rotina noturna precisa para levar as averbações para o lugar certo — elas ficariam paradas na lista de abertas. O card pede que o novo sistema grave o mesmo ajuste que o CITWEB grava hoje, mostre o mesmo total na conferência antes de fechar e sempre deixe esse aviso registrado, junto com o fechamento. Fechamento sem ajuste continua como é hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> 18 situações: ajuste que soma e ajuste que subtrai, com motivo, na conferência e no fechamento (o total é o mesmo nos dois e igual ao que o CITWEB mostra hoje); a conferência não fecha nada; o aviso da rotina é registrado em toda seguradora (Nacional e Internacional), nunca duplicado na AXA; depois que a rotina roda, nenhuma averbação fica parada na lista de abertas; se o registro do aviso falhar, nada fica gravado; fechamento sem ajuste igual ao de hoje; o registro das chamadas mostra o ajuste recebido, sem dado sensível; e uma sessão exploratória.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está «New» (Novo), sem desenvolvedor trabalhando e sem a mudança no ambiente de testes. <b>Ressalva:</b> a situação de «falha ao registrar o aviso» precisa ser montada junto com o desenvolvimento (a QA não derruba nem altera o ambiente de testes), e a «rotina noturna» precisa ter rodado para provarmos que as averbações saíram da lista de abertas; sem isso, ficam pendentes com o motivo e <b>não</b> serão aprovadas só porque «não deu erro».</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem fecha a fatura passa a ter o ajuste que confirmou gravado exatamente como digitou, com o mesmo total que já vê hoje, e as averbações do mês seguem para o lugar certo sem ficar paradas. Isso destrava o card #10236 (fechamento manual do CITWEB usando o novo sistema).</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Onde o card não fecha o resultado, a QA adotou a regra <b>igual ao CITWEB de hoje</b> e testa só o que está escrito nos critérios. Para ratificar no Gate 2: (1) taxa de juros editável e marcações de juros, custo e IOF do modal ficam <b>fora deste card</b> (só o ajuste está nos critérios); (2) o RCV não faz parte do que o card promete (cita Nacional e Internacional): a QA só registra o que acontece com as averbações do RCV e leva a Produtos; (3) o controle de prévia fica fora deste card.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>NSSEG-CITNET</b> (CITNET Novo) — <b>API de fechamento de fatura por serviço</b> (cálculo/resumo e fechamento), chamada pelo fechamento automático (CITWEB.Batch) e, a partir do card irmão #10236, pelo fechamento manual do CITWEB legado. O card muda duas coisas: <b>(1) ajuste manual</b> — o fechamento e o resumo passam a receber o ajuste (valor, sinal e motivo) que o usuário informa, como o CITWEB faz hoje; <b>(2) linha de status do lote</b> — todo fechamento por serviço, de qualquer seguradora, passa a gerar a linha que a rotina de consolidação exige, na mesma transação, para as averbações não ficarem presas na tabela de movimento aberto.</td></tr><tr><th>Card</th><td>PBI-10340 — «[NSSEG-CITNET] Fechamento por serviço: ajuste manual (valor, sinal e motivo) e linha de status do batch» · board CITWEB Team (CITWEB) · Sprint 21 · estado <b>New</b> · tags citweb, Faturamento Automático e NSSEG-CITNET · filho da Feature 9365 (Épico «Faturamento automático») · sucessor do #10236 (que só será liberado com este card entregue) · sem tarefas filhas · 1 comentário do desenvolvimento explicando o porquê · 4 critérios funcionais de aceite + critérios técnicos do DoD · seção de «Informações pendentes» do próprio card (4 itens, tratados nas decisões DC1 a DC5).</td></tr><tr><th>Tasks de QA</th><td>#10341 [QA] Plano de teste — PBI #10340 (este plano; fecha na entrega). A aprovação de Produtos (Gate 2) vem depois da publicação e <b>antes</b> da execução.</td></tr><tr><th>Ambiente</th><td>HML do NSSEG_CITNET e do CITWEB (a tela de fechamento manual do CITWEB é a referência do ajuste). O card está em <b>New</b>, sem tarefa de desenvolvimento e sem PR: a execução espera o card em «Pronto para homologação» e a mudança publicada no HML. <b>Produção e staging não entram</b>: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 11/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Hoje o fechamento por serviço da API do NSSEG-CITNET (usado pelo fechamento automático e, em breve, pelo fechamento manual do CITWEB) <b>ignora o ajuste manual</b> que o usuário informa na tela do CITWEB e <b>não gera a linha de status do lote</b> para as seguradoras que não são a AXA. Consequência de negócio: a fatura sairia sem o ajuste que o usuário confirmou, e as averbações do fechamento ficariam <b>presas na tabela aberta</b> (mesmo cenário do card #9221), porque a rotina de consolidação só processa fechamentos que tenham essa linha. O card pede que (1) o fechamento e o resumo recebam e considerem o ajuste (valor, sinal e motivo) <b>do mesmo jeito que o CITWEB faz hoje</b> — o ajuste entra no prêmio total <b>antes</b> de juros, custo e IOF; (2) todo fechamento por serviço grave a linha de status do lote, com o número do fechamento, <b>na mesma transação</b>; e (3) a chamada <b>sem ajuste</b> continue exatamente como hoje (Batch e CITNET). Enquanto o card não é entregue, o CITWEB grava a linha sozinho como contingência, só se ela ainda não existir; quando a API passar a gravá-la, o CITWEB deixa de agir sem nova versão — por isso o plano testa que a linha <b>nunca fica duplicada</b>.</p><p><b>Referência do teste:</b> onde o card não define o valor, vale o que o CITWEB faz hoje no modal Editar da Emissão (Fechamento Mensal) — o card diz «como o CITWEB faz hoje» e «mesmo ajuste e mesmo total de hoje» — e o comportamento de hoje da API para chamada sem ajuste.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-01</b> — O fechamento por serviço grava o ajuste (valor, sinal e motivo) informado, e a fatura sai com o valor confirmado na tela</td><td>CT-AJF-005 · CT-AJF-006 · CT-AJF-007 · CT-AJF-008</td></tr><tr><td><b>CA-02</b> — O cálculo por serviço (resumo) considera o mesmo ajuste, para conferir o total antes de fechar</td><td>CT-AJF-001 · CT-AJF-002 · CT-AJF-003 · CT-AJF-004 · CT-AJF-007</td></tr><tr><td><b>CA-03</b> — Todo fechamento por serviço gera a linha de status do lote na mesma transação, para as averbações serem consolidadas pela rotina de hoje</td><td>CT-AJF-009 · CT-AJF-010 · CT-AJF-011 · CT-AJF-012 · CT-AJF-013 · CT-AJF-014 · CT-AJF-015</td></tr><tr><td><b>CA-04</b> — Chamadas sem ajuste continuam com o comportamento atual (CITNET e CITWEB.Batch), sem regressão</td><td>CT-AJF-013 · CT-AJF-016 · CT-AJF-017</td></tr><tr><td>Plano de testes do card — ajuste positivo e negativo com motivo; resumo = fechamento; sem ajuste inalterado; linha para qualquer seguradora; consolidação Nacional e Internacional; falha na linha = nada gravado</td><td>CT-AJF-001 a 003 · 005 a 007 · 009 a 012 · 014 · 016 · 017</td></tr><tr><td>Monitoramento do card — registro das chamadas com o ajuste recebido, sem dado sensível</td><td>CT-AJF-008</td></tr><tr><td>Medição de sucesso — mesmo ajuste e mesmo total de hoje; averbações consolidadas pelo lote</td><td>CT-AJF-003 · CT-AJF-007 · CT-AJF-011 · CT-AJF-012</td></tr><tr><td>Critérios técnicos do DoD do card — testes unitários e de integração, PR com 2 aprovadores, evidência anexada em HML, homologação em RELEASE</td><td>— não geram CT: processo/engenharia, garantidos por política de branch e DoD do desenvolvimento</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-AJF-018</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (11/12/2026).</b> Descrição (Quem / O quê / Por quê / Onde), contexto, plano de testes, monitoramento, medição de sucesso, critérios de aceite, DoD, card pai e o card irmão #10236 lidos por inteiro; card sem tarefas filhas; o único comentário é do desenvolvimento e explica a origem do card (ajuste ignorado e averbações presas). <b>Tags:</b> citweb e NSSEG-CITNET identificam os sistemas; <b>não há tag de seguradora nem ramo único declarado</b> — o card trata «qualquer seguradora» e cita Nacional e Internacional na consolidação: inferido do texto, sem necessidade de perguntar; o plano amostra uma seguradora AXA (que já recebia a linha) e uma que não é AXA, em Nacional e Internacional. Os critérios têm <b>oráculo observável</b>: resposta da chamada (resumo e fechamento), <b>registro do fechamento no banco em leitura</b> (valor, sinal, motivo e total), <b>linha de status do lote</b> e <b>averbações consolidadas</b> depois da rotina, <b>comparação com o modal de ajuste do CITWEB</b> (referência do card) e <b>registro das chamadas</b> (monitoramento do card). <b>Informações pendentes do próprio card (nenhuma trava o plano, ver DC1 a DC5):</b> nomes dos campos do contrato (P1), taxa de juros e marcações de juros/custo/IOF do modal (P1), RCV (P2) e controle de prévia (P2). <b>Não é débito técnico:</b> há comportamento observável pelo usuário (total e ajuste da fatura fechada) e pelo processo (averbações consolidadas). Os critérios técnicos do DoD não viram CT.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — mudança publicada em homologação:</b> O card está em <b>New</b>, sem tarefa de desenvolvimento nem PR, e depende da identidade de serviço do card irmão #10232. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a mudança publicada no HML; o CT-AJF-005 registra data/hora e, se a chamada ainda ignorar o ajuste (resposta sem alteração do total), isso é <b>REPROVADO</b> — a QA não pergunta versão nem branch ao desenvolvimento. Antes disso, é espera legítima, sem veredito.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Nomes dos campos do contrato (pendência P1 do card)</b></td><td>O card propõe «ajuste», «sinal do ajuste» e «motivo do ajuste» mas deixa os nomes em aberto. <b>Posição do QA:</b> o plano testa o <b>comportamento</b> (valor, sinal e motivo informados chegam ao registro do fechamento e ao total), qualquer que seja o nome que o desenvolvimento publicar; os nomes definitivos são lidos do contrato da API no HML e anotados no resultado de cada CT. Não trava a execução.</td></tr><tr><td><b>DC2</b></td><td><b>Taxa de juros editável e marcações de juros/custo/IOF do modal (pendência P1 do card)</b></td><td>Os critérios de aceite escritos pedem só o <b>ajuste (valor, sinal e motivo)</b>; a taxa editável e as marcações de juros, custo e IOF aparecem apenas como dúvida na seção de pendências. <b>Posição do QA (o critério escrito é o oráculo):</b> ficam <b>fora do escopo deste plano</b>; o plano confere que o ajuste entra no total <b>antes</b> de juros, custo e IOF calculados pelas regras de hoje (CT-AJF-003). Se Produtos incluir esses campos neste card, o plano ganha CTs próprios antes da execução.</td></tr><tr><td><b>DC3</b></td><td><b>RCV (pendência P2 do card)</b></td><td>A rotina de consolidação não move as averbações do RCV, e o CITWEB sem lote hoje as move na hora; o card não diz quem consolida o RCV fechado pela API. <b>Posição do QA:</b> o critério escrito cita as consolidações <b>Nacional e Internacional</b>; o RCV não faz parte do esperado do card. O CT-AJF-015 registra, em leitura, <b>o que acontece com as averbações do RCV</b> fechado por serviço e leva o achado a Produtos; por si só <b>não reprova o card</b>. Produtos decide, no Gate 2, se o RCV entra neste card ou vira card próprio.</td></tr><tr><td><b>DC4</b></td><td><b>Controle de prévia (pendência P2 do card)</b></td><td>O CITWEB marca o controle de prévia como finalizado sempre que ele existe; a API só o faz com prévia automática. <b>Posição do QA:</b> não é critério de aceite do card — <b>fora do escopo</b>; fica anotado como observação no CT-AJF-018 (exploratório) sem veredito.</td></tr><tr><td><b>DC5</b></td><td><b>Como a QA chama a API e como provoca a falha da linha</b></td><td>A chamada por serviço não tem tela: os CTs rodam por <b>script</b> com a identidade de serviço do card #10232 (credencial só no arquivo de ambiente, nunca impressa), e o fechamento é conferido por <b>leitura no banco</b> e, quando houver tela, por clique desde o login. A QA <b>não grava direto no banco</b> e <b>não derruba nem altera serviço do HML</b>. O CT-AJF-014 (falha na gravação da linha = nada gravado) exige um cenário de falha <b>montado com o desenvolvimento no card</b>; sem ele fica <b>PENDENTE com o motivo</b> — teste de integração do desenvolvimento é apoio, nunca veredito. Também a rotina de consolidação roda por conta própria: a QA <b>aguarda a execução</b> e lê o resultado (CT-AJF-011 e 012); se não rodar em tempo razoável, pede ao desenvolvimento que a dispare.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Cálculo por serviço (resumo) com ajuste positivo e negativo, com motivo: total igual ao do fechamento e ao do CITWEB hoje (ajuste antes de juros, custo e IOF).</li><li>Fechamento por serviço com ajuste: valor, sinal e motivo gravados e prêmio total certo; registro das chamadas com o ajuste recebido, sem dado sensível.</li><li>Linha de status do lote em todo fechamento por serviço, de uma seguradora AXA e de uma que não é AXA, na mesma transação, sem duplicar; averbações consolidadas depois da rotina (Nacional e Internacional); falha na gravação da linha = nada gravado.</li><li>Chamadas sem ajuste (CITNET e CITWEB.Batch) com o comportamento de hoje; exploratório.</li><li>Observação do RCV (DC3), sem veredito sobre o card.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção; staging é de Produtos e do desenvolvimento (N/A).</li><li><b>Fechamento manual do CITWEB chamando a API</b> — card #10236 (depende deste); esta entrega só usa a tela do CITWEB como referência de comparação.</li><li><b>Taxa de juros editável e marcações de juros/custo/IOF no contrato</b> (DC2) e <b>controle de prévia</b> (DC4) — não são critérios de aceite escritos do card.</li><li><b>Identidade de serviço, tenant e limite de chamadas</b> — card #10232 (a QA só usa a identidade de serviço como pré-requisito).</li><li><b>Critérios técnicos do DoD do card</b> (testes unitários e de integração, PR, homologação em RELEASE) — processo, fora da homologação.</li><li>Alteração de serviço, configuração ou dado de negócio do HML pela QA fora da própria API sob teste; teste de desempenho e estresse (card próprio do épico).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 11/12/2026:</b> nenhum CT foi executado por este plano e <b>a mudança ainda não está em homologação</b> (card em New, sem tarefa de desenvolvimento e sem PR). Quando houver execução, a QA registra em cada CT a seguradora, o ramo, a competência, a conta, a hora, a resposta da chamada e o que o banco, a tela e o registro mostraram. Contas, tenants e valores concretos ficam no guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do NSSEG_CITNET e do CITWEB (endereços no arquivo de ambiente do time); acesso ao banco do HML em leitura (se o banco não responder, a QA religa a VPN pelo robô do time antes de declarar impedimento) e ao registro do servidor. Pré-verificação antes do 1º CT; servidor fora do ar ≠ CT reprovado.</li><li><b>Identidade de serviço</b> — Credencial de serviço do HML obtida pelo procedimento publicado no card #10232 e guardada só no arquivo de ambiente; a QA não cria credencial no provedor de identidade. Usuário interno da QA no CITWEB e no CITNET (login e senha de HML nunca são impeditivo: a QA cria ou edita o usuário pela tela, sem gravar senha em documento).</li><li><b>Massa de contas</b> — A QA resolve por leitura de banco e, quando faltar, pela tela: contas abertas com averbações na competência em Nacional e Internacional, de uma seguradora AXA e de uma que não é AXA, com juros, custo e IOF aplicáveis em ao menos uma (CT-AJF-003); uma conta por CT de fechamento (conta fechada não serve de massa ao CT seguinte). Valores no guia privado.</li><li><b>Ferramentas</b> — Scripts locais fazem as chamadas (credencial em memória, nunca impressa), medem a resposta e gravam o resultado por CT; a conferência é por leitura de banco e, quando houver tela (Fechamento Mensal › Emissão do CITWEB, modal Editar), por clique desde o login.</li><li><b>Cenário de falha e rotina de consolidação</b> — O cenário de falha da linha de status (CT-AJF-014) é montado com o desenvolvimento no card (DC5); a rotina de consolidação roda sozinha e a QA lê o resultado.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): resposta da chamada sem credencial, leitura do banco antes e depois, comparação com o CITWEB e registro das chamadas; sem dado de cliente nem credencial.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Chamada por serviço:</b> chamar o resumo e o fechamento com a identidade de serviço, a conta elegível e o ajuste do CT (valor, sinal e motivo); anotar resposta, mensagem exata e tempo, sem imprimir a credencial.</li><li><b>N2 — Estado da conta e do fechamento (banco, leitura):</b> antes e depois da chamada: conta aberta ou fechada, valor, sinal e motivo do ajuste, prêmio total, número do fechamento, usuário que incluiu e linha de status do lote; a QA não grava dado de negócio.</li><li><b>N3 — Referência do CITWEB:</b> login por clique → Nacional → Fechamento Mensal › Emissão → Tipo de Seleção Apólice, Filial, Ramo, Apólice e Referência → Selecionar → Editar na linha → informar ajuste (+ ou −) e motivo → ler o total recalculado (sem Processar, a menos que o CT peça).</li><li><b>N4 — Consolidação das averbações (banco, leitura):</b> averbações da conta nas tabelas de movimento aberto e nas consolidadas, antes e depois da rotina de consolidação.</li><li><b>N5 — Registro das chamadas:</b> buscar no registro do servidor a linha da chamada no horário do CT: o ajuste recebido e o resultado, sem credencial nem dado sensível.</li><li><b>N6 — Registro do CT:</b> data/hora, seguradora, ramo, competência, conta (mascarada), identidade usada, resposta da chamada e o que o banco, a tela e o registro mostraram.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Conta Nacional de seguradora que não é AXA, aberta, com averbações na competência (e com juros, custo e IOF aplicáveis):</b> CT-AJF-001 a 003, 005 a 008, 009, 011, 014, 017 e 018.</li><li><b>Conta Nacional de seguradora AXA (e CITNET), aberta, com averbações:</b> CT-AJF-013 e 016.</li><li><b>Conta Internacional aberta, com averbações na referência:</b> CT-AJF-010 e 012.</li><li><b>Conta RCV aberta, com averbações:</b> CT-AJF-015.</li><li><b>Cenário de falha na gravação da linha de status:</b> CT-AJF-014 (DC5).</li><li><b>Dados fixos nos CTs:</b> Valores concretos (seguradora, ramo, conta, competência, ajuste, valores) ficam no guia privado e são reconfirmados no instante do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação (acesso à identidade de serviço, ao banco em leitura e ao registro; massa; acordo com o desenvolvimento para o cenário de falha).</li><li>Grupo A (CT-AJF-001 a 004, nenhum grava) → Grupo B (005 a 008) → Grupo C (009 a 013, 015) → Grupo D (016 e 017) → CT-AJF-014 (exige o cenário de falha montado) → Grupo E (018).</li><li>Uma conta por CT de fechamento: conferir o estado antes de cada chamada; a rotina de consolidação (CT-AJF-011 e 012) é lida depois que ela rodar.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Resumo (cálculo por serviço) considera o ajuste informado</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-001</span><span class="ct-title">Resumo com ajuste positivo e motivo: o total considera o ajuste informado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (oráculo: resposta do resumo × cálculo pela regra; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD) e identidade de serviço. Conta Nacional aberta, de seguradora que não é AXA, com averbações na competência; total sem ajuste lido primeiro (resumo sem ajuste). Valores no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo da conta sem ajuste e anotar o total (N1).</li><li>Chamar o resumo da mesma conta com ajuste positivo e motivo (N1) e anotar o total e a resposta.</li><li>Comparar: o total com ajuste menos o total sem ajuste (N2 para conferir que nada foi gravado).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O total com ajuste é <b>exatamente o total sem ajuste somado ao ajuste informado</b>, na ordem de cálculo do CITWEB (ajuste antes de juros, custo e IOF — CT-AJF-003 prova a conta completa). Total igual ao sem ajuste (ajuste ignorado) ou diferente do esperado = REPROVADO, com os dois números no resultado. Evidência: respostas e conferência; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-002</span><span class="ct-title">Resumo com ajuste negativo e motivo: o total considera o ajuste como redução</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (sinal negativo; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma conta do CT-AJF-001, ainda aberta; ajuste negativo menor que o total do prêmio, no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo com ajuste negativo e motivo (N1) e anotar o total.</li><li>Comparar com o total sem ajuste do CT-AJF-001.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O total com ajuste negativo é <b>o total sem ajuste menos o valor do ajuste</b>. Ajuste negativo somado em vez de subtraído, ignorado ou com sinal trocado = REPROVADO, com os números no resultado. Evidência: respostas e conferência; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-003</span><span class="ct-title">O resumo com ajuste mostra o mesmo total que o modal de ajuste do CITWEB para a mesma conta e o mesmo ajuste (ajuste antes de juros, custo e IOF)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 / medição de sucesso (referência: CITWEB de hoje; EXECUTAR SE: o modal mostra o total recalculado sem gravar; senão, cálculo pela regra)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta, com juros, custo e IOF aplicáveis na competência (leitura em banco). Tela Fechamento Mensal › Emissão do CITWEB disponível no HML.</li></ul>
+      <h4>Passos</h4><ol><li>No CITWEB, abrir o modal Editar da conta, informar o ajuste e o motivo e ler o total recalculado, sem Processar (N3).</li><li>Chamar o resumo da mesma conta com o mesmo ajuste e o mesmo motivo (N1) e anotar o total.</li><li>Comparar os dois totais, valor a valor, inclusive juros, custo e IOF.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Total do resumo <b>igual ao do CITWEB</b> (mesmos centavos), com o ajuste somado <b>antes</b> de juros, custo e IOF. Qualquer diferença = REPROVADO, com os números dos dois lados. Se o modal não mostrar o total sem gravar, o esperado é calculado pela regra de hoje e registrado no resultado (sem gravar nada no CITWEB). Evidência: tela do modal e resposta; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-004</span><span class="ct-title">O resumo com ajuste só calcula: nenhuma conta é fechada e nenhum ajuste é gravado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-02 (discriminador: o resumo não pode fechar nem gravar o ajuste; banco em leitura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta do CT-AJF-001. Leitura de banco antes e depois.</li></ul>
+      <h4>Passos</h4><ol><li>Ler o estado da conta antes: aberta, sem fechamento (N2).</li><li>Chamar o resumo com ajuste duas vezes (N1).</li><li>Ler o estado da conta depois (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A conta continua <b>aberta, sem registro de fechamento, sem ajuste gravado e sem linha de status</b> depois das duas chamadas. Fechamento, ajuste ou linha gravados pelo resumo = REPROVADO. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Fechamento por serviço grava o ajuste (valor, sinal e motivo) e o total certo</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-005</span><span class="ct-title">Fechamento com ajuste positivo e motivo: o registro grava valor, sinal e motivo, e o prêmio total considera o ajuste</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (positivo; banco em leitura; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada no HML (DoD). Conta aberta (a mesma do CT-AJF-001 quando ainda aberta), de seguradora que não é AXA; vencimento e ajuste no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler o estado da conta antes: aberta, sem fechamento (N2).</li><li>Fechar a conta por serviço com ajuste positivo e motivo (N1) e anotar a resposta.</li><li>Ler o registro do fechamento depois (N2): valor, sinal, motivo e prêmio total.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O fechamento conclui com a conta <b>fechada</b> e o registro traz <b>o valor, o sinal («+») e o motivo exatamente como informados</b>; o prêmio total é <b>o do resumo do CT-AJF-001</b> (com o ajuste somado antes de juros, custo e IOF). Ajuste vazio, sinal ou motivo diferentes, ou total sem o ajuste (como a API faz hoje) = REPROVADO, com os números no resultado. Evidência: resposta e leitura antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-006</span><span class="ct-title">Fechamento com ajuste negativo e motivo: o registro grava valor, sinal e motivo, e o prêmio total considera a redução</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 (negativo; banco em leitura; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Outra conta aberta, de seguradora que não é AXA (uma conta por CT de fechamento), com ajuste negativo menor que o prêmio no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Ler o estado da conta antes (N2).</li><li>Fechar a conta por serviço com ajuste negativo e motivo (N1).</li><li>Ler o registro do fechamento depois (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Registro com <b>valor, sinal («−») e motivo como informados</b> e prêmio total <b>reduzido pelo ajuste</b>, igual ao resumo da mesma conta com o mesmo ajuste negativo. Sinal trocado, ajuste somado em vez de subtraído, ou motivo perdido = REPROVADO. Evidência: resposta e leituras; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-007</span><span class="ct-title">O total do resumo com ajuste é o mesmo que o fechamento grava para a mesma conta e o mesmo ajuste</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-01 e CA-02 (plano de testes do card: resumo com ajuste = mesmo total que o fechamento; medição de sucesso)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta, ainda não usada (resumo e fechamento com o mesmo ajuste e motivo). Mesmo ajuste do resumo guardado no guia privado.</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo com o ajuste e anotar o total (N1).</li><li>Fechar a mesma conta com o mesmo ajuste (N1).</li><li>Ler o prêmio total gravado (N2) e comparar com o do resumo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O prêmio total gravado no fechamento é <b>igual ao total mostrado pelo resumo</b> (mesmos centavos). Qualquer diferença = REPROVADO, com os dois números. Evidência: resposta do resumo, resposta do fechamento e leitura do registro; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-008</span><span class="ct-title">O registro do servidor traz o ajuste recebido em cada chamada, sem credencial nem dado sensível</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — monitoramento do card (oráculo: registro do servidor)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Execuções dos CT-AJF-001, 005 e 006 com horário anotado. Acesso de leitura ao registro do HML.</li></ul>
+      <h4>Passos</h4><ol><li>Buscar no registro as linhas das chamadas dos CTs (N5).</li><li>Conferir, para cada uma, o ajuste recebido (valor e sinal) e o resultado.</li><li>Procurar credencial, token ou dado de cliente nas linhas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada chamada com ajuste tem <b>uma linha com o ajuste recebido e o resultado</b>; <b>nenhuma credencial, token ou dado sensível</b> nas linhas. Chamada sem linha, ajuste ausente ou dado sensível exposto = REPROVADO. Registro inacessível = PENDENTE com o motivo. Evidência: busca e contagem, sem dado de cliente; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-008"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Linha de status do lote: toda conta fechada por serviço entra na consolidação das averbações</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-009</span><span class="ct-title">Fechamento por serviço de seguradora que não é AXA, Nacional: gera a linha de status do lote com o número do fechamento, na mesma transação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (banco em leitura; plano de testes do card: «qualquer seguradora»)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta Nacional aberta de seguradora que não é AXA (a do CT-AJF-005, lida depois dele, ou outra conta, uma por fechamento).</li></ul>
+      <h4>Passos</h4><ol><li>Ler antes: conta aberta e sem linha de status (N2).</li><li>Fechar a conta por serviço (N1).</li><li>Ler depois: o registro do fechamento e a linha de status do lote (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Existe <b>uma linha de status do lote com o número do fechamento recém-gravado</b>, no estado que a rotina de consolidação processa, gravada <b>junto com o fechamento</b> (nenhuma conta fechada sem a linha, nem linha sem fechamento). Fechamento sem linha (como a API faz hoje para quem não é AXA) = REPROVADO. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-010</span><span class="ct-title">Fechamento por serviço Internacional: gera a linha de status do lote com o número do fechamento</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (módulo Internacional; banco em leitura)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta Internacional aberta, com averbações na referência (leitura em banco).</li></ul>
+      <h4>Passos</h4><ol><li>Ler antes: conta aberta e sem linha (N2).</li><li>Fechar a conta por serviço (N1).</li><li>Ler depois: registro do fechamento e linha de status (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Uma <b>linha de status com o número do fechamento</b>, gravada junto com ele. Fechamento sem linha ou com número diferente do fechamento = REPROVADO. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-011</span><span class="ct-title">Depois da rotina de consolidação, as averbações do fechamento Nacional saem da tabela aberta e aparecem nas consolidadas</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 / medição de sucesso (EXECUTAR SE: a rotina de consolidação rodou depois do CT-AJF-009; DC5)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta do CT-AJF-009 (fechamento por serviço Nacional) e averbações da conta lidas antes do fechamento.</li></ul>
+      <h4>Passos</h4><ol><li>Ler as averbações da conta nas tabelas aberta e consolidada antes do fechamento (N4).</li><li>Aguardar a execução da rotina de consolidação (N4) — se não rodar em tempo razoável, pedir ao desenvolvimento que a dispare (DC5).</li><li>Ler as averbações da conta nas duas tabelas depois da rotina.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Todas as averbações da conta estão nas <b>consolidadas</b>, <b>nenhuma presa na tabela aberta</b> — cenário que o card quer evitar (#9221). Averbação que permanece aberta depois da rotina = REPROVADO. Rotina que não rodou = PENDENTE com o motivo. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-012</span><span class="ct-title">Depois da rotina de consolidação, as averbações do fechamento Internacional saem da tabela aberta e aparecem nas consolidadas</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (módulo Internacional; EXECUTAR SE: a rotina rodou depois do CT-AJF-010)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta do CT-AJF-010 e averbações lidas antes.</li></ul>
+      <h4>Passos</h4><ol><li>Ler as averbações antes do fechamento (N4).</li><li>Aguardar a rotina de consolidação (DC5).</li><li>Ler as averbações depois.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Averbações nas <b>consolidadas</b> e <b>nenhuma presa na aberta</b>. Averbação que permanece aberta = REPROVADO. Rotina que não rodou = PENDENTE com o motivo. Evidência: leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-013</span><span class="ct-title">Fechamento por serviço de AXA (e do CITNET): continua com uma só linha de status, sem duplicar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 e CA-04 (regressão: a AXA/CITNET já recebia a linha; discriminador contra linha duplicada)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta de seguradora AXA, Nacional (uma conta por fechamento).</li></ul>
+      <h4>Passos</h4><ol><li>Ler antes: conta aberta e sem linha (N2).</li><li>Fechar a conta por serviço (N1).</li><li>Contar as linhas de status do lote do fechamento (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Existe <b>exatamente uma linha</b> de status para o fechamento. Linha duplicada (a API grava e outro processo grava de novo) ou ausente = REPROVADO. Evidência: contagem de linhas; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-013"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-014</span><span class="ct-title">Falha na gravação da linha de status: o fechamento inteiro é desfeito e nada fica gravado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA-03 (negativo; EXECUTAR SE: cenário de falha montado com o desenvolvimento, DC5; plano de testes do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Cenário de falha na gravação da linha montado com o desenvolvimento no card (DC5). Conta aberta, uma só para este CT.</li></ul>
+      <h4>Passos</h4><ol><li>Ler antes: conta aberta, sem fechamento e sem linha (N2).</li><li>Fechar a conta por serviço com o cenário de falha ativo (N1) e anotar a resposta exata.</li><li>Ler depois: registro do fechamento, ajuste, linha e carimbo das averbações (N2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A chamada devolve <b>erro claro</b> e a conta continua <b>aberta, sem registro de fechamento, sem ajuste, sem linha e com as averbações sem carimbo</b> (nada gravado). Fechamento gravado sem a linha, ou gravado pela metade = REPROVADO. Sem como provocar a falha = PENDENTE com o motivo (DC5). Evidência: resposta e leituras antes e depois; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-014"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-015</span><span class="ct-title">Observação do RCV: o que acontece com as averbações do RCV fechado por serviço (achado levado a Produtos, sem veredito sobre o card)</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Observação — DC3 (referência: o CITWEB sem lote move o RCV na hora; o critério escrito do card cita Nacional e Internacional)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta RCV aberta com averbações (leitura em banco; ramo 59).</li></ul>
+      <h4>Passos</h4><ol><li>Ler as averbações da conta antes do fechamento (N4).</li><li>Fechar a conta por serviço (N1) e ler as averbações depois da chamada e depois da rotina de consolidação (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Registrar <b>onde ficam as averbações do RCV</b> (aberta ou consolidada) e se a linha de status foi gravada. O resultado vai a Produtos no resultado do card; <b>não reprova o card</b> por si só (DC3). Divergência do comportamento de hoje do CITWEB é anotada como achado. Evidência: leituras; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-015"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Sem ajuste: comportamento de hoje preservado (Batch e CITNET)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-016</span><span class="ct-title">Fechamento sem ajuste (como o CITNET chama hoje): total e registro iguais ao de hoje, sem ajuste gravado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA-04 (plano de testes do card: sem ajuste = comportamento atual; CITNET)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta aberta fechada pela chamada sem ajuste, na forma de hoje (sem campos de ajuste); total esperado pelo resumo sem ajuste.</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo sem ajuste e anotar o total (N1).</li><li>Fechar a mesma conta sem os campos de ajuste (N1).</li><li>Ler o registro do fechamento (N2): total, ajuste, sinal e motivo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Fechamento conclui como hoje: <b>total igual ao do resumo sem ajuste</b> e <b>ajuste, sinal e motivo vazios ou zerados</b>, como nos fechamentos de antes do card. Total diferente, ajuste gravado sem ter sido informado, ou erro novo = REPROVADO. Evidência: resposta e leitura; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-016"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-017</span><span class="ct-title">Chamada sem ajuste do fechamento automático (CITWEB.Batch): sem regressão no resumo e no fechamento</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — CA-04 (plano de testes do card: sem ajuste inalterado para o Batch)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Conta elegível ao fechamento automático (identidade de serviço, como o Batch chama) e total esperado pela regra de hoje.</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo e o fechamento sem ajuste como o Batch chama (N1).</li><li>Ler o registro do fechamento e a linha de status (N2).</li><li>Comparar com um fechamento automático anterior à mudança, da mesma seguradora.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Resultado <b>igual ao de antes da mudança</b> (mesmo total, mesma forma de registro) <b>mais</b> a linha de status do lote. Qualquer regressão no total, no registro ou na resposta = REPROVADO. Evidência: respostas e leituras; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-017"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-AJF-018</span><span class="ct-title">Exploratório (15 a 30 min): ajuste zero, ajuste com motivo vazio, ajuste muito grande, sinal inconsistente, duas chamadas simultâneas e conta já fechada</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — NOR_QA_002 seção 11 (inclui a observação do controle de prévia, DC4)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança publicada e massa dos CTs anteriores. Guiado por risco: ajuste zero, ajuste sem motivo, valor maior que o prêmio, sinal fora do esperado, duas chamadas iguais ao mesmo tempo, conta já fechada, conta de perfil particular (prêmio mínimo proporcional).</li></ul>
+      <h4>Passos</h4><ol><li>Chamar o resumo e o fechamento com cada variação (N1).</li><li>Conferir se há fechamento ou linha duplicados e se a resposta é clara (N2).</li><li>Registrar qualquer erro técnico sem tratamento ou valor divergente.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem fechamento duplicado, sem erro técnico sem tratamento e sem total incoerente. O que divergir do comportamento de hoje do CITWEB é registrado como observado (regras do card que não estão escritas, como ajuste sem motivo, são levadas a Produtos). Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.» Evidência: respostas das ocorrências; anexos ao CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa depois do Gate 2 de Produtos e com o card em Pronto para homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-AJF-018"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-01 — O fechamento por serviço grava o ajuste (valor, sinal e motivo) e a fatura sai com o valor confirmado</td><td>CT-AJF-005 · CT-AJF-006 · CT-AJF-007 · CT-AJF-008</td><td>Pendente</td></tr><tr><td>CA-02 — O cálculo por serviço (resumo) considera o mesmo ajuste</td><td>CT-AJF-001 · CT-AJF-002 · CT-AJF-003 · CT-AJF-004 · CT-AJF-007</td><td>Pendente</td></tr><tr><td>CA-03 — Todo fechamento por serviço gera a linha de status do lote na mesma transação (averbações consolidadas pela rotina de hoje)</td><td>CT-AJF-009 · CT-AJF-010 · CT-AJF-011 · CT-AJF-012 · CT-AJF-013 · CT-AJF-014 · CT-AJF-015</td><td>Pendente</td></tr><tr><td>CA-04 — Chamadas sem ajuste continuam com o comportamento atual (CITNET e CITWEB.Batch)</td><td>CT-AJF-013 · CT-AJF-016 · CT-AJF-017</td><td>Pendente</td></tr><tr><td>Plano de testes do card — ajuste positivo e negativo · resumo = fechamento · sem ajuste inalterado · linha para qualquer seguradora · consolidação Nacional e Internacional · falha na linha</td><td>CT-AJF-001 · CT-AJF-002 · CT-AJF-003 · CT-AJF-005 · CT-AJF-006 · CT-AJF-007 · CT-AJF-009 · CT-AJF-010 · CT-AJF-011 · CT-AJF-012 · CT-AJF-014 · CT-AJF-016 · CT-AJF-017</td><td>Pendente</td></tr><tr><td>Monitoramento do card — registro das chamadas com o ajuste recebido, sem dado sensível</td><td>CT-AJF-008</td><td>Pendente</td></tr><tr><td>Medição de sucesso — mesmo ajuste e mesmo total de hoje; averbações consolidadas pelo lote</td><td>CT-AJF-003 · CT-AJF-007 · CT-AJF-011 · CT-AJF-012</td><td>Pendente</td></tr><tr><td>Exploratório e observação (NOR_QA_002 seção 11; DC3 e DC4)</td><td>CT-AJF-015 · CT-AJF-018</td><td>Pendente</td></tr><tr><td>Critérios técnicos do DoD do card (testes unitários e de integração, PR com 2 aprovadores, evidência anexada, homologação em RELEASE)</td><td>— não geram CT: processo/engenharia, garantidos fora da homologação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 4 critérios de aceite funcionais do card, o plano de testes, o monitoramento e a medição de sucesso do próprio card mapeados a CTs (100%), com oráculo na resposta da chamada, na leitura do banco (registro do fechamento, linha de status e averbações consolidadas), no modal de ajuste do CITWEB (referência do card) e no registro das chamadas, mais discriminadores (resumo não grava; uma só linha de status), regressão e exploratório. Os critérios técnicos do DoD (testes unitários, PR, RELEASE) ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto). O CT de falha na linha (014) e os de consolidação (011 e 012) dependem de cenário e de rotina acertados com o desenvolvimento.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Mudança não publicada em homologação (card em New, sem tarefa nem PR; depende da identidade de serviço do card irmão #10232) no início da execução</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e a mudança publicada (DoD do dev); antes disso, espera legítima, sem veredito; depois, ajuste ignorado = REPROVADO.</td></tr><tr><td>Não haver jeito de provocar a falha na gravação da linha de status no HML sem alterar serviço</td><td>Alta</td><td>Alta</td><td>Cenário montado com o desenvolvimento no card (DC5); sem ele, CT-AJF-014 fica PENDENTE com o motivo, nunca aprovado por «não deu erro».</td></tr><tr><td>Rotina de consolidação não rodar em tempo razoável no HML</td><td>Média</td><td>Média</td><td>CT-AJF-011 e 012 ficam PENDENTES com o motivo, ou o desenvolvimento dispara a rotina (DC5); nunca aprovados sem a leitura das averbações consolidadas.</td></tr><tr><td>Linha de status duplicada: a API passa a gravar e a contingência do CITWEB grava de novo</td><td>Média</td><td>Alta</td><td>CT-AJF-013 conta as linhas de um fechamento de AXA/CITNET; mais de uma = REPROVADO.</td></tr><tr><td>Aprovar o ajuste por «o total mudou» sem provar sinal, valor, motivo e ordem de cálculo</td><td>Média</td><td>Alta</td><td>CT-AJF-001 a 003 e 005 a 007 exigem o número exato, o sinal e a comparação com o modal do CITWEB; fechamento só vale com a leitura do registro.</td></tr><tr><td>Resumo com ajuste fechar a conta ou gravar o ajuste sem querer</td><td>Baixa</td><td>Alta</td><td>CT-AJF-004 lê o banco antes e depois do resumo; fechamento ou ajuste gravado pelo resumo = REPROVADO.</td></tr><tr><td>Conta usada em um CT deixa de servir de massa nos seguintes (já fechada)</td><td>Alta</td><td>Baixa</td><td>Uma conta por CT de fechamento, estado conferido antes de cada chamada; massa montada pela tela quando faltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (11/12/2026) · Sprint 21 · card em New · plano para o Gate 2 de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
