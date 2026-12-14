@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10266 · Origem da averbação NDD no cadastro de apólices (Nacional)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10266 · Sprint 21 Sustentação</span>
+    <h1>Cadastro de apólices (Nacional): inclusão da origem de averbação NDD — ramos RCTR-C, RCA-C, TN e RCTA-C</h1>
+    <div class="sub">CITWEB Nacional — Cadastros › Apólice · ramos 54, 56, 21 e 58 (RC-DC e RCV como paridade/regressão) · tenant ZURICH (regressão AXA) · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (14/12/2026) — card da Sustentação: sem aprovação de Produtos; plano liberado e nenhum CT executado (a execução começa com o card em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">14</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">14</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">9/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 14 executados · 14 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>14 CTs</strong> (9×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 14, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 14}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No cadastro de apólices do módulo Nacional, o campo «Origem da Averbação» hoje oferece AT&M, CITNET, CONVERSOR, DIGITAÇÃO e CTE. O cliente do tenant ZURICH usa o extrator NDD e precisa que «NDD» seja uma opção, nos ramos RCTR-C, RCA-C, Transporte Nacional e RCTA-C, para identificar as averbações feitas por esse extrator. Hoje a opção NDD só existe no tenant AXA.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Que a opção NDD aparece na lista, em cada um dos quatro ramos (edição de apólice existente e inclusão de apólice nova); que, ao escolher NDD e salvar, a apólice é gravada e, ao ser aberta de novo, mostra NDD; que trocar a origem de volta funciona; que as opções que já existiam continuam funcionando; e que o AXA e o RCV não mudam por causa dessa alteração.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está em planejamento e a execução começa quando for liberado para homologação. Por ser da Sustentação, o plano não precisa de aprovação de Produtos. Ressalva já medida: no ambiente de testes de ZURICH nenhuma apólice usa NDD hoje; no AXA já existem apólices com NDD gravada, o que mostra que a gravação do valor já funciona onde a opção existe.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem cadastra apólices de transporte nacional no tenant ZURICH passa a poder marcar NDD como origem das averbações, e a apólice guarda essa escolha.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada a decidir por enquanto.</b> Duas escolhas da QA, que Produtos pode ajustar ao ler o plano: (1) o RC-DC (55), gêmeo do RCTR-C que o card não cita, deve ter o mesmo comportamento do RCTR-C, como já é no AXA; (2) a opção vale para ZURICH — se o dev liberar também para outros clientes, não reprovamos por isso.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional › Cadastros › Apólice</b> (tela Dados da Apólice), campo <b>Origem da Averbação</b>. Hoje a lista oferece AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO e CTE (print do chamado de 11/11/2026); a opção <b>NDD</b> existe apenas no tenant AXA. O pedido nasceu no tenant <b>ZURICH</b>: a lista precisa passar a trazer <b>NDD</b> para identificar as averbações feitas pelo extrator NDD.</td></tr><tr><th>Card</th><td>BUG-10266 — «Inclusão da origem de averbação NDD no cadastro de apólices do módulo Nacional» · board SUSTENTAÇÃO (CITWEB Sustentação) · estado <b>In Planning</b> · sem tarefas filhas · 2 critérios de aceite (CA01 e CA02) · origem: chamado de cliente de 11/11/2026; a integração automática das averbações NDD × CITWEB foi desmembrada para outro chamado e está <b>fora</b> deste card.</td></tr><tr><th>Escopo de ramos</th><td>Ramos nacionais <b>54</b> (RCTR-C), <b>56</b> (RCA-C), <b>21</b> (TN — Transporte Nacional) e <b>58</b> (RCTA-C), os quatro do card. Tratados à parte: <b>55</b> (RC-DC, gêmeo sincronizado do 54 — paridade, DC2) e <b>59</b> (RCV — regressão, fora do pedido).</td></tr><tr><th>Tipo de fluxo</th><td><b>Bug da Sustentação — sem aprovação de Produtos</b>: plano publicado e liberado para execução; a execução começa quando o card estiver em Pronto para homologação / Em homologação.</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No cadastro de apólices do módulo Nacional, o campo <b>Origem da Averbação</b> diz por qual caminho as averbações chegam à apólice (digitação, CITNET, conversor, CTE, AT&amp;M…). O cliente do tenant ZURICH usa o extrator NDD e precisa que <b>NDD</b> seja uma das opções, para identificar corretamente essas averbações. Os critérios do card são dois: (CA01) ao abrir o campo, em apólice de RCTR-C, RCA-C, TN ou RCTA-C, a opção NDD está na lista; (CA02) ao escolher NDD e salvar a apólice, a informação é gravada corretamente.</p><p>O plano julga o <b>resultado visível</b>: a lista aberta na tela de cada ramo, a mensagem de gravação, a apólice <b>reaberta</b> depois de salva mostrando NDD, e a conferência somente leitura do valor gravado. Como a tela só seleciona na lista um valor que exista nela, uma origem gravada que a lista não conhece reabre como se fosse outra — por isso a releitura depois de salvar é o oráculo central do CA02. A regressão cobre as origens que já existiam, o tenant AXA (que já tem NDD) e o RCV.</p>
+  <div class="warn-box"><b>Verificação de DoR (14/12/2026).</b> Descrição (campo de reprodução do Bug: história, contexto, o que fazer, fora de escopo, critérios de aceite, DoR/DoD) e os 2 critérios de aceite lidos por inteiro; card sem tarefas filhas; único comentário é de automação (não traz informação de negócio). <b>Tags:</b> o card não tem tags; seguradora e sistema foram inferidos do próprio texto (tenant ZURICH no contexto; módulo Nacional do CITWEB). <b>Ramos declarados:</b> RCTR-C, RCA-C, TN e RCTA-C. Os critérios têm oráculo observável: opção NDD na lista aberta na tela e origem NDD ao reabrir a apólice depois de salva. <b>Não é débito técnico:</b> há mudança visível ao usuário (nova opção de cadastro). <b>Bug sem a tag DEFEITO:</b> segue o fluxo de Bug, com plano e sem aprovação de Produtos. A base de conhecimento (features, regras do sistema, cadastro atual e a origem NDD que o AXA já usa) cobre o tema: nenhuma dúvida de negócio a escalar; as inferências estão nas decisões abaixo.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — card em Pronto para homologação:</b> O card está em <b>In Planning</b>. A execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação); estados de desenvolvimento são espera legítima, sem veredito. <b>Bug da Sustentação: sem aprovação de Produtos</b> — nada mais a aguardar além do estado do card e da pré-verificação do ambiente.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DC1</b></td><td><b>Em qual tenant a opção NDD é julgada</b></td><td>O pedido veio do tenant <b>ZURICH</b>. <b>Posição do QA:</b> o veredito é dado em <b>ZURICH</b> (lista e gravação nos quatro ramos). O tenant <b>AXA</b>, que já oferece NDD, entra como regressão (CT-NDD-013). Se o dev liberar NDD só para ZURICH ou para todos os tenants, ambos cumprem o card; a QA <b>registra</b> o que observar nos demais tenants, sem veredito sobre ausência — verificar «outros clientes» é tarefa de levantamento do dev descrita no card.</td></tr><tr><td><b>DC2</b></td><td><b>Ramo 55 (RC-DC) e RCV (59)</b></td><td>O card cita quatro ramos. O RC-DC (55) é o gêmeo sincronizado do RCTR-C (54) e, no AXA, já oferece NDD junto com o 54. <b>Posição do QA:</b> paridade — o RC-DC também deve listar e gravar NDD (CT-NDD-011, P2); se o dev decidir deixá-lo de fora, o CT é registrado como divergência para o card e o dev confirma. O RCV (59) <b>não</b> é pedido: o NDD do RCV segue controlado por um indicativo próprio; o CT-NDD-014 só garante que a correção não mexe nisso.</td></tr><tr><td><b>DC3</b></td><td><b>Como o QA lê «a informação deve ser persistida corretamente» (CA02)</b></td><td><b>Posição do QA:</b> persistida = (a) o sistema confirma a gravação, (b) ao <b>reabrir a apólice pela tela</b> o campo Origem da Averbação mostra <b>NDD</b>, e (c) a conferência somente leitura da base mostra o valor <b>NDD</b> na apólice. A mensagem de sucesso sozinha não é oráculo. Origem diferente de NDD depois de reabrir = REPROVADO.</td></tr><tr><td><b>DC4</b></td><td><b>Massa e restauração</b></td><td>A origem é um cadastro da apólice. <b>Posição do QA:</b> usar apólice de teste da QA no tenant ZURICH (criada pela tela quando não houver própria); registrar a origem original antes de cada CT e <b>restaurá-la</b> ao final (a restauração é também a prova de que trocar a origem funciona). Nada é escrito direto no banco; a base é só leitura.</td></tr><tr><td><b>DC5</b></td><td><b>Fora do card: o que a origem NDD faz depois</b></td><td>A integração automática entre o extrator NDD e o CITWEB é outro chamado. <b>Posição do QA:</b> este plano não testa averbação vinda do NDD nem qualquer comportamento posterior à escolha da origem; só cadastro e gravação.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Opção NDD na lista Origem da Averbação, no cadastro de apólice do tenant ZURICH, nos ramos 54 (RCTR-C), 56 (RCA-C), 21 (TN) e 58 (RCTA-C), na edição de apólice existente e na inclusão de apólice nova (CA01).</li><li>Gravação da origem NDD e releitura da apólice: tela e valor gravado (CA02); troca de NDD por outra origem e volta (restauração da massa).</li><li>Paridade do RC-DC (55) com o RCTR-C (54) e regressão: origens que já existiam continuam selecionáveis e gravam, o tenant AXA mantém NDD, o RCV não muda.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li>Integração automática das averbações entre o extrator NDD e o CITWEB (outro chamado) e qualquer efeito posterior da origem NDD sobre averbação, conversor ou fatura.</li><li>Levantamento de «outros clientes» que precisam de NDD: entrega do dev; a QA só registra o que observar (DC1).</li><li>Produção: nenhum CT é executado em produção (N/A). Versão, branch ou publicação do dev: a QA testa o que está no HML e julga o resultado.</li><li>CITNET (módulo do segurado) e demais ramos (internacionais, RCV): fora do pedido; o RCV só tem regressão (CT-NDD-014).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Plano de 14/12/2026:</b> nenhum CT foi executado por este plano e o card está em <b>In Planning</b>. <b>Medido em 14/12/2026 (somente leitura):</b> no cadastro atual do tenant ZURICH não existe nenhuma apólice nacional com origem NDD (os valores gravados são AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO e CIT CLIENTE), e há massa de sobra nos quatro ramos (21, 54, 56 e 58) e no 55; no tenant AXA há apólices 54 e 55 com origem NDD gravada, o que prova que a gravação do valor NDD já funciona onde a opção existe. O fluxo de navegação (Cadastros › Apólice › ramo) está mapeado em tela no projeto; rótulos, ordem exata da lista e mensagens exatas são registrados na execução como observados em ZURICH. Números de apólice vão para o guia privado.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB Nacional, tenant ZURICH (e AXA para o CT-NDD-013); endereços no arquivo de ambiente do time. Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (interrompe sem veredito e retoma quando voltar).</li><li><b>Usuário</b> — Usuário de QA com perfil de gestor no tenant ZURICH (acesso a Cadastros › Apólice). Falta de usuário ou senha é massa: a QA cria ou ajusta pelo próprio sistema (credencial nunca em documento).</li><li><b>Banco do HML — somente leitura</b> — A conferência do valor gravado é feita por consulta somente leitura (as consultas ficam no guia privado de execução, não neste documento público). A QA nunca escreve dado de negócio no banco; a massa é montada pela tela.</li><li><b>Massa por ramo</b> — Em ZURICH, uma apólice de teste vigente para cada ramo (54, 55, 56, 21 e 58), com a origem original registrada antes do CT; para a inclusão (CT-NDD-005), os dados mínimos de uma apólice nova (segurado, filial, vigência) já cadastrados pela tela.</li><li><b>Origens existentes</b> — Ao menos uma apólice de ZURICH com origem diferente de NDD para cada valor já existente (AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO) para o CT-NDD-012; no AXA, uma apólice 54 com NDD já gravada para o CT-NDD-013.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li>Login do HML do tenant (única URL digitada) → tile <b>Nacional</b> → menu <b>Cadastros</b> → passar o mouse em <b>Apólice</b> → clicar no ramo (RCTR-C, RCA-C, Transporte Nacional ou RCTA-C; RC-DC pelo seu próprio item) — sempre por clique.</li><li>A tela Dados da Apólice abre em moldura própria: escolher a <b>Filial</b>, digitar o <b>número da apólice</b> e aguardar o carregamento (esperar o indicador de carregando sumir antes de qualquer clique).</li><li>Campo <b>Origem da Averbação</b> (Dados Básicos): abrir a lista e capturar todas as opções; selecionar NDD; clicar em <b>Atualizar</b> (gravar a apólice) e capturar a mensagem exata.</li><li>Releitura pela tela: sair da apólice, consultar de novo a mesma filial/número e capturar o campo Origem da Averbação já carregado (oráculo do CA02).</li><li>Conferência somente leitura da base (consulta no guia privado): origem gravada da apólice, antes e depois.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice ramo 54 (RCTR-C), ZURICH:</b> apólice de teste da QA, vigente; origem original registrada (ex.: CONVERSOR ou DIGITAÇÃO).</li><li><b>Apólice ramo 56 (RCA-C), ZURICH:</b> apólice de teste, vigente; origem original registrada.</li><li><b>Apólice ramo 21 (TN), ZURICH:</b> apólice de teste, vigente; origem original registrada.</li><li><b>Apólice ramo 58 (RCTA-C), ZURICH:</b> apólice de teste, vigente; origem original registrada.</li><li><b>Apólice ramo 55 (RC-DC), ZURICH:</b> gêmea do 54 de teste (sincronizada) ou apólice 55 existente de baixa criticidade; origem original registrada.</li><li><b>Apólice nova do ramo 54, ZURICH:</b> criada pela tela no CT-NDD-005 com origem NDD; fica como massa da QA.</li><li><b>Apólice 54 e 55 no AXA:</b> apólice com origem NDD já gravada (existente no HML do AXA) para a releitura do CT-NDD-013; somente leitura, sem salvar.</li><li><b>Apólice RCV (59), ZURICH:</b> qualquer apólice RCV vigente; somente abrir a lista (CT-NDD-014), sem salvar.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente e registro da origem original de cada apólice de teste (tela e consulta somente leitura).</li><li>Grupo A (CT-NDD-001 a 005) só abre a lista e, na inclusão, grava a apólice nova; depois Grupo B (006 a 010) em cada ramo: selecionar NDD, gravar, reabrir, conferir e restaurar a origem original; por último Grupo C (011 a 014).</li><li>Cada CT usa a sua própria apólice de teste; o CT-NDD-010 parte da apólice que o CT-NDD-006 deixou com NDD.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — A opção NDD aparece na lista Origem da Averbação, nos 4 ramos e na inclusão (CA01)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-001</span><span class="ct-title">RCTR-C (ramo 54): a lista Origem da Averbação traz a opção NDD, mantendo as opções que já existiam</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 (ramo 54, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Apólice de teste do ramo 54 da massa, vigente. Nada é salvo neste CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) para a apólice de teste do ramo 54; esperar o carregamento.</li><li>Abrir a lista do campo Origem da Averbação e capturar todas as opções, na ordem em que aparecem.</li><li>Conferir que as cinco opções que já existiam (AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO e CTE) continuam na lista e que <b>NDD</b> é uma opção selecionável (selecionar sem gravar e capturar o campo).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista traz <b>NDD</b> além de AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO e CTE; NDD pode ser selecionada. Lista sem NDD = <b>REPROVADO</b> (CA01 não entregue). Evidência: captura da lista aberta e do campo com NDD selecionado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-002</span><span class="ct-title">RCA-C (ramo 56): a lista Origem da Averbação traz a opção NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 (ramo 56, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Apólice de teste do ramo 56 da massa, vigente. Nada é salvo neste CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) para a apólice de teste do ramo 56 (RCA-C).</li><li>Abrir a lista do campo Origem da Averbação e capturar todas as opções.</li><li>Conferir as opções já existentes e que NDD é selecionável (selecionar sem gravar; capturar).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista traz <b>NDD</b> além das opções que já existiam; NDD é selecionável. Sem NDD = <b>REPROVADO</b>. Evidência: capturas da lista e do campo com NDD.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-003</span><span class="ct-title">TN — Transporte Nacional (ramo 21): a lista Origem da Averbação traz a opção NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 (ramo 21, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Apólice de teste do ramo 21 da massa, vigente. Nada é salvo neste CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) para a apólice de teste do ramo 21 (Transporte Nacional).</li><li>Abrir a lista do campo Origem da Averbação e capturar todas as opções.</li><li>Conferir as opções já existentes e que NDD é selecionável (selecionar sem gravar; capturar).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista traz <b>NDD</b> além das opções que já existiam; NDD é selecionável. Sem NDD = <b>REPROVADO</b>. Evidência: capturas da lista e do campo com NDD.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-004</span><span class="ct-title">RCTA-C (ramo 58): a lista Origem da Averbação traz a opção NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 (ramo 58, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Apólice de teste do ramo 58 (RCTA-C) da massa, vigente. Nada é salvo neste CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) para a apólice de teste do ramo 58 (RCTA-C; confirmar no título da tela «RCTA-C»).</li><li>Abrir a lista do campo Origem da Averbação e capturar todas as opções.</li><li>Conferir as opções já existentes e que NDD é selecionável (selecionar sem gravar; capturar).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista traz <b>NDD</b> além das opções que já existiam; NDD é selecionável. Sem NDD = <b>REPROVADO</b>. Evidência: capturas da lista e do campo com NDD.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-005</span><span class="ct-title">Inclusão de apólice nova (ramo 54): a lista já traz NDD e a apólice nasce com origem NDD</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA01 e CA02 (inclusão, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Dados mínimos de apólice nova do ramo 54 (segurado, filial, vigência, tipo de averbação, responsável) preparados pela tela; número da apólice nova ainda não existente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de apólice do ramo 54 em modo de inclusão (número novo, ainda não cadastrado) e preencher os dados obrigatórios.</li><li>Abrir a lista Origem da Averbação, capturar e selecionar <b>NDD</b>.</li><li>Clicar em Atualizar (gravar); capturar a mensagem; reabrir a apólice pela consulta (filial e número) e capturar o campo Origem da Averbação; conferir o valor gravado na base (somente leitura).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista da inclusão traz <b>NDD</b>; a apólice é gravada com sucesso (mensagem capturada com o texto exato) e, ao reabrir, o campo mostra <b>NDD</b>; a base mostra o valor NDD. Sem NDD na lista, falha ao gravar ou origem diferente ao reabrir = <b>REPROVADO</b>. Evidência: lista, mensagem, apólice reaberta e conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo B — NDD é gravado e reaparece ao reabrir a apólice (CA02)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-006</span><span class="ct-title">RCTR-C (54): selecionar NDD e salvar grava a origem; ao reabrir a apólice o campo mostra NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA02 (ramo 54, ZURICH; DC3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de teste do ramo 54 (a mesma do CT-NDD-001); origem original registrada (tela e base). Teardown: restaurar a origem original ao final.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) e registrar a origem atual do campo e o valor na base (somente leitura).</li><li>Selecionar <b>NDD</b>, clicar em Atualizar e capturar a mensagem exibida (texto exato).</li><li>Sair da apólice, consultar de novo a mesma filial e número, capturar o campo Origem da Averbação e conferir o valor na base (somente leitura).</li><li>Restaurar a origem original (selecionar, Atualizar) e conferir que ela voltou, na tela e na base; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O sistema confirma a gravação; ao reabrir, o campo mostra <b>NDD</b> e a base mostra NDD; depois da restauração, o campo e a base voltam à origem original. Campo reaberto mostrando outra origem (por exemplo a primeira da lista), base sem NDD ou erro ao gravar = <b>REPROVADO</b> (o dev precisa tratar também o carregamento da apólice). Evidência: mensagem, apólice reaberta com NDD, conferência e restauração.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-007</span><span class="ct-title">RCA-C (56): selecionar NDD e salvar grava a origem; ao reabrir a apólice o campo mostra NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA02 (ramo 56, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de teste do ramo 56 (a mesma do CT-NDD-002); origem original registrada. Teardown: restaurar a origem original.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) e registrar a origem atual (tela e base).</li><li>Selecionar <b>NDD</b>, Atualizar, capturar a mensagem.</li><li>Reabrir a apólice pela consulta, capturar o campo e conferir o valor na base (somente leitura).</li><li>Restaurar a origem original e conferir (tela e base).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Gravação confirmada; ao reabrir, o campo e a base mostram <b>NDD</b>; restauração devolve a origem original. Outra origem ao reabrir, base sem NDD ou erro = <b>REPROVADO</b>. Evidência: mensagem, apólice reaberta, conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-008</span><span class="ct-title">TN (21): selecionar NDD e salvar grava a origem; ao reabrir a apólice o campo mostra NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA02 (ramo 21, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de teste do ramo 21 (a mesma do CT-NDD-003); origem original registrada. Teardown: restaurar a origem original.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) e registrar a origem atual (tela e base).</li><li>Selecionar <b>NDD</b>, Atualizar, capturar a mensagem.</li><li>Reabrir a apólice pela consulta, capturar o campo e conferir o valor na base (somente leitura).</li><li>Restaurar a origem original e conferir (tela e base).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Gravação confirmada; ao reabrir, o campo e a base mostram <b>NDD</b>; restauração devolve a origem original. Outra origem ao reabrir, base sem NDD ou erro = <b>REPROVADO</b>. Evidência: mensagem, apólice reaberta, conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-009</span><span class="ct-title">RCTA-C (58): selecionar NDD e salvar grava a origem; ao reabrir a apólice o campo mostra NDD</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — CA02 (ramo 58, ZURICH)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de teste do ramo 58 (a mesma do CT-NDD-004); origem original registrada. Teardown: restaurar a origem original.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) e registrar a origem atual (tela e base).</li><li>Selecionar <b>NDD</b>, Atualizar, capturar a mensagem.</li><li>Reabrir a apólice pela consulta, capturar o campo e conferir o valor na base (somente leitura).</li><li>Restaurar a origem original e conferir (tela e base).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Gravação confirmada; ao reabrir, o campo e a base mostram <b>NDD</b>; restauração devolve a origem original. Outra origem ao reabrir, base sem NDD ou erro = <b>REPROVADO</b>. Evidência: mensagem, apólice reaberta, conferência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-010</span><span class="ct-title">Trocar a origem de NDD para outra e salvar: NDD não fica «grudado» na apólice</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional de borda — troca de origem (CA02)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice 54 do CT-NDD-006 deixada com origem NDD (se o CT-NDD-006 já restaurou, repetir a gravação com NDD antes deste CT). Origem alvo: uma das já existentes (por exemplo CITNET).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) da apólice com NDD gravado e confirmar que o campo abre com NDD.</li><li>Selecionar outra origem (por exemplo CITNET), Atualizar e capturar a mensagem.</li><li>Reabrir a apólice, capturar o campo e conferir o valor na base (somente leitura); restaurar a origem original ao final.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Depois de salvar, o campo e a base mostram a <b>nova origem</b> (não NDD); nenhum resíduo de NDD. NDD continuando na apólice ou erro ao gravar = <b>REPROVADO</b>. Evidência: capturas antes, mensagem e apólice reaberta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-010"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo C — Paridade com o RC-DC e regressão: origens existentes, AXA e RCV</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-011</span><span class="ct-title">RC-DC (55), gêmeo do RCTR-C: a lista traz NDD e a origem NDD é gravada e reaparece ao reabrir (paridade com o 54)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — paridade (DC2); mesmo oráculo dos CT-NDD-001 e 006</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de teste do ramo 55 (RC-DC) em ZURICH; origem original registrada. Teardown: restaurar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela do RC-DC (menu Cadastros › Apólice › RC-DC) e a apólice de teste; capturar a lista Origem da Averbação.</li><li>Selecionar <b>NDD</b>, Atualizar, capturar a mensagem; reabrir a apólice, capturar o campo e conferir o valor na base (somente leitura).</li><li>Restaurar a origem original e conferir.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmo resultado do RCTR-C: lista com <b>NDD</b>, gravação confirmada, campo e base com NDD ao reabrir. Se o RC-DC não oferecer NDD, o CT é registrado como <b>divergência de paridade</b> (REPROVADO até o dev confirmar que o 55 fica de fora, DC2). Evidência: lista, mensagem, apólice reaberta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-012</span><span class="ct-title">Regressão: apólice com origem que já existia abre selecionada nessa origem e continua gravando</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — origens existentes (AT&amp;M, CITNET, CONVERSOR, DIGITAÇÃO) em ZURICH</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Em ZURICH, uma apólice de teste do ramo 54 para cada uma das origens CONVERSOR e DIGITAÇÃO (e, se houver, AT&amp;M e CITNET); origem registrada antes.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) de cada apólice e capturar o campo Origem da Averbação já carregado (deve mostrar a origem gravada, não o primeiro item da lista).</li><li>Em uma delas, gravar sem alterar a origem (Atualizar) e reabrir; capturar o campo e conferir o valor na base (somente leitura).</li><li>Trocar para outra origem já existente, gravar, reabrir, conferir; restaurar a original.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada apólice abre com <b>a sua origem gravada</b>; gravar sem mudar mantém a mesma origem; trocar entre origens existentes grava e reabre corretamente. Origem trocada sozinha ao abrir ou ao gravar = <b>REPROVADO</b> (regressão da correção). Evidência: capturas por apólice.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-013</span><span class="ct-title">Regressão no AXA: NDD continua na lista e apólice com NDD já gravado abre com NDD</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — tenant AXA (já tem NDD; DC1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant AXA. Apólice do ramo 54 com origem NDD já gravada (massa existente). Somente leitura: nada é salvo.</li></ul>
+      <h4>Passos</h4><ol><li>No tenant AXA, abrir (Nacional › Cadastros › Apólice › ramo: Filial, número da apólice, carregar) da apólice 54 com NDD; capturar o campo Origem da Averbação carregado.</li><li>Abrir a lista e capturar as opções; repetir para um segundo ramo (56 ou 21) apenas para a lista.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice abre com <b>NDD</b> selecionado e a lista do AXA continua trazendo NDD nos ramos conferidos; sem alteração de comportamento no AXA. NDD sumindo da lista ou apólice abrindo com outra origem = <b>REPROVADO</b> (regressão). Evidência: capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-013"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-NDD-014</span><span class="ct-title">Regressão no RCV (59): a lista de origem não muda por causa desta correção</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — RCV fora do pedido (DC2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Tenant ZURICH. Apólice RCV vigente. Somente leitura: nada é salvo. Estado do indicativo da origem NDD do RCV lido na base (somente leitura) e registrado.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar na base (somente leitura) se o indicativo da origem NDD do RCV está ligado em ZURICH.</li><li>Abrir a tela de apólice do RCV (menu Cadastros › Apólice › RCV) e uma apólice; capturar a lista Origem da Averbação.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Se o indicativo estiver <b>desligado</b>, a lista do RCV <b>não</b> traz NDD (como antes); se estiver <b>ligado</b>, traz NDD (conforme o indicativo). NDD no RCV com o indicativo desligado = <b>REPROVADO</b> (a correção vazou para o ramo 59; regra de um ramo não vale para todos). Evidência: capturas da lista e do registro do indicativo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa na hora, com o card já em Em homologação. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-NDD-014"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA01 — Em apólice de RCTR-C, RCA-C, TN ou RCTA-C, a opção NDD está disponível na lista Origem da Averbação (tenant do pedido: ZURICH)</td><td>CT-NDD-001 · CT-NDD-002 · CT-NDD-003 · CT-NDD-004 · CT-NDD-005</td><td>Pendente</td></tr><tr><td>CA02 — Selecionar NDD e salvar a apólice persiste a informação corretamente (tela reaberta + valor gravado)</td><td>CT-NDD-005 · CT-NDD-006 · CT-NDD-007 · CT-NDD-008 · CT-NDD-009 · CT-NDD-010</td><td>Pendente</td></tr><tr><td>Decisão DC2 — Paridade do RC-DC (55), gêmeo sincronizado do RCTR-C</td><td>CT-NDD-011</td><td>Pendente</td></tr><tr><td>Regressão — origens que já existiam continuam abrindo, selecionáveis e gravando</td><td>CT-NDD-012</td><td>Pendente</td></tr><tr><td>Regressão — tenant AXA (já tem NDD) e RCV (fora do pedido)</td><td>CT-NDD-013 · CT-NDD-014</td><td>Pendente</td></tr><tr><td>Fora de escopo: integração automática das averbações NDD × CITWEB e levantamento de outros clientes (entregas do dev; sem CT)</td><td>—</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 2 critérios de aceite do card mapeados a CTs, com oráculo na <b>lista aberta na tela de cada ramo, na apólice reaberta pela consulta e no valor gravado (somente leitura)</b>, contraprova da regressão (origens existentes, AXA, RCV) e a decisão de paridade do RC-DC. A integração das averbações do NDD e o levantamento de outros clientes ficam fora por decisão do card (princípio zero do QA: CT exige oráculo no produto).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Apólice gravada com NDD reabre mostrando outra origem (a tela só seleciona valor que existe na lista) e um novo salvar sobrescreve a origem</td><td>Média</td><td>Alta</td><td>CT-NDD-006 a 009 e 005 releem a apólice pela tela e na base; CT-NDD-010 confere a troca.</td></tr><tr><td>NDD liberado só em parte dos ramos ou só na edição (não na inclusão)</td><td>Média</td><td>Alta</td><td>CT-NDD-001 a 004 por ramo e CT-NDD-005 na inclusão; CT-NDD-011 para o RC-DC.</td></tr><tr><td>Correção para ZURICH altera a lista dos demais tenants ou do RCV (generalização de uma regra de ramo/tenant)</td><td>Média</td><td>Média</td><td>CT-NDD-013 (AXA) e CT-NDD-014 (RCV); registro do que for observado nos demais tenants (DC1).</td></tr><tr><td>Origens já existentes passam a abrir ou gravar errado depois da mudança da lista</td><td>Baixa</td><td>Alta</td><td>CT-NDD-012 confere abertura, gravação sem mudança e troca entre origens existentes.</td></tr><tr><td>Massa de teste alterada ficar com origem NDD e confundir a rotina de outras apólices</td><td>Baixa</td><td>Baixa</td><td>Restauração obrigatória da origem original ao fim de cada CT (DC4).</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (14/12/2026) · Sprint 21 Sustentação · card da Sustentação · sem aprovação de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
