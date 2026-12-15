@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10388 · [AXA] Imposto da DUIMP — erro na somatória (IPI ausente na averbação)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10388 · Sprint 21 Sustentação</span>
+    <h1>[AXA] Imposto da DUIMP — erro na somatória (IPI ausente na averbação)</h1>
+    <div class="sub">Imposto da DUIMP/DI na averbação de importação · Ambiente: HML AXA · Autor QA: Wesley Moreira · versão 1.0 (15/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">9</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">9</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">5/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 9 executados · 9 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>9 CTs</strong> (5×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 9, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 9}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Ao processar um pacote de DUIMPs, o imposto que o sistema grava em algumas averbações fica menor que o imposto pago na declaração: falta o IPI. No caso do chamado, o sistema mostra R$ 27.351,38 e o correto é R$ 34.548,05. Em setembro/2026 isso afeta 9 declarações da apólice e faz o total do mês ficar R$ 166.956,44 abaixo do valor do Quorum, com risco de importância segurada, prêmio e fatura menores que o devido. O card pede imposto igual ao do Quorum, por declaração e no total da apólice.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos repetir o caminho do card em HML (carregar o pacote, processar a apólice, abrir a averbação e ver as Verbas) e conferir: (1) a declaração do chamado com R$ 34.548,05; (2) as outras 8 declarações com os valores esperados; (3) o total da apólice em R$ 6.630.727,80; (4) importância segurada e prêmio sobre o imposto novo, iguais em tela, prévia e relatório de embarques; (5) IPI desmarcado: o IPI não entra; (6) declarações que já estavam certas continuam iguais, sem IPI em duplicidade; (7) uma exploração livre.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «In Planning» e a correção ainda não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Pista da leitura do código:</b> o sistema grava o IPI item a item a partir do que a integração devolve; quando o item vem sem IPI, o imposto fica menor — o que bate com o relato do card.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, o imposto das averbações de DUIMP passa a bater com o do Quorum, e a importância segurada e o prêmio deixam de sair a menor.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Os critérios de aceite do card já trazem os valores esperados, declaração a declaração, com tolerância de R$ 0,01.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB — Interface WI/Siscomex (carga e processamento de DUIMP/DI)</b> e <b>Internacional › Averbação Importação Definitiva</b> (tela de Verbas); integração WI/Quorum.</td></tr><tr><th>Card</th><td>BUG-10388 — «TECSD-48987 - Imposto DUIMP - Erro na somatória» · board Sustentação · seguradora AXA · estado <b>In Planning</b> · sem tarefas filhas e sem comentários.</td></tr><tr><th>Tasks</th><td>#10396 [QA] Plano de teste — BUG #10388 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da AXA (sistema CITWEB). Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 15/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Em 03/11/2026, em HML, ao processar o pacote de DUIMPs de um estabelecimento (apólice AXA, desembaraço de 03/09/2026 a 30/09/2026, movimento 09/2026, opção IPI marcada), a averbação da DUIMP do chamado ficou com imposto de <b>R$ 27.351,38</b> em vez dos <b>R$ 34.548,05</b> do Quorum: faltou o <b>IPI de R$ 7.196,67</b>. Na análise do card, o IPI já vem em branco nos itens da declaração e o total do CIT é a soma desses itens; 9 das 48 DUIMPs com IPI da apólice têm o mesmo sintoma e explicam toda a diferença do mês (Quorum R$ 6.630.727,80 × CIT R$ 6.463.771,35).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA01</b> — imposto correto na DUIMP do chamado (R$ 34.548,05, com IPI de R$ 7.196,67)</td><td>CT-DIP-001</td></tr><tr><td><b>CA02</b> — demais DUIMPs afetadas iguais ao Quorum (8 declarações)</td><td>CT-DIP-002</td></tr><tr><td><b>CA03</b> — total da apólice (77 averbações de 09/2026) = R$ 6.630.727,80</td><td>CT-DIP-003</td></tr><tr><td><b>CA04</b> — imposto na moeda da apólice, importância segurada e prêmio sobre o novo valor; tela, prévia e relatório de embarques iguais</td><td>CT-DIP-004 · CT-DIP-005</td></tr><tr><td><b>CA05</b> — opção IPI desmarcada: o IPI não compõe o imposto (R$ 27.351,38)</td><td>CT-DIP-006</td></tr><tr><td><b>CA06</b> — sem regressão: declarações já corretas não mudam nem têm IPI em duplicidade (tolerância R$ 0,01)</td><td>CT-DIP-007 · CT-DIP-008</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-DIP-009</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 15/12/2026:</b> seguradora (AXA) e sistema (CITWEB) pelas tags ✓ · Bug com contexto, cenário atual e desejado, ambiente, passos para reproduzir, versão e anexos (relatórios do Quorum por declaração e por item, pacote de origem) ✓ · critérios de aceite CA01 a CA06 testáveis, com valor esperado em reais por declaração, tolerância de R$ 0,01 e oráculo observável (tela de Verbas, relatório de embarques, prévia) ✓ · produto de importação (DI/DUIMP) declarado ✓ · descrição, passos, critérios, anexos e comentários lidos (o card não tem tarefas filhas nem comentários). <b>Não é débito técnico:</b> o valor errado é observável na tela e muda importância segurada e prêmio.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Planning</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>O valor de imposto errado é observável na tela e altera importância segurada e prêmio.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo</b></td><td>Valores esperados escritos nos critérios do card (por declaração e no total), com tolerância de R$ 0,01; tela de Verbas, relatório de embarques e banco (leitura). Relato de dev não é oráculo; acesso ao Quorum não é necessário.</td></tr><tr><td><b>DI3</b></td><td><b>Massa</b></td><td>A QA carrega o pacote anexado, cancela pacotes já carregados e reprocessa o movimento pela tela, sem pedir a ninguém; credencial de HML nunca é impedimento.</td></tr><tr><td><b>DI4</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Imposto gravado na averbação de DUIMP (e DI) no processamento do movimento de importação: DUIMP do chamado, demais DUIMPs afetadas, total da apólice, conversão para a moeda da apólice, importância segurada e prêmio.</li><li>Consistência do imposto entre tela de Verbas, prévia e relatório de embarques; opção IPI desmarcada; regressão das declarações que já estavam corretas.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Fora do escopo do próprio card: inclusão de CBS/IBS no total, diferença de R$ 0,01 no frete, descrição em observação, opções de imposto em tela e lentidão do relatório do Quorum.</li><li>Outras seguradoras e outros ramos (a regra deste card não se generaliza); causa raiz, código e revisão do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Leitura de código da versão atual (15/12/2026, somente leitura):</b> a carga da DUIMP lê o IPI item a item do retorno da integração e soma os itens na averbação — coerente com o relato (item sem IPI = averbação sem IPI; efeito esperado: CT-DIP-001 reprova enquanto a correção não estiver no ar). O pacote de origem e os relatórios do Quorum estão anexados ao card; a QA carrega o pacote pela tela. Nenhum CT foi executado por este plano.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da AXA com a Interface WI/Siscomex e a Averbação Importação Definitiva; credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação de ambiente antes do 1º CT; se o servidor estiver fora, interrompe sem veredito.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — pacote</b> — O pacote de DUIMPs anexado ao card (estabelecimento do chamado, geração de 03/10/2026). Se já houver carga dele no HML, a QA cancela os pacotes já carregados pela tela e carrega de novo, sem pedir ao desenvolvimento.</li><li><b>Massa — apólice e movimento</b> — A apólice do chamado (número no card), filial 0047, desembaraço de 03/09/2026 a 30/09/2026, movimento 09/2026. Se o movimento já estiver processado, a QA reprocessa pela tela (cancelando as averbações do movimento) e registra o estado de partida.</li><li><b>Oráculo de valores</b> — Os valores esperados (Quorum) estão escritos nos critérios do card; a QA compara com a tela de Verbas e com o relatório de embarques, com tolerância de R$ 0,01 por declaração e no total. Não é preciso acesso ao Quorum.</li><li><b>Ferramentas</b> — Script local (Playwright) opera as telas por clique a partir do login e grava capturas e leituras em disco; leitura do banco do HML somente para conferir valores gravados, nunca para alterar dado de negócio.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela de Verbas por declaração, relatório de embarques e leitura dos valores.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Carga:</b> login do HML → botão <b>Interface WI / Siscomex</b> (abre nova aba) → <b>Declarações Adições</b> → <b>Carga</b> → listar pacotes → efetuar a carga do pacote; em <b>Resultado das Cargas</b>, aguardar as DUIMPs como «DUIMP Gravada». Sempre por clique.</li><li><b>NB — Processamento:</b> <b>Declarações Adições</b> → <b>Processamento</b>: informar filial 0047 e a apólice do chamado, desembaraço de 03/09/2026 a 30/09/2026, movimento 09/2026, DI's e DUIMP's marcadas; impostos II, IPI, ICMS, PIS e COFINS marcados (impostos suspensos desmarcados) e «Desconsiderar Deduções e Acréscimos» marcado; clicar em <b>Processar</b>.</li><li><b>NC — Conferência:</b> menu <b>Internacional</b> → <b>Averbação Importação Definitiva</b> → abrir a averbação da declaração → botão <b>Verbas</b> (imposto por declaração); relatório de embarques e prévia pelos menus do próprio módulo.</li><li><b>O1 — Oráculo da tela:</b> imposto em Verbas igual ao esperado do card (tolerância R$ 0,01); <b>O2 — Oráculo do relatório:</b> relatório de embarques e prévia mostram o mesmo imposto; <b>O3 — Oráculo de gravação:</b> valor lido no banco (somente leitura) igual ao da tela, e total da apólice igual a R$ 6.630.727,80.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>DUIMP do chamado:</b> Declaração 26BR00012843220 (averbação 26BR00012843220000100001): esperado R$ 34.548,05 (II 14.190,98 · IPI 7.196,67 · PIS 2.352,06 · COFINS 10.808,34); hoje R$ 27.351,38.</li><li><b>Demais DUIMPs afetadas (esperado em R$):</b> 26BR00013831934: 377.057,02 · 26BR00014544599: 133.335,64 · 26BR00014619432: 172.260,10 · 26BR00015951902: 85.762,51 · 26BR00016148658: 120.733,41 · 26BR00017152748: 166.973,16 · 26BR00017388490: 40.544,93 · 26BR00018092684: 6.954,27.</li><li><b>Declarações que já estavam corretas (valor mantido, R$):</b> DUIMP com IPI em todos os itens 26BR00013650239: 153.062,26 · DUIMP com IPI em parte dos itens 26BR00012553825: 49.900,52 · DUIMP sem IPI 26BR00012509370: 208.911,45 · DI com IPI 2608462838: 57.777,82.</li><li><b>Total da apólice em 09/2026:</b> 77 averbações; esperado R$ 6.630.727,80 (hoje R$ 6.463.771,35); diferença explicada pelo IPI ausente: R$ 166.956,44.</li><li><b>Câmbio de referência em HML:</b> 5,0123: o imposto da DUIMP do chamado passa de US$ 5.456,85 para US$ 6.892,65.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar a data/versão do sistema e confirmar o DoD (card em homologação). Carregar o pacote e processar o movimento 09/2026 uma única vez (NA e NB) e registrar o estado de partida.</li><li>Grupo A (CT-DIP-001 → 002 → 003) → Grupo B (004 → 005) → Grupo C: o CT-DIP-006 (IPI desmarcado) exige um novo processamento com a opção IPI desmarcada, por isso roda depois dos demais; CT-DIP-007 e 008 leem as declarações que já estavam corretas.</li><li>Exploratório por último (15 a 30 minutos). Cada CT registra o valor lido e o esperado; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Imposto igual ao do Quorum (DUIMP do chamado, demais DUIMPs e total da apólice)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-001</span><span class="ct-title">Imposto da DUIMP do chamado inclui o IPI: R$ 34.548,05 (CA01)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA01) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Pacote do card carregado; apólice do chamado com o movimento 09/2026 ainda não processado (ou reprocessado, estado de partida registrado). Opção IPI marcada.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no HML da AXA e carregar o pacote do card pela Interface WI/Siscomex (NA); em Resultado das Cargas, aguardar as DUIMPs como «DUIMP Gravada».</li><li>Processar a apólice do chamado (NB): filial 0047, desembaraço de 03/09/2026 a 30/09/2026, movimento 09/2026, impostos II, IPI, ICMS, PIS e COFINS marcados, «Desconsiderar Deduções e Acréscimos» marcado.</li><li>Abrir a averbação 26BR00012843220000100001 e clicar em Verbas (NC); capturar a tela com II, IPI, PIS, COFINS e o total.</li><li>Ler o mesmo valor no banco (somente leitura) para a averbação.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O imposto da averbação é <b>R$ 34.548,05</b>, com <b>IPI de R$ 7.196,67</b> (II 14.190,98 · PIS 2.352,06 · COFINS 10.808,34), tolerância R$ 0,01; tela e banco iguais. R$ 27.351,38 ou IPI zerado é REPROVADO. «Processou sem erro» não é aprovação: vale o valor. Evidência: captura de Verbas e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-002</span><span class="ct-title">Demais DUIMPs afetadas: imposto de cada declaração igual ao do Quorum (CA02)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA02) — 8 declarações</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo processamento do CT-DIP-001 (sem novo processamento). Valores esperados na massa do plano.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada uma das 8 declarações (26BR00013831934, 26BR00014544599, 26BR00014619432, 26BR00015951902, 26BR00016148658, 26BR00017152748, 26BR00017388490, 26BR00018092684): abrir a averbação (NC) e ler o imposto em Verbas.</li><li>Registrar a tabela declaração × antes × esperado × lido e capturar a tela de cada uma (ou o relatório de embarques que as lista).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada declaração fica com o imposto esperado: 377.057,02 · 133.335,64 · 172.260,10 · 85.762,51 · 120.733,41 · 166.973,16 · 40.544,93 · 6.954,27 (R$), tolerância R$ 0,01 por declaração. Qualquer divergência acima da tolerância reprova o CT e é registrada na linha da declaração. Evidência: captura por declaração e tabela lido × esperado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-003</span><span class="ct-title">Total da apólice em 09/2026 fecha em R$ 6.630.727,80, igual ao Quorum (CA03)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA03) — somatório do movimento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Processamento completo das 77 averbações do movimento 09/2026 (CT-DIP-001).</li></ul>
+      <h4>Passos</h4><ol><li>Conferir que o processamento terminou com as 77 averbações do movimento 09/2026.</li><li>Somar o imposto das 77 averbações pelo relatório de embarques da apólice e, em paralelo, no banco (somente leitura).</li><li>Comparar com R$ 6.630.727,80.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A soma dos impostos no CIT é <b>R$ 6.630.727,80</b>, igual à do Quorum (tolerância R$ 0,01 no total); contagem de 77 averbações; relatório e banco iguais. R$ 6.463.771,35 (valor de antes) ou diferença maior que a tolerância é REPROVADO. Evidência: relatório de embarques, soma e contagem lidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Importância segurada, prêmio e consistência entre tela, prévia e relatório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-004</span><span class="ct-title">Imposto na moeda da apólice, importância segurada e prêmio calculados sobre o imposto corrigido (CA04)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA04) — conversão e cálculo derivado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo processamento do CT-DIP-001. Câmbio de HML 5,0123 vigente para a data.</li></ul>
+      <h4>Passos</h4><ol><li>Na averbação da DUIMP do chamado, ler o imposto em reais e na moeda da apólice, a importância segurada e o prêmio (Verbas e dados da averbação).</li><li>Conferir a conversão: R$ 34.548,05 ÷ 5,0123 e o valor em dólar esperado.</li><li>Conferir que importância segurada e prêmio usam o imposto corrigido (recalcular por diferença com a averbação do estado anterior, quando houver registro).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O imposto em dólar da DUIMP do chamado é <b>US$ 6.892,65</b> (antes US$ 5.456,85); a importância segurada e o prêmio refletem o imposto novo (diferença de R$ 7.196,67 de IPI convertida e tarifada). Imposto corrigido só em reais com IS/prêmio no valor antigo é REPROVADO. Evidência: capturas e memória de cálculo lida × recalculada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-005</span><span class="ct-title">Tela, prévia e relatório de embarques mostram o mesmo imposto (CA04)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA04) — consistência entre telas e relatórios</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo processamento do CT-DIP-001.</li></ul>
+      <h4>Passos</h4><ol><li>Ler o imposto da DUIMP do chamado em Verbas (NC).</li><li>Abrir a prévia e o relatório de embarques da apólice no mesmo movimento e ler o imposto da mesma declaração.</li><li>Comparar os três valores.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Verbas, prévia e relatório de embarques mostram o <b>mesmo</b> imposto (R$ 34.548,05) para a declaração. Qualquer divergência entre as três saídas é REPROVADO. Evidência: as três capturas lado a lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Opção IPI desmarcada e regressão (declarações que já estavam certas)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-006</span><span class="ct-title">Opção IPI desmarcada: o IPI não compõe o imposto — DUIMP do chamado com R$ 27.351,38 (CA05)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA05) — variação do parâmetro</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Pacote carregado; movimento reprocessável (estado de partida registrado). Roda depois dos CTs que precisam do IPI marcado.</li></ul>
+      <h4>Passos</h4><ol><li>Reprocessar o movimento (NB) com a opção IPI desmarcada e II, ICMS, PIS e COFINS marcados.</li><li>Abrir a averbação 26BR00012843220000100001 e clicar em Verbas (NC); capturar a tela.</li><li>Reprocessar de novo com IPI marcado para deixar a massa como estava.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A DUIMP do chamado fica com <b>R$ 27.351,38</b> (sem IPI), tolerância R$ 0,01; o IPI não aparece compondo o imposto. IPI somado mesmo desmarcado é REPROVADO. Evidência: captura de Verbas e valor lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-007</span><span class="ct-title">Sem regressão em DUIMP já correta: valores mantidos e sem IPI em duplicidade (CA06)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA06) — 3 cenários de DUIMP</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo processamento do CT-DIP-001 (IPI marcado).</li></ul>
+      <h4>Passos</h4><ol><li>Ler em Verbas o imposto de 26BR00013650239 (IPI em todos os itens), 26BR00012553825 (IPI em parte dos itens) e 26BR00012509370 (sem IPI).</li><li>Comparar com o valor mantido e conferir, na composição, que o IPI aparece uma única vez.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Imposto mantido: 153.062,26 · 49.900,52 · 208.911,45 (R$), tolerância R$ 0,01 por declaração; IPI <b>sem duplicidade</b> (valor não passa do esperado). IPI contado duas vezes ou valor alterado é REPROVADO (regressão). Evidência: captura por declaração.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-008</span><span class="ct-title">Sem regressão em DI com IPI: valor mantido em R$ 57.777,82 (CA06)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA06) — caminho da DI (não DUIMP)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesmo processamento do CT-DIP-001; DI 2608462838 presente no movimento.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a averbação da DI 2608462838 (NC) e ler o imposto em Verbas.</li><li>Conferir o IPI na composição e o total da apólice (CT-DIP-003) para garantir que a DI não mudou.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A DI mantém <b>R$ 57.777,82</b> (tolerância R$ 0,01), com IPI uma única vez. Valor diferente ou duplicidade é REPROVADO. Evidência: captura de Verbas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-008"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-DIP-009</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: reprocessar o mesmo movimento duas vezes (conferir que o imposto não dobra); recarregar o pacote; DUIMP com mais de uma adição; apólice/movimento de outro mês; diferenças de arredondamento por declaração e no total; importância segurada e prêmio da fatura/prévia do mês.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem imposto em duplicidade, sem diferença acima de R$ 0,01 por declaração e no total, e valores iguais nas telas e relatórios. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-DIP-009"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA01 — imposto correto na DUIMP do chamado (R$ 34.548,05 com IPI)</td><td>CT-DIP-001</td><td>Pendente</td></tr><tr><td>CA02 — demais DUIMPs afetadas iguais ao Quorum</td><td>CT-DIP-002</td><td>Pendente</td></tr><tr><td>CA03 — total da apólice R$ 6.630.727,80</td><td>CT-DIP-003</td><td>Pendente</td></tr><tr><td>CA04 — moeda da apólice, importância segurada, prêmio e consistência entre saídas</td><td>CT-DIP-004 · CT-DIP-005</td><td>Pendente</td></tr><tr><td>CA05 — opção IPI desmarcada</td><td>CT-DIP-006</td><td>Pendente</td></tr><tr><td>CA06 — sem regressão (DUIMP e DI já corretas, sem IPI em duplicidade)</td><td>CT-DIP-007 · CT-DIP-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-DIP-009</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA01 pelo CT-DIP-001; CA02 pelo CT-DIP-002; CA03 pelo CT-DIP-003; CA04 pelos CT-DIP-004 (valores) e 005 (consistência); CA05 pelo CT-DIP-006; CA06 pelos CT-DIP-007 (DUIMP) e 008 (DI). Produção é N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em In Planning)</td><td>Alta</td><td>Médio — CT-DIP-001 a 005 reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO + defeito, sem perguntar versão ao desenvolvimento.</td></tr><tr><td>Movimento 09/2026 já processado ou pacote já carregado no HML (estado de partida diferente do relato)</td><td>Média</td><td>Médio</td><td>A QA registra o estado de partida, cancela os pacotes já carregados e recarrega pela tela; massa não é motivo de CT pendente.</td></tr><tr><td>Reprocessar o movimento (CT-DIP-006) altera o estado usado pelos outros CTs</td><td>Média</td><td>Médio</td><td>CT-DIP-006 roda depois dos demais e termina reprocessando com IPI marcado; cada CT registra o valor lido na hora.</td></tr><tr><td>Diferença de R$ 0,01 por arredondamento</td><td>Média</td><td>Baixo</td><td>Os critérios do card aceitam tolerância de R$ 0,01 por declaração e no total; diferença maior reprova.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (15/12/2026) · Sprint 21 Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
