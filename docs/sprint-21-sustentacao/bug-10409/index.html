@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10409 · [AXA] CITNET — lentidão ao trocar de página após o deploy do MFA/SSO</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10409 · Sustentação</span>
+    <h1>[AXA] CITNET — lentidão ao trocar de página após o deploy do MFA/SSO</h1>
+    <div class="sub">CITNET AXA · lentidão ao trocar de página após o MFA/SSO · Ambiente: HML AXA · Autor QA: Wesley Moreira · versão 1.0 (16/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">16</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">16</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">11/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 16 executados · 16 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>16 CTs</strong> (11×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 16, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 16}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Depois que o acesso pelo Hub com MFA entrou no ar (15/12), a AXA relata que o CITNET demora a abrir cada tela: a cada troca de página o sistema parece buscar de novo a lista de filiais e de apólices do usuário. O card pede que cada tela abra, com as filiais carregadas, em até 3 segundos; que a lista de filiais seja reaproveitada durante a sessão (sem nova consulta ao abrir a mesma tela); que cada tela continue mostrando as mesmas filiais e apólices de antes; que um usuário nunca veja filiais ou apólices de outro; que o Segurado veja só as filiais onde tem apólice, sem repetição; e que o login pelo Hub e as outras seguradoras continuem como estão.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos repetir o caminho do card em HML (entrar pelo Hub e passar por Averbações, Relatórios, Conversor e Aprovação de Prévias) com Corretor, Segurado e Interno, cronometrando cada tela; reabrir a mesma tela e conferir se a lista de filiais é consultada de novo; alternar entre telas de ramos diferentes (RCTR-C, RCV e Exportação) para ver se cada uma mostra as filiais certas; trocar de usuário no mesmo navegador e usar dois usuários ao mesmo tempo para garantir que ninguém vê dado de outro; e conferir que login e outras seguradoras seguem normais, sem erro novo no registro do servidor.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: a correção ainda não está no ambiente de testes (o card está «In Progress»). Os testes começam quando o card for liberado para homologação. <b>Ressalva já conhecida:</b> a QA mede em HML, não em produção; o tempo de produção não é provado por este plano, mas o limite de 3 segundos e a ausência de consultas repetidas são conferidos com o maior volume de dados que o HML tiver.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, o usuário troca de tela sem espera perceptível e o sistema deixa de consultar a mesma lista de filiais a cada página, sem mudar o que cada perfil enxerga.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). Os critérios de aceite do card já trazem os limites (3 segundos) e as regras de filiais e apólices por perfil.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET (CitNet2) da AXA</b> — navegação geral após o login pelo AXA Hub (MFA/SSO): Averbações, Relatórios, Conversor e Faturamento › Aprovação de Prévias; listagem de filiais e de apólices por perfil.</td></tr><tr><th>Card</th><td>BUG-10409 — «CITNET: lentidão ao trocar de página após o deploy do MFA/SSO (PRD)» · board Sustentação · seguradora AXA · estado na data do plano <b>In Progress</b> · sem tarefas filhas e sem comentários.</td></tr><tr><th>Tasks</th><td>#10410 [QA] Plano de teste — BUG #10409 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML da AXA (CITNET legado). Produção e staging não entram: N/A (o card pede medição em produção; essa medição é do desenvolvimento/operação).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 16/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Em 15/12/2026 entrou em produção o acesso ao CITNET pelo AXA Hub com MFA/SSO. Em 16/12/2026 a AXA relatou lentidão: a cada troca de página a tela inicial e as demais ficam carregando. A análise preliminar do card (causa ainda não confirmada por medição) aponta: a lista de filiais do usuário é consultada de novo em cada tela, sem reaproveitamento na sessão; a tela pode disparar de novo a listagem de apólices ao abrir; no perfil Segurado a consulta de filiais pode multiplicar linhas; e o filtro por CNPJ pode não usar índice na AXA. O card pede medir, confirmar a causa e corrigir.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA01</b> — cada tela abre, com filiais carregadas, em até 3 s; tempos de antes e depois registrados no card (mesmo usuário, ambiente e telas)</td><td>CT-LEN-001 · CT-LEN-002 · CT-LEN-003 · CT-LEN-016</td></tr><tr><td><b>CA02</b> — filiais reaproveitadas na sessão: reabrir a tela não consulta o banco de novo</td><td>CT-LEN-004</td></tr><tr><td><b>CA03</b> — cada tela de ramo diferente mostra as mesmas filiais de antes (RCTR-C, RCV, Exportação)</td><td>CT-LEN-006 · CT-LEN-007 · CT-LEN-008</td></tr><tr><td><b>CA04</b> — isolamento: o usuário seguinte no mesmo navegador vê só as próprias filiais e apólices</td><td>CT-LEN-009 · CT-LEN-010</td></tr><tr><td><b>CA05</b> — Segurado: só as filiais onde tem apólice, sem duplicidade, no tempo do CA01</td><td>CT-LEN-002 · CT-LEN-011</td></tr><tr><td><b>CA06</b> — apólices da filial iguais às de antes, respeitando o perfil; abrir a tela não repete a consulta de apólices</td><td>CT-LEN-005</td></tr><tr><td><b>CA07</b> — sem regressão: login pelo Hub (Corretor, Segurado, Interno), outras seguradoras, nenhum erro novo no registro</td><td>CT-LEN-012 · CT-LEN-013 · CT-LEN-014</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LEN-015</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 16/12/2026:</b> seguradora (AXA) e sistema (CITNET) pelas tags ✓ · Bug com contexto, cenário atual e desejado, usuário, ambiente, passos para reproduzir, frequência e anexos (relato, tela e registro do servidor) ✓ · critérios de aceite CA01 a CA07 testáveis, com limite numérico (3 s), regra de filiais e apólices por perfil e oráculo observável (cronômetro por tela, combo de filiais, lista de apólices, registro do servidor) ✓ · ramos declarados (RCTR-C, RCV e Exportação) ✓ · descrição, passos, critérios, anexos e comentários lidos (o card não tem tarefas filhas nem comentários). <b>Não é débito técnico:</b> a lentidão é observável por quem usa e tem limite de tempo no critério de aceite.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b>: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>A lentidão é observável por quem usa e tem limite de tempo no critério de aceite (3 s).</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo de tempo</b></td><td>CA01 escrito é o oráculo: 3 s por tela. Medição por cronômetro do script, 5 por tela, mediana ≤ 3,0 s e no máximo 1 medição acima; o pior caso é registrado. HML, não produção (produção é N/A).</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo de consultas</b></td><td>Reaproveitamento (CA02) e abertura sem repetir apólices (CA06) são provados por contagem de consultas no servidor de banco do HML, não só pelo tempo; sem contagem o CT não aprova.</td></tr><tr><td><b>DI4</b></td><td><b>Massa e acesso</b></td><td>A QA levanta o maior volume por perfil, cria ou edita usuário de teste pela tela e monta a variação por ramo, sem pedir a ninguém; credencial de HML nunca é impedimento.</td></tr><tr><td><b>DI5</b></td><td><b>CA06 — leitura do critério</b></td><td>«A abertura da tela não deve repetir a mesma consulta de apólices»: a tela da AXA já traz a filial padrão selecionada e lista as apólices dela ao abrir; portanto <b>uma</b> consulta por filial selecionada é esperada e a <b>mesma consulta repetida</b> reprova. O CT conta só consultas com os mesmos parâmetros.</td></tr><tr><td><b>DI6</b></td><td><b>Entregável do desenvolvimento fora do veredito de tela</b></td><td>A tabela e o plano de execução antes/depois exigidos pelo card ficam no CT-LEN-016, separado, para não contaminar o veredito de produto dos CTs de tempo.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente nos critérios de aceite; nenhum CT depende de resposta de Produtos.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Tempo de abertura das telas do CITNET da AXA após a entrada pelo Hub, por perfil (Corretor, Segurado, Interno); reaproveitamento da lista de filiais na sessão e consulta única de apólices.</li><li>Correção das listas de filiais e de apólices por tela, ramo e perfil; isolamento entre usuários (sequencial e simultâneo); regressão do login pelo Hub, de outras seguradoras e do registro de erros.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); a medição em produção pedida no card é do desenvolvimento/operação.</li><li>Causa raiz, plano de execução da consulta e escolha da solução (a QA confere o resultado observável, não revisa o código do desenvolvimento).</li><li>Login pelo Hub além da regressão do CA07 (já coberto no card de SSO) e o CITNET Novo.</li><li>Outras seguradoras além da checagem de regressão do CT-LEN-013 (a regra deste card não se generaliza).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Leitura de código da versão atual (16/12/2026, somente leitura):</b> as telas de averbação (nacional e internacional), relatórios, conversor, faturamento e aprovação de prévias pedem a lista de filiais do usuário a cada abertura; a regra muda por perfil (Corretor e Segurado têm regra própria; Interno e Assessoria usam o vínculo do usuário) e por módulo, produto e ramo — por isso uma lista guardada na sessão só é correta se separar por módulo, produto e ramo. Isso orienta os CTs de alternância de ramo (Grupo C) e de isolamento (Grupo D). Nenhum CT foi executado por este plano; a causa real só é provada pelas medições do desenvolvimento, que o card exige com tempo e plano de execução antes e depois.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML da AXA (CITNET legado); credenciais no arquivo de ambiente do time, fora deste documento. Pré-verificação de ambiente antes do 1º CT; se o servidor estiver fora, interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Entrada pelo Hub</b> — Como no card #8913: o MFA é etapa do Hub, fora do CITNET; em HML a QA usa o acesso de teste pelo Hub definido naquele card, com os dados de acesso só no arquivo de ambiente (nunca impressos nem anexados). Os CTs de tempo entram por esse caminho, como na reprodução do card.</li><li><b>Massa — perfis</b> — Um usuário Corretor, um Segurado e um Interno por consulta de leitura ao banco do HML. Se faltar usuário, senha ou vínculo, a QA cria ou edita um usuário de teste próprio pela tela (Segurança › Usuário), sem pedir a ninguém.</li><li><b>Massa — volume e variação</b> — Preferir, em cada perfil, o usuário com o <b>maior volume</b> de filiais e apólices do HML (o tempo de HML não é o de produção) e, para o Grupo C, um usuário cujas filiais <b>diferem por ramo</b> (RCTR-C, RCV e Exportação). Se não houver, a QA monta a variação pela tela (apólice do ramo em filial extra) e registra o estado de partida.</li><li><b>Ritmo das medições</b> — As medições rodam em série, com intervalo fixo definido no script entre telas e entre entradas pelo Hub, para não distorcer o tempo medido.</li><li><b>Ferramentas</b> — Script local (Playwright) opera as telas por clique a partir da entrada pelo Hub, cronometra e grava capturas e leituras em disco; leitura do banco do HML somente para conferir listas e contar consultas, nunca para alterar dado de negócio.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): tabela de tempos, capturas de cada tela com o perfil e a leitura do banco ou do registro.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Entrada:</b> entrar pelo Hub com o acesso de teste do perfil (como no card #8913); aguardar a Home do CITNET com o nome do usuário no topo. Única URL aberta diretamente; depois, tudo por clique.</li><li><b>NB — Telas cronometradas:</b> menu <b>Averbações</b> › <b>Nacional</b> › <b>RCTR-C</b>; menu <b>Relatórios</b> › <b>Consulta</b>; menu <b>Conversor</b>; menu <b>Faturamento</b> › <b>Aprovação de Prévias</b>. Para o CA03 também <b>Averbações</b> › <b>Nacional</b> › <b>RCV</b> e <b>Averbações</b> › <b>Internacional</b> › <b>Exportação</b>.</li><li><b>O1 — Oráculo de tempo (CA01):</b> cronômetro do script do clique no menu até a tela com o combo de filiais preenchido, mais o tempo de carregamento do navegador; 5 medições por tela. Aprovado se a mediana ≤ 3,0 s e no máximo 1 das 5 medições passar de 3,0 s (leitura da QA do critério «até 3 s»: tolera um pico isolado de rede; o pior caso é sempre registrado).</li><li><b>O2 — Oráculo de filiais e apólices (CA03, CA05, CA06):</b> lista exibida no combo = lista esperada, obtida por consulta de leitura ao banco do HML com a regra do perfil da versão anterior (referência lida do código da versão principal, sem a correção — é uma regra derivada do código, não uma medição anterior à correção). Ordem e quantidade iguais, sem duplicidade; a lista do «antes» registrada pelo desenvolvimento no card serve de conferência cruzada.</li><li><b>O3 — Oráculo de consultas (CA02, CA06):</b> contagem de execuções da consulta de filiais e da de apólices no servidor de banco do HML (rastreio de consultas do banco do HML filtrado pelo usuário de teste e pelo horário, somente leitura), contando <b>só a consulta com os parâmetros daquela tela</b> (módulo, produto, ramo e perfil), antes e depois de reabrir a tela. Se a leitura do banco não permitir o rastreio, a QA obtém o acesso de rastreio pelo administrador do banco do HML (acesso é trabalho da QA); só se continuar impossível o CT fica sem veredito, com o motivo medido — nunca aprovado só pelo tempo.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Perfis e telas:</b> Corretor, Segurado e Interno (um de cada, com o maior volume do HML); telas: RCTR-C, Relatórios › Consulta, Conversor e Aprovação de Prévias; RCV e Exportação no Grupo C.</li><li><b>Interno sem vínculo:</b> Um Interno sem filiais vinculadas (cai só na filial própria) — caso de borda do exploratório.</li><li><b>Segurado com duplicidade potencial:</b> Segurado com mais de uma apólice na mesma filial e apólices em mais de uma filial (o caso que multiplica linhas na consulta).</li><li><b>Dois usuários simultâneos:</b> Um Interno com muitas filiais e um Segurado com poucas, para o isolamento ser visível na tela (A vê 30+ filiais, B vê 1 ou 2).</li><li><b>Estado de partida:</b> Registrar data, usuário (sem credencial), perfil, filiais esperadas por consulta e o volume de apólices antes do 1º CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; levantar a massa (perfis, volume, filiais por ramo) e registrar o estado de partida; abrir o card e registrar se a tabela antes/depois e o plano de execução do desenvolvimento estão anexados.</li><li>Grupo A (CT-LEN-001 → 002 → 003 → 016) → Grupo B (004 → 005) → Grupo C (006 → 007 → 008 → 011) → Grupo D (009 → 010) → Grupo E (012 → 013 → 014); cada CT em série, respeitando o intervalo fixo entre entradas pelo Hub.</li><li>Exploratório por último (15 a 30 minutos). Cada CT registra o valor medido e o esperado; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Tempo de carregamento por tela e perfil (CA01)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-001</span><span class="ct-title">Corretor: cada tela abre com as filiais carregadas em até 3 s (CA01)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Desempenho funcional (CA01) — perfil Corretor</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Corretor com o maior volume de filiais/apólices do HML. Mesmo circuito dos demais perfis.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Por clique, abrir em sequência (NB): Averbações › Nacional › RCTR-C; Relatórios › Consulta; Conversor; Faturamento › Aprovação de Prévias. Em cada tela cronometrar do clique até o combo de filiais preenchido (O1); com o intervalo fixo do script entre telas.</li><li>Repetir o circuito completo 5 vezes (5 medições por tela) sem sair da sessão; registrar a tabela tela × medição 1 a 5 × mediana × pior caso e capturar a tela final de cada circuito com o tempo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Para cada uma das 4 telas: <b>mediana ≤ 3,0 s</b> e no máximo 1 das 5 medições acima de 3,0 s, com a lista de filiais carregada (O1). Tela que passa de 3 s na mediana é REPROVADO. «A tela abriu» sem cronômetro não é aprovação. Evidência: tabela de tempos e capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-002</span><span class="ct-title">Segurado: cada tela abre em até 3 s e mostra só as filiais com apólice (CA01 e CA05)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Desempenho funcional (CA01, CA05) — perfil Segurado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segurado com apólices em mais de uma filial e mais de uma apólice na mesma filial (massa de duplicidade). Mesmo circuito do CT-LEN-001.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Por clique, abrir em sequência (NB): Averbações › Nacional › RCTR-C; Relatórios › Consulta; Conversor; Faturamento › Aprovação de Prévias. Em cada tela cronometrar do clique até o combo de filiais preenchido (O1); com o intervalo fixo do script entre telas.</li><li>Repetir 5 vezes e registrar a tabela de tempos.</li><li>Em cada tela com combo de filiais, ler as filiais exibidas e compará-las com as esperadas pelo banco (O2): só as filiais em que o Segurado tem apólice, sem repetição.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mediana ≤ 3,0 s por tela (no máximo 1 de 5 acima), e o combo mostra <b>somente as filiais em que o Segurado tem apólice, sem duplicidade</b> (O2). Filial extra, filial repetida ou tela acima do limite é REPROVADO. Evidência: tabela de tempos, captura do combo e lista esperada × exibida.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-003</span><span class="ct-title">Interno: cada tela abre em até 3 s com a lista completa de filiais (CA01)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Desempenho funcional (CA01) — perfil Interno</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Interno com o maior número de filiais vinculadas do HML. Mesmo circuito do CT-LEN-001.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Por clique, abrir em sequência (NB): Averbações › Nacional › RCTR-C; Relatórios › Consulta; Conversor; Faturamento › Aprovação de Prévias. Em cada tela cronometrar do clique até o combo de filiais preenchido (O1); com o intervalo fixo do script entre telas.</li><li>Repetir 5 vezes e registrar a tabela de tempos; conferir no combo que a quantidade de filiais é a do vínculo do usuário (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mediana ≤ 3,0 s por tela (no máximo 1 de 5 acima) e todas as filiais vinculadas ao usuário no combo (O2). Tela acima do limite ou filial faltando é REPROVADO. Evidência: tabela de tempos e captura do combo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-016</span><span class="ct-title">Itens exigidos pelo card registrados: tempos antes/depois e plano de execução antes/depois (CA01)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Entregável do critério de aceite (CA01, cláusula «E») — conferência no card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar e CT-LEN-001 a 003 medidos. Card aberto com os anexos e comentários do desenvolvimento.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir o card e localizar a tabela de tempos por tela e perfil, antes e depois da correção, com o mesmo usuário, ambiente e telas.</li><li>Localizar o plano de execução das consultas de filiais e de apólices, antes e depois.</li><li>Conferir que a ordem de grandeza dos tempos «depois» do card é compatível com a medição da QA (CT-LEN-001 a 003).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O card traz a <b>tabela de tempos antes/depois</b> (mesmo usuário, ambiente e telas) e o <b>plano de execução antes/depois</b> das consultas de filiais e de apólices. Item ausente é REPROVADO apenas deste CT (CA01 «E» e itens exigidos pelo card não atendidos) e vai ao desenvolvimento; não altera o veredito dos CTs de tempo de tela. Evidência: captura do comentário ou anexo do card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-016"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Reaproveitamento na sessão e listagem de apólices (CA02, CA06)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-004</span><span class="ct-title">Reabrir a mesma tela na sessão não consulta a lista de filiais de novo (CA02)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA02) — reaproveitamento na sessão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Rastreio de consultas do banco do HML ativo, filtrado pelo login do aplicativo e pelo horário (O3). Perfis Corretor, Segurado e Interno.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Abrir Averbações › Nacional › RCTR-C (1ª abertura da sessão) e anotar a contagem de consultas de filiais no rastreio.</li><li>Abrir outra tela (Relatórios › Consulta) e voltar por clique a Averbações › Nacional › RCTR-C (reabertura); contar de novo <b>só a consulta de filiais com os parâmetros da RCTR-C</b> (a de Relatórios é outra consulta e não entra na conta).</li><li>Repetir a reabertura mais 2 vezes e repetir tudo com os perfis Segurado e Interno; capturar tela e rastreio.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A 1ª abertura consulta as filiais no máximo uma vez; as <b>reaberturas não geram nenhuma consulta nova</b> de filiais com os parâmetros da RCTR-C (O3: contagem igual à da 1ª abertura), nos 3 perfis, e a lista exibida continua correta (O2). Contagem que cresce a cada reabertura é REPROVADO (CA02 não atendido). Tempo bom sem contagem não é aprovação. Evidência: contagens por abertura e capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-005</span><span class="ct-title">Ao escolher a filial, as apólices são as de antes, respeitando o perfil; abrir a tela não repete a consulta de apólices (CA06)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA06) — listagem de apólices por perfil</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Corretor, Segurado e Interno com apólices em mais de uma filial. Rastreio de consultas (O3).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET. Repetir para cada um dos 3 perfis.</li><li>Abrir Averbações › Nacional › RCTR-C: a tela já traz a filial padrão do usuário selecionada (regra da AXA para todos os perfis); com o rastreio, contar as consultas de apólices com os mesmos parâmetros disparadas só pela abertura.</li><li>Escolher uma filial e ler a lista de apólices exibida; comparar com a lista esperada pelo banco (O2) para o perfil.</li><li>Trocar para outra filial, voltar à primeira e conferir que a lista é a mesma; capturar telas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A lista de apólices de cada filial é <b>igual à esperada</b> para o perfil (O2: mesmas apólices, ordem e quantidade; nada de apólice de outro perfil), e a <b>abertura da tela executa a consulta de apólices uma única vez por filial selecionada</b> (O3: a da filial padrão; nenhuma consulta repetida com os mesmos parâmetros; escolher outra filial dispara uma consulta, não duas). Apólice a mais/a menos, ou a mesma consulta de apólices executada mais de uma vez na abertura, é REPROVADO. Evidência: listas esperadas × exibidas por perfil e contagens.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Filiais corretas em cada tela e para o Segurado (CA03, CA05)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-006</span><span class="ct-title">Interno: alternar RCTR-C, RCV e Exportação mostra em cada tela as mesmas filiais de antes (CA03)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA03) — lista por módulo/produto/ramo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Interno com vínculos que diferem por ramo (massa de variação). Lista esperada por tela pelo banco (O2).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Abrir em sequência, por clique, Averbações › Nacional › RCTR-C, depois › RCV, depois Averbações › Internacional › Exportação, e por fim voltar a RCTR-C.</li><li>Em cada tela, ler as filiais do combo e comparar com a lista esperada daquela tela (O2); comparar a 2ª visita à RCTR-C com a 1ª.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada tela mostra <b>as filiais esperadas daquele ramo</b> (O2), sem herdar a lista da tela anterior, e a 2ª visita à RCTR-C é igual à 1ª. Lista de um ramo aparecendo em outro, ou diferente da esperada, é REPROVADO. Evidência: captura do combo por tela e esperado × exibido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-007</span><span class="ct-title">Corretor: alternar RCTR-C, RCV e Exportação mostra em cada tela as mesmas filiais de antes (CA03)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA03) — lista por módulo/produto/ramo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Corretor com apólices/filiais que diferem por ramo. Lista esperada por tela pelo banco (O2).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Mesma sequência do CT-LEN-006: RCTR-C → RCV → Exportação → RCTR-C.</li><li>Em cada tela, comparar as filiais do combo com as esperadas daquela tela (O2) e a 2ª visita com a 1ª.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada tela mostra as filiais esperadas para o Corretor naquele ramo (O2); a 2ª visita à RCTR-C é igual à 1ª. Lista trocada entre ramos ou divergente é REPROVADO. Evidência: capturas e esperado × exibido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-008</span><span class="ct-title">Segurado: alternar RCTR-C, RCV e Exportação mostra em cada tela as mesmas filiais de antes (CA03)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA03) — lista por módulo/produto/ramo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segurado com apólices em ramos e filiais diferentes. Lista esperada por tela pelo banco (O2).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Mesma sequência do CT-LEN-006: RCTR-C → RCV → Exportação → RCTR-C.</li><li>Em cada tela, comparar as filiais do combo com as esperadas daquela tela (O2) e a 2ª visita com a 1ª.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada tela mostra as filiais esperadas para o Segurado naquele ramo (O2), sem repetição; a 2ª visita à RCTR-C é igual à 1ª. Lista trocada entre ramos ou divergente é REPROVADO. Evidência: capturas e esperado × exibido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-011</span><span class="ct-title">Segurado: só as filiais com apólice e sem repetição, mesmo com várias apólices na mesma filial (CA05)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA05) — duplicidade na consulta de filiais</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segurado com 2 ou mais apólices na mesma filial e apólices em filiais diferentes (massa de duplicidade).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário do perfil (NA) e aguardar a Home do CITNET.</li><li>Abrir Averbações › Nacional › RCTR-C e Relatórios › Consulta; ler o combo de filiais em cada uma.</li><li>Comparar com a lista esperada pelo banco (O2): conjunto distinto das filiais em que o Segurado tem apólice; contar as ocorrências de cada filial no combo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O combo tem <b>cada filial uma única vez</b> e somente as filiais em que o Segurado tem apólice (O2). Filial repetida ou sem apólice do Segurado é REPROVADO. Evidência: captura do combo e lista esperada × exibida.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-011"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Isolamento entre usuários (CA04)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-009</span><span class="ct-title">Usuário A sai e o usuário B entra no mesmo navegador: B vê só as próprias filiais e apólices (CA04)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Segurança funcional (CA04) — isolamento sequencial</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. A = Interno com muitas filiais; B = Segurado com 1 ou 2 filiais. Mesmo navegador (mesma sessão do navegador), sem limpar cookies entre eles.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub com o usuário A (Interno) (NA) e aguardar a Home do CITNET.</li><li>Abrir RCTR-C e Relatórios › Consulta; ler as filiais e, em uma filial, as apólices (guardar as listas de A).</li><li>Sair pelo botão Sair do próprio usuário de teste; no mesmo navegador entrar pelo Hub como B (Segurado).</li><li>Abrir as mesmas telas; ler filiais e apólices de B e comparar com as esperadas de B (O2) e com as de A. Repetir invertendo (B sai, A entra).</li><li>Variante sem sair: com A ainda logado e sem clicar em Sair, entrar como B pelo Hub no mesmo navegador (mesma sessão do navegador); conferir que B vê só o que é dele e que A, ao voltar, não vê o de B.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>B vê <b>somente as próprias filiais e apólices</b> (O2), nenhuma de A; ao voltar, A vê só as dele. Qualquer filial ou apólice do usuário anterior é REPROVADO e tratado como incidente de segurança. Evidência: capturas por usuário e listas esperado × exibido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-010</span><span class="ct-title">Dois usuários ao mesmo tempo em navegadores diferentes: nenhum vê a lista do outro (CA04)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Segurança funcional (CA04) — isolamento simultâneo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Dois navegadores independentes: A = Interno com muitas filiais, B = Segurado com poucas. Intervalo fixo entre entradas pelo Hub respeitado.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar pelo Hub como A em um navegador e como B no outro.</li><li>Alternar, por clique, entre RCTR-C e Relatórios › Consulta em A e B, em ordem entrelaçada (A abre, B abre, A reabre, B reabre), lendo o combo de filiais a cada abertura.</li><li>Repetir 3 rodadas; comparar cada leitura com a lista esperada do respectivo usuário (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada usuário vê <b>sempre e somente a própria lista</b> (O2), em todas as aberturas e reaberturas; nenhuma lista cruza de uma sessão para outra. Qualquer cruzamento é REPROVADO (incidente de segurança). Evidência: capturas e leituras por rodada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-010"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Regressão e exploratório (CA07)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-012</span><span class="ct-title">Login pelo Hub com MFA continua funcionando para Corretor, Segurado e Interno (CA07)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA07) — entrada pelo Hub</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Um usuário de cada perfil com acesso existente.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada perfil, entrar pelo Hub (NA) e conferir a Home com o nome do usuário e o menu do perfil.</li><li>Sair e entrar de novo com o mesmo perfil; abrir uma tela de ramo e conferir que o combo de filiais carrega.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os 3 perfis entram pelo Hub e chegam à Home com nome e menu corretos; o combo de filiais carrega na tela aberta. Recusa de entrada para perfil válido, ou Home sem menu, é REPROVADO. Evidência: Home e tela por perfil.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-013</span><span class="ct-title">Outra seguradora não muda: CITNET da CHUBB com a mesma navegação e as mesmas filiais (CA07)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA07) — demais seguradoras</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de teste da CHUBB no HML (CITNET), perfil Corretor ou Segurado.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar no CITNET da CHUBB com o usuário de teste (entrada própria da CHUBB).</li><li>Abrir Averbações › Nacional › RCTR-C, Relatórios › Consulta e Conversor; ler o combo de filiais e o tempo de abertura.</li><li>Comparar com a lista esperada pelo banco (O2) para o usuário e conferir que cada tela abre em até 3 s (mesmo critério de tempo do CT-LEN-001).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As telas abrem normalmente em até 3 s (se a CHUBB já passava de 3 s antes, registrar como observação, não como regressão), com as filiais esperadas (O2) e sem mensagem de erro; comportamento igual ao de antes. Lista diferente, erro de tela ou lentidão nova é REPROVADO (regressão fora da AXA). Evidência: capturas e leitura.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-013"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-014</span><span class="ct-title">Nenhum erro novo no registro do servidor durante os testes (CA07)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA07) — registro de erros</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Janela de tempo da rodada anotada (início e fim dos CTs).</li></ul>
+      <h4>Passos</h4><ol><li>Ao final da rodada, abrir o registro de erros do CITNET do HML (arquivo do dia ou plataforma de registros) na janela dos testes.</li><li>Buscar erros relacionados a filial, apólice, sessão e entrada pelo Hub; comparar com o registro das horas anteriores à rodada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Nenhum erro novo</b> (filial, apólice, sessão, Hub) na janela da rodada, além dos já existentes antes dela. Erro novo é REPROVADO e vai para o desenvolvimento com o trecho do registro. Registro inacessível não é aprovação: o CT fica sem veredito até a leitura. Evidência: trecho do registro com data e hora.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-014"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LEN-015</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: usuário que ganha ou perde uma filial durante a sessão (o que a nova entrada mostra); Interno sem vínculo (só a filial própria) e perfil Assessoria; sessão expirada e botão Voltar do navegador; duas abas do mesmo usuário em telas de ramos diferentes; lista muito grande de filiais; troca de perfil no mesmo navegador sem sair.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem lista de outro usuário, de outro ramo ou antiga após mudança de vínculo na nova entrada, sem erro de tela e dentro de 3 s. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LEN-015"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA01 — tempo de até 3 s por tela e perfil</td><td>CT-LEN-001 · CT-LEN-002 · CT-LEN-003</td><td>Pendente</td></tr><tr><td>CA01 «E» — tempos antes/depois registrados no card</td><td>CT-LEN-016</td><td>Pendente</td></tr><tr><td>CA02 — filiais reaproveitadas na sessão (sem nova consulta)</td><td>CT-LEN-004</td><td>Pendente</td></tr><tr><td>CA03 — cada tela de ramo mostra as mesmas filiais de antes</td><td>CT-LEN-006 · CT-LEN-007 · CT-LEN-008</td><td>Pendente</td></tr><tr><td>CA04 — isolamento entre usuários</td><td>CT-LEN-009 · CT-LEN-010</td><td>Pendente</td></tr><tr><td>CA05 — Segurado: só filiais com apólice, sem duplicidade, no tempo do CA01</td><td>CT-LEN-002 · CT-LEN-011</td><td>Pendente</td></tr><tr><td>CA06 — apólices iguais às de antes; abertura da tela não repete a consulta</td><td>CT-LEN-005</td><td>Pendente</td></tr><tr><td>CA07 — sem regressão (login pelo Hub, outras seguradoras, registro de erros)</td><td>CT-LEN-012 · CT-LEN-013 · CT-LEN-014</td><td>Pendente</td></tr><tr><td>Itens exigidos pelo card — tabela de tempos, plano de execução antes/depois, capturas por perfil</td><td>CT-LEN-016 · CT-LEN-001 · CT-LEN-002 · CT-LEN-003</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LEN-015</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA01 pelos CT-LEN-001 a 003 e 016 (registro antes/depois no card); CA02 pelo CT-LEN-004; CA03 pelos CT-LEN-006 a 008; CA04 pelos CT-LEN-009 e 010; CA05 pelos CT-LEN-002 e 011; CA06 pelo CT-LEN-005; CA07 pelos CT-LEN-012 a 014. Produção é N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em In Progress)</td><td>Alta</td><td>Médio — CT-LEN-001 a 005 reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar o resultado é REPROVADO + defeito, sem perguntar versão ao desenvolvimento.</td></tr><tr><td>Volume de dados do HML menor que o de produção: tempo bom em HML não prova produção</td><td>Alta</td><td>Médio</td><td>Usar o usuário de maior volume do HML, contar consultas (O3) em vez de só cronometrar, e deixar a medição de produção com o desenvolvimento/operação (fora do escopo, declarado).</td></tr><tr><td>Lista guardada na sessão sem separar por módulo, produto e ramo mostra a filial errada em outra tela</td><td>Média</td><td>Alto — dado de filial exibido na tela errada</td><td>Grupo C alterna RCTR-C, RCV e Exportação por perfil, comparando cada tela com a lista esperada e a 2ª visita com a 1ª.</td></tr><tr><td>Lista guardada em memória compartilhada entre sessões vaza dados entre usuários</td><td>Baixa</td><td>Alto — incidente de segurança</td><td>CT-LEN-009 (troca sequencial) e CT-LEN-010 (dois usuários simultâneos); qualquer cruzamento reprova e é tratado como incidente.</td></tr><tr><td>Limite de requisições do ambiente e entradas seguidas pelo Hub distorcem as medições</td><td>Média</td><td>Baixo</td><td>Medições em série com intervalo fixo; medição fora do limite por causa de rede é registrada como ressalva e repetida.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (16/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
