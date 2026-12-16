@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10415 · [AXA] RCV — apólice cancelada no dia 1 sem embarques fica bloqueada na Emissão de Prêmio Mínimo Sem Averbação</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10415 · Sustentação</span>
+    <h1>[AXA] RCV — apólice cancelada no dia 1 sem embarques fica bloqueada na Emissão de Prêmio Mínimo Sem Averbação</h1>
+    <div class="sub">CITWEB Nacional AXA · RC-V cancelada no dia 1º × Emissão de Prêmio Mínimo Sem Averbação · Ambiente: HML AXA · Autor QA: Wesley Moreira · versão 1.0 (16/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">14</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">14</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 14 executados · 14 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>14 CTs</strong> (8×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 14, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 14}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Uma apólice de transporte do tipo RC-V foi cancelada no dia 1º de outubro e, por isso, teve um dia de vigência naquele mês. Mesmo assim, na tela «Emissão de Prêmio Mínimo Sem Averbação» o sistema bloqueou a emissão com o aviso «Apólice Suspensa para a Competência do Fechamento.», embora a apólice não tivesse nenhuma suspensão cadastrada. A fatura só saiu depois que alguém incluiu uma averbação à mão só para destravar. O card pede que a apólice fique liberada para emitir, com o prêmio mínimo de um dia de vigência, e que as regras de suspensão continuem valendo como hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> No ambiente de testes da AXA vamos montar apólices RC-V (e conferir os outros ramos e as telas parecidas) com cancelamento no dia 1º, no meio do mês e no mês anterior, com e sem suspensão cadastrada, e conferir três coisas: se a apólice fica liberada ou bloqueada quando deve, qual aviso aparece, e se a fatura sai com zero averbações e o prêmio mínimo de um dia. Vamos conferir também que apólice sem cancelamento e apólice com embarques continuam como antes.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em planejamento e a correção ainda não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Ressalva:</b> a QA testa em homologação, não em produção; o caso real do chamado não é reproduzido aqui (usamos apólices de teste com a mesma condição).</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem fatura apólice RC-V cancelada no começo do mês passa a conseguir emitir o prêmio mínimo direto, sem precisar incluir uma averbação artificial. Apólice que está de fato suspensa em todos os dias em que valeu continua bloqueada.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). Os sete critérios do card são claros e a QA testa exatamente o que está escrito neles; a única informação que o card não dá é o texto do aviso para «cancelada no mês anterior» — a QA registra o texto exibido e confere que a emissão não é permitida, como o critério pede.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional</b> — Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação (e as telas que usam a mesma validação de «apólice suspensa para a competência»: Emissão, Liberação de prévia para o corretor e o equivalente Internacional).</td></tr><tr><th>Card</th><td>BUG-10415 — «TECSD-49900 - Erro - RCV - cancelamento» · board Sustentação (kanban) · seguradora AXA · ramo 59 (RC-V) · estado na data do plano <b>In Planning</b> · sem tarefas filhas e sem comentários · tags: AXA, citweb · chamado de origem aberto pelo suporte em 16/12/2026 (ambiente de produção).</td></tr><tr><th>Tasks</th><td>#10416 [QA] Plano de teste — BUG #10415 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB da AXA. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 16/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Uma apólice RC-V (ramo 59) cancelada a partir das 24h de 01/10 teve <b>um dia de vigência</b> em outubro, sem embarques. Em <b>Emissão de Prêmio Mínimo Sem Averbação</b> (referência 10/2026) a apólice aparece em vermelho, com 0 averbações, e a emissão é recusada com «<b>Apólice Suspensa para a Competência do Fechamento.</b>»; a tela de Suspensão de Apólice não mostra nenhum período cadastrado. A fatura só foi emitida depois que uma averbação com data de saída 01/10 foi incluída à mão pela Emissão normal (prêmio de R$ 6,24 e prêmio mínimo de R$ 11,29 na fatura). O problema acontece sempre que a apólice é cancelada no dia 1º do mês e não há embarques na competência.</p><p><b>Hipótese de trabalho (não é critério):</b> a validação de «suspenso na competência» parece tratar o dia do cancelamento — ou o mês inteiro do cancelamento — como suspenso. O plano não depende da causa: o oráculo é a tela (liberada ou bloqueada, texto do aviso) e a fatura emitida.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA01</b> — cancelada em 01/10, sem embarques e sem suspensão: fica disponível, sem a mensagem de suspensa</td><td>CT-CAN-001</td></tr><tr><td><b>CA02</b> — Processar emite a fatura com 0 averbações e prêmio mínimo de um dia de vigência, sem exigir embarque</td><td>CT-CAN-002</td></tr><tr><td><b>CA03</b> — cancelada em 15/10, sem embarques e sem suspensão: emissão continua permitida</td><td>CT-CAN-003</td></tr><tr><td><b>CA04</b> — cancelada em 15/10 e suspensa de 01/10 a 15/10: continua bloqueada, com a mensagem de suspensa</td><td>CT-CAN-004 · CT-CAN-007</td></tr><tr><td><b>CA05</b> — cancelada em 15/10 e suspensa de 01/10 a 14/10: permitida (o dia 15 está vigente e não suspenso)</td><td>CT-CAN-005 · CT-CAN-008</td></tr><tr><td><b>CA06</b> — cancelada em 30/09 e consultada para 10/2026: emissão não permitida (nenhum dia vigente no mês)</td><td>CT-CAN-006</td></tr><tr><td><b>CA07</b> — sem regressão: sem cancelamento (com e sem suspensão), com embarques, Liberação de prévia e Internacional seguem a mesma regra do dia do cancelamento</td><td>CT-CAN-009 · CT-CAN-010 · CT-CAN-011 · CT-CAN-012 · CT-CAN-013</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CAN-014</td></tr></table><p>As datas do card (outubro de 2026) são exemplos: em homologação a QA cria as apólices de teste com a <b>mesma geometria</b> (dia do cancelamento, período de suspensão e mês de referência) em um mês de referência disponível para fechamento. A validação em produção e o caso real do chamado são N/A para a QA.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 16/12/2026:</b> seguradora (AXA) e sistema (CITWEB) pelas tags ✓ · Bug com contexto, o que deveria acontecer, o que acontece, impacto, usuário afetado, ambiente e versão, passo a passo para reproduzir, frequência («sempre» quando cancelada no dia 1º sem embarques) e evidências (anexo com as telas) ✓ · 7 critérios de aceite no formato Dado/Quando/Então, cada um com oráculo observável (disponível ou bloqueada na tela, texto exato do aviso, fatura emitida, valores) ✓ · ramo declarado: 59 (RC-V), com extensão pedida pelo CA07 a Liberação de prévia e Internacional ✓ · descrição, reprodução, critérios e anexo lidos (o card não tem tarefas filhas nem comentários). <b>Não é débito técnico nem vulnerabilidade</b>: o bloqueio indevido é visto por quem fatura. <b>Inferências documentadas:</b> (1) «um dia de vigência» = prêmio mínimo proporcional <b>PMM ÷ dias do mês × 1</b> (regra de PMM proporcional da base; confere com o card: 11,29 ≈ 350,00 ÷ 31); (2) o dia do cancelamento conta como dia vigente (CA01, CA03, CA05); (3) a suspensão não cobre o dia do cancelamento apenas se terminar antes dele (CA05). Nada disso exige pergunta a Produtos: os critérios escritos no card decidem.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Planning</b>, sem tarefas e sem comentários do desenvolvimento: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>O bloqueio indevido impede faturar e é visto por quem usa o sistema; os critérios têm oráculo de tela e de fatura.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo do prêmio de um dia</b></td><td>«Um dia de vigência» = PMM ÷ dias do mês × 1 (regra de PMM proporcional da base; o card mostra 11,29 para 350,00 em outubro). O valor esperado do CT-CAN-002 é calculado com o PMM e o mês da massa; divergência é registrada com a conta.</td></tr><tr><td><b>DI3</b></td><td><b>Datas do card como geometria</b></td><td>As datas de outubro/2026 do card são exemplos; em HML o plano usa a mesma geometria (dia do cancelamento, período de suspensão, referência) em um mês disponível. Produção é N/A.</td></tr><tr><td><b>DI4</b></td><td><b>Texto do aviso para «cancelada no mês anterior»</b></td><td>O CA06 pede só que a emissão não seja permitida. A QA registra o texto exibido; não escala e não reprova pelo texto.</td></tr><tr><td><b>DI5</b></td><td><b>Massa, acesso e perfil</b></td><td>A QA cria as apólices, cancelamentos e suspensões pela tela, com perfil administrativo e justificativa quando exigido; se faltar usuário ou perfil, cria ou edita um usuário de teste próprio, sem pedir a ninguém.</td></tr><tr><td><b>DI6</b></td><td><b>Escopo do CA07 «demais telas e ramos»</b></td><td>Cobertos por amostra: Liberação de prévia (CT-CAN-011), Internacional (CT-CAN-012) e RCTR-C com RC-DC (CT-CAN-013). Ramo sem prêmio mínimo habilitado no HML fica N/A com a evidência; resultado de um ramo não vale para outro.</td></tr><tr><td><b>DI7</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que impeça o teste: os critérios escritos no card decidem e a regra de PMM proporcional está na base.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Emissão de Prêmio Mínimo Sem Averbação (Nacional) para apólice RC-V cancelada: dia 1º, meio do mês, mês anterior, com e sem suspensão e nos limites do período de suspensão; aviso exibido, liberação da linha e fatura emitida (0 averbações, prêmio mínimo de um dia).</li><li>Regressão do CA07: apólice sem cancelamento (com e sem suspensão), apólice com embarques (Emissão normal), Liberação de prévia para o corretor, equivalente Internacional e outro ramo nacional que usa a mesma validação (RCTR-C, com a RC-DC vinculada).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A): o caso real do chamado e a conferência em produção ficam com o desenvolvimento e Produtos.</li><li>Causa raiz, correção no código e testes unitários (processo do desenvolvimento; a QA confere o resultado observável).</li><li>Regra de prazo de 24h para cancelar RC-V e o alerta de averbações abertas no cancelamento (cobertos nos cards de origem); aqui o cancelamento é só massa.</li><li>Cálculo do prêmio mínimo proporcional por suspensão parcial em apólice sem cancelamento (BUG-6248), salvo o que o CT-CAN-009 confere como regressão.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Medido em 16/12/2026 (HML da AXA, somente leitura, nada gravado):</b> a base de homologação tem apólices nacionais canceladas, inclusive RC-V canceladas no dia 1º e no meio do mês, quase todas <b>sem nenhum fechamento emitido</b>; existe cadastro de suspensão de apólice e de prêmio mínimo por vigência. Como cada CT exige uma combinação própria (dia do cancelamento, suspensão, PMM e mês), a QA <b>cria as apólices de teste deste card</b> pela tela e registra os números gerados no resultado de cada CT. <b>Do card e da base de regras:</b> o prêmio mínimo proporcional é <b>PMM ÷ dias do mês × dias válidos</b>; na AXA, apólice cuja <b>vigência começa no dia 1º</b> cai na regra de prêmio mínimo integral — por isso a massa começa a vigência em dia diferente de 1 (como o caso do card, que começa no dia 15). Cancelamento de RC-V com menos de 24h de antecedência (ou em data passada) só com perfil administrativo e justificativa. <b>Ainda não medido (será na execução, com a correção no ar):</b> o texto exibido para cancelada no mês anterior e o valor exato do prêmio mínimo de um dia.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB da AXA; usuário e senha no arquivo de ambiente do time, fora deste documento e lidos só em memória. Pré-verificação de ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a versão exibida no sistema (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa — apólices RC-V de teste</b> — Criadas pela QA pela tela (Nacional › Cadastros › Apólice › RCV) em uma filial da AXA: vigência de 12 meses começando em dia diferente de 1, <b>prêmio mínimo mensal (PMM) habilitado</b> com valor de 10,00 por dia do mês (300,00 em mês de 30 dias; 310,00 em mês de 31 dias), sem nenhuma averbação na competência de teste e sem fechamento emitido. Uma apólice nova por CT, anotando o número e a referência.</li><li><b>Massa — cancelamento e suspensão</b> — Cancelamento pela tela de cancelamento da apólice RC-V, com a data do CT; como a data é passada ou tem menos de 24h, com perfil administrativo e justificativa registrada. Suspensão pela tela de Suspensão de Apólice (período do CT). Registrar em cada CT, antes de testar, a tela de Suspensão e a data de cancelamento gravada (estado de partida).</li><li><b>Massa — mês de referência</b> — Um mês de referência ainda sem fechamento emitido e permitido pela tela (se a tela exigir fechamento do mês anterior, a QA emite o anterior pela própria tela, como no fluxo normal). O mês de 30 ou 31 dias define o valor esperado do prêmio mínimo; para o CT-CAN-006 usar o mês seguinte ao do cancelamento.</li><li><b>Massa — acesso</b> — Se faltar usuário, perfil administrativo ou acesso, a QA cria ou edita um usuário de teste próprio pela tela, sem pedir a ninguém.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique e grava a captura; leitura de banco somente para conferir o estado de partida (cancelamento, suspensão, PMM, fechamentos) e o fechamento gerado, nunca para alterar dado de negócio.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela de Suspensão (período), da tela de seleção (linha da apólice e aviso) e, quando emitir, do resumo da fatura com quantidade de averbações e prêmio mínimo.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Cancelar a apólice:</b> Nacional › Cadastros › Apólice › RCV; pesquisar a apólice; opção de cancelamento; informar a data do CT e, se a regra de 24h bloquear, a justificativa administrativa; confirmar.</li><li><b>NB — Conferir a suspensão:</b> Nacional › Cadastros › Apólice › Suspensão; pesquisar a apólice; capturar os períodos cadastrados (ou a ausência deles). Quando o CT pede suspensão, cadastrar o período pela própria tela.</li><li><b>NC — Selecionar para emitir:</b> Nacional › Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação; tipo de seleção «Apólice»; filial; ramo; número da apólice; referência mm/aaaa; clicar em Selecionar; ler a linha da apólice (cor, quantidade de averbações e aviso); marcar a caixa da linha para abrir o resumo; Processar.</li><li><b>O1 — Oráculo de liberação:</b> a apólice aparece disponível (sem vermelho e sem o aviso «Apólice Suspensa para a Competência do Fechamento.») ou bloqueada (vermelha, com o aviso exato). Captura da linha e do aviso.</li><li><b>O2 — Oráculo da fatura:</b> depois de Processar, resumo e confirmação da fatura com <b>0 averbações</b> e Prêmio Mínimo igual ao esperado (10,00 por dia de vigência na massa deste plano); leitura do fechamento gerado (apólice, referência, quantidade de averbações e prêmio mínimo) para conferir.</li><li><b>O3 — Oráculo de suspensão:</b> o estado de partida do CT (períodos de suspensão cadastrados) é capturado antes de selecionar; o veredito compara o resultado de O1 com a regra do CA correspondente.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice A (CT-CAN-001 e 002):</b> RC-V, cancelada no dia 1º do mês de referência, sem suspensão, sem averbação, PMM habilitado (10,00 por dia do mês).</li><li><b>Apólice B (CT-CAN-003):</b> RC-V cancelada no dia 15 do mês de referência, sem suspensão e sem averbação.</li><li><b>Apólice C (CT-CAN-004):</b> RC-V cancelada no dia 15 e suspensa do dia 1º ao dia 15.</li><li><b>Apólice D (CT-CAN-005):</b> RC-V cancelada no dia 15 e suspensa do dia 1º ao dia 14.</li><li><b>Apólice E (CT-CAN-006):</b> RC-V cancelada no último dia do mês anterior ao de referência, sem suspensão.</li><li><b>Apólices F e G (CT-CAN-007 e 008):</b> F: cancelada no dia 1º e suspensa no dia 1º. G: cancelada no dia 2 e suspensa só no dia 1º.</li><li><b>Apólices H e I (CT-CAN-009):</b> RC-V sem cancelamento: H com suspensão no mês inteiro; I com suspensão do dia 15 ao fim do mês; mais uma sem suspensão.</li><li><b>Apólice J (CT-CAN-010):</b> RC-V cancelada no dia 1º com uma averbação com data de saída no dia 1º (o contorno do chamado).</li><li><b>Apólices K, L e M (CT-CAN-011 a 013):</b> K: RC-V cancelada no dia 1º com movimento aberto para a Liberação de prévia. L: apólice internacional cancelada no dia 1º com PMM. M: apólice de outro ramo nacional (RCTR-C) cancelada no dia 1º com PMM, e a RC-DC vinculada.</li><li><b>Estado de partida:</b> Registrar data, versão exibida, perfil usado e, por CT, a data de cancelamento, os períodos de suspensão, o PMM e os fechamentos já existentes da apólice antes de selecionar.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar versão e perfil; criar as apólices de teste (cancelamento e suspensão) e capturar o estado de partida de cada uma antes do primeiro CT.</li><li>Primeiro o cenário do chamado (CT-CAN-001 e 002), depois o meio do mês e o mês seguinte (CT-CAN-003 a 006) e os limites (CT-CAN-007 e 008).</li><li>Depois a regressão (CT-CAN-009 a 013) e por último o exploratório (CT-CAN-014, 15 a 30 minutos). CTs que emitem fatura (002, 010 e os de outras telas) rodam por último dentro do grupo, porque emitir consome a competência da apólice. Cada CT registra o esperado e o obtido; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Cancelamento no dia 1º, sem embarques e sem suspensão: o cenário do chamado (CA01 e CA02)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-001</span><span class="ct-title">Cancelada no dia 1º, sem embarques e sem suspensão: a apólice fica disponível e não mostra «Apólice Suspensa para a Competência do Fechamento.»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA01) — reprodução do cenário do chamado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice A: RC-V, vigência começando em dia diferente de 1, cancelada no <b>dia 1º</b> do mês de referência, <b>sem nenhum período de suspensão</b>, sem averbação, PMM habilitado (10,00 por dia do mês), sem fechamento emitido na referência.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Marcar a caixa da linha para abrir o resumo da fatura e capturar o resumo sem emitir (a emissão é o CT-CAN-002).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice aparece <b>disponível</b> para processar (sem vermelho), com 0 averbações, <b>sem</b> o aviso «Apólice Suspensa para a Competência do Fechamento.» (O1); a tela de Suspensão continua sem período cadastrado (O3). Linha vermelha com o aviso de suspensa é REPROVADO (CA01 não entregue). «Não deu erro» sem a linha capturada não é aprovação. Evidência: tela de Suspensão sem período, linha da apólice e resumo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-002</span><span class="ct-title">Processar emite a fatura com 0 averbações e o prêmio mínimo de um dia de vigência, sem exigir inclusão de embarque</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA02) — emissão do prêmio mínimo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice A do CT-CAN-001 (ainda sem fechamento). Valor esperado do prêmio mínimo: <b>PMM ÷ dias do mês × 1</b> = 10,00 na massa deste plano.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Marcar a caixa da linha, aguardar o fim do overlay «PROCESSANDO...» e capturar o resumo da fatura (quantidade de averbações e Prêmio Mínimo) (O2).</li><li>Clicar em Processar e confirmar; capturar a mensagem final.</li><li>Ler o fechamento gerado (apólice, referência, quantidade de averbações, prêmio mínimo) (O2) e tentar uma segunda emissão da mesma apólice e referência.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O resumo mostra <b>0 averbações</b> e Prêmio Mínimo <b>10,00</b> (um dia de vigência); a fatura é emitida sem incluir embarque; o fechamento gerado confere (0 averbações, prêmio mínimo 10,00) (O2) e a segunda emissão não duplica o fechamento. Fatura com valor integral ou diferente de um dia, erro ao processar ou necessidade de averbação manual é REPROVADO. Se o valor diferir de 10,00, registrar o PMM cadastrado, o mês e a conta feita; o CA pede «um dia de vigência» e vale o cálculo PMM ÷ dias do mês × 1. Evidência: resumo, mensagem final e fechamento lido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-002"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Cancelamento no meio do mês, com e sem suspensão, e mês seguinte ao cancelamento (CA03 a CA06)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-003</span><span class="ct-title">Cancelada no dia 15, sem embarques e sem suspensão: a emissão continua permitida</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA03) — comportamento atual que deve ser mantido</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice B: RC-V cancelada no <b>dia 15</b> do mês de referência, sem suspensão, sem averbação, PMM habilitado (10,00 por dia do mês).</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Marcar a caixa da linha e capturar o resumo (O2); emitir e conferir o prêmio mínimo proporcional aos dias vigentes (15 dias, 150,00 em mês de 30 ou 31 dias na massa deste plano).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice fica disponível (O1), com 0 averbações, e a emissão é permitida; o resumo mostra o prêmio mínimo dos dias vigentes e a fatura é emitida (O2). Linha bloqueada com aviso de suspensa é REPROVADO (regressão do CA03). Se o valor diferir de 150,00, registrar o PMM e o mês antes de concluir: o CA só garante «a emissão deve continuar permitida». Evidência: linha, resumo e fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-004</span><span class="ct-title">Cancelada no dia 15 e suspensa do dia 1º ao dia 15: a emissão continua bloqueada, com a mensagem de suspensa</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA04) — suspensão cobre todos os dias vigentes</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice C: RC-V cancelada no <b>dia 15</b>, <b>suspensa do dia 1º ao dia 15</b> do mês de referência (cadastro de suspensão pela tela), sem averbação.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Tentar marcar a linha e processar, se a tela permitir, e capturar a resposta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice aparece <b>bloqueada</b> (vermelha) com o aviso exato «Apólice Suspensa para a Competência do Fechamento.» e <b>não emite</b> (O1, O3); nenhum fechamento é gerado. Apólice liberada ou fatura emitida é REPROVADO (a correção não pode liberar o que está suspenso em todos os dias vigentes). Evidência: tela de Suspensão com o período, linha e aviso.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-005</span><span class="ct-title">Cancelada no dia 15 e suspensa do dia 1º ao dia 14: a emissão é permitida (o dia 15 está vigente e não suspenso)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA05) — suspensão cobre parte dos dias vigentes</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice D: RC-V cancelada no <b>dia 15</b>, <b>suspensa do dia 1º ao dia 14</b> do mês de referência, sem averbação, PMM habilitado.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Marcar a caixa da linha e capturar o resumo; emitir (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice fica <b>disponível</b> (sem o aviso de suspensa) (O1, O3) e a emissão é permitida com 0 averbações e o prêmio mínimo dos dias vigentes e não suspensos (1 dia, 10,00 na massa deste plano, pela regra de suspensão parcial); a fatura é emitida (O2). Linha bloqueada com o aviso de suspensa é REPROVADO (CA05 não entregue). Se o valor diferir de 10,00, registrar o PMM, o mês e a conta; o CA só garante «a emissão deve ser permitida». Evidência: período de suspensão, linha, resumo e fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-006</span><span class="ct-title">Cancelada no dia 30/09 e consultada para o mês seguinte: a emissão não é permitida (nenhum dia vigente no mês)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA06) — competência posterior ao cancelamento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice E: RC-V cancelada no <b>último dia do mês anterior</b> ao de referência (no exemplo do card, 30/09 e referência 10/2026), sem suspensão, sem averbação, sem fechamento da referência.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Tentar marcar a linha e processar, se a tela permitir, e capturar a resposta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice <b>não pode ser emitida</b> para a referência (O1): bloqueada ou fora da lista, com o texto exibido registrado exatamente; nenhum fechamento é gerado. Fatura emitida para mês sem dia vigente é REPROVADO (CA06). O card não define o texto do aviso: registrar o exibido (não é motivo de reprovação por si só). Evidência: data de cancelamento, linha ou lista vazia e a resposta.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-006"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Limites do dia do cancelamento (CA04 e CA05 nas bordas)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-007</span><span class="ct-title">Limite: cancelada e suspensa no mesmo dia 1º (o único dia vigente está suspenso): continua bloqueada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA04 na borda) — um dia de vigência todo suspenso</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice F: RC-V cancelada no <b>dia 1º</b>, <b>suspensa só no dia 1º</b>, sem averbação.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Tentar marcar a linha e processar, se a tela permitir.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice aparece <b>bloqueada</b> com o aviso exato «Apólice Suspensa para a Competência do Fechamento.» e não emite (O1, O3). Liberada ou emitida é REPROVADO: a correção do dia 1º não pode ignorar a suspensão que cobre esse dia. Evidência: suspensão, linha e aviso.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-008</span><span class="ct-title">Limite: cancelada no dia 2 e suspensa só no dia 1º: o dia 2 está vigente e a emissão é permitida</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA05 na borda) — suspensão termina um dia antes do cancelamento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice G: RC-V cancelada no <b>dia 2</b>, <b>suspensa só no dia 1º</b>, sem averbação, PMM habilitado.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha da apólice no grid (cor, quantidade de averbações) e o aviso exato exibido, se houver (O1).</li><li>Marcar a caixa da linha e capturar o resumo (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice fica <b>disponível</b> e permitida (O1, O3), com 0 averbações e o prêmio mínimo dos dias vigentes e não suspensos (1 dia, 10,00 na massa deste plano). Bloqueada é REPROVADO (CA05 na borda). Evidência: suspensão, linha e resumo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-008"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Sem regressão: sem cancelamento, com embarques, outras telas e outros ramos (CA07)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-009</span><span class="ct-title">Regressão: apólice sem cancelamento — sem suspensão libera, suspensão no mês inteiro bloqueia, suspensão parcial libera</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA07) — comportamento atual sem cancelamento</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Três apólices RC-V <b>sem cancelamento</b>, sem averbação, PMM habilitado: uma sem suspensão, a Apólice H suspensa no <b>mês inteiro</b> e a Apólice I suspensa do dia 15 ao fim do mês (regra do BUG-6248: suspensão do mês inteiro não emite; parcial emite).</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Para cada uma das três apólices: Em Fechamento Mensal › Emissão de Prêmio Mínimo Sem Averbação, selecionar por «Apólice» com filial, ramo RC-V, número da apólice do CT e a referência do CT; clicar em Selecionar (NC).</li><li>Capturar a linha e o aviso de cada uma (O1) e, nas que ficarem liberadas, o resumo (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem suspensão: <b>liberada</b>; suspensão no mês inteiro: <b>bloqueada</b> com o aviso «Apólice Suspensa para a Competência do Fechamento.»; suspensão parcial: <b>liberada</b> (O1, O3). Qualquer diferença do comportamento atual é REPROVADO. Evidência: as três linhas e as suspensões.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-010</span><span class="ct-title">Regressão: apólice com embarques (cancelada no dia 1º com averbação no dia 1º) continua emitindo pela Emissão normal</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA07) — o contorno usado hoje continua funcionando</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice J: RC-V cancelada no <b>dia 1º</b> com <b>1 averbação</b> com data de saída no dia 1º, sem suspensão e sem fechamento da referência.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Emissão, selecionar por «Apólice» com filial, ramo RC-V, número da apólice e referência; Selecionar e marcar a caixa da linha (NC).</li><li>Capturar a linha (1 averbação) e o resumo (O1, O2); processar e ler o fechamento gerado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice aparece disponível com <b>1 averbação</b>; o resumo mostra o prêmio comercial da averbação e o prêmio mínimo; a fatura é emitida com 1 averbação (O2). Bloqueio por suspensa, valor zerado ou erro é REPROVADO (a correção não pode quebrar a emissão com embarques). Evidência: linha, resumo e fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-011</span><span class="ct-title">Liberação de prévia para o corretor: apólice cancelada no dia 1º segue a mesma regra do dia do cancelamento</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / extensão (CA07) — outra tela com a mesma validação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice K: RC-V cancelada no <b>dia 1º</b>, sem suspensão, com <b>movimento aberto</b> na competência (para aparecer na prévia); e uma apólice cancelada no dia 15 e suspensa do dia 1º ao dia 15 com movimento aberto (para comparar).</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Fechamento Mensal › Liberação de prévia para o corretor, selecionar por «Apólice» (filial, ramo RC-V, número e referência) e clicar em Selecionar.</li><li>Capturar a linha, o aviso e, se liberar, o resumo, para cada uma das duas apólices (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice cancelada no dia 1º, sem suspensão, <b>não é bloqueada como suspensa</b>; a cancelada no dia 15 e suspensa de 01 a 15 continua <b>bloqueada</b> com o aviso de suspensa (O1, O3). Se a tela tratar a apólice do dia 1º como suspensa, é REPROVADO (CA07). Se a tela não oferecer a apólice por outra regra da prévia (por exemplo, sem movimento), registrar e usar uma apólice com movimento. Evidência: as duas linhas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-012</span><span class="ct-title">Internacional: apólice cancelada no dia 1º segue a mesma regra do dia do cancelamento na Emissão de Prêmio Mínimo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / extensão (CA07) — Internacional</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice L: apólice <b>internacional</b> (produto RCTR-VI, mesma AXA) cancelada no <b>dia 1º</b> do mês de referência, sem suspensão, sem averbação, com PMM; e outra cancelada no dia 15 e suspensa do dia 1º ao dia 15 (para comparar).</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Em Internacional › Fechamento Mensal › Emissão de prêmio mínimo sem averbação, selecionar por «Apólice» (filial, produto, número e referência) e clicar em Selecionar.</li><li>Capturar a linha e o aviso de cada apólice (O1) e, na que ficar liberada, o resumo (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice cancelada no dia 1º, sem suspensão, fica <b>liberada</b> e a cancelada no dia 15 e suspensa de 01 a 15 continua <b>bloqueada</b> com o aviso de suspensa (O1, O3). Se a tela exigir fechamentos de meses anteriores, emiti-los pela própria tela antes. Apólice do dia 1º bloqueada como suspensa é REPROVADO (CA07). Evidência: as duas linhas e o resumo da liberada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-013</span><span class="ct-title">Outro ramo nacional (RCTR-C, com a RC-DC vinculada): cancelada no dia 1º segue a mesma regra, sem generalizar de um ramo para o outro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / extensão (CA07) — ramo 54 e 55 sincronizados</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice M: RCTR-C (ramo 54) com RC-DC (ramo 55) vinculada, cancelada no <b>dia 1º</b>, sem suspensão, sem averbação, com PMM. <b>EXECUTAR SE</b> o ramo tiver prêmio mínimo habilitado no HML; senão N/A «ramo sem PMM» com a evidência da consulta.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de selecionar, capturar o estado de partida (O3): a data de cancelamento gravada e a tela de Suspensão da apólice (períodos cadastrados ou nenhum).</li><li>Selecionar a apólice RCTR-C em Emissão de Prêmio Mínimo Sem Averbação (NC) e capturar a linha e o aviso (O1).</li><li>Fazer o mesmo para a RC-DC vinculada (a tela pode abrir o aviso de seleção por nome do segurado; confirmar) e comparar as duas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As duas apólices seguem a mesma regra do CA01: <b>liberadas</b> (sem o aviso de suspensa) ou, se o ramo não tiver prêmio mínimo habilitado, registrada a razão (N/A). Bloqueio como suspensa de apólice cancelada no dia 1º, sem suspensão, é REPROVADO (CA07). Regra de um ramo não vale para todos: o resultado de um ramo nunca substitui o outro. Evidência: as linhas dos dois ramos.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-013"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo E — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-014</span><span class="ct-title">Exploratório (NOR_QA_002 §11): variações do dia do cancelamento e da suspensão</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos guiados por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar, depois dos CTs formais. Apólices de teste novas.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: cancelamento no último dia do mês; cancelamento em fevereiro e em mês de 31 dias; suspensão que começa antes e termina depois do cancelamento; duas suspensões no mês com um dia livre entre elas; apólice cancelada e reativada; referência escrita com mês de um dígito; trocar de apólice sem recarregar a tela. Conferir linha, aviso e valores em cada variação.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhum bloqueio indevido nem liberação indevida; nenhum erro de tela inesperado; avisos claros. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado [data] HML. Sem ocorrências.»</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-014"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA01 — cancelada em 01/10, sem embarques e sem suspensão: fica disponível, sem a mensagem de suspensa</td><td>CT-CAN-001</td><td>Pendente</td></tr><tr><td>CA02 — Processar emite a fatura com 0 averbações e prêmio mínimo de um dia, sem exigir embarque</td><td>CT-CAN-002</td><td>Pendente</td></tr><tr><td>CA03 — cancelada em 15/10, sem embarques e sem suspensão: emissão continua permitida</td><td>CT-CAN-003</td><td>Pendente</td></tr><tr><td>CA04 — cancelada em 15/10 e suspensa de 01/10 a 15/10: continua bloqueada, com a mensagem de suspensa</td><td>CT-CAN-004 · CT-CAN-007</td><td>Pendente</td></tr><tr><td>CA05 — cancelada em 15/10 e suspensa de 01/10 a 14/10: permitida</td><td>CT-CAN-005 · CT-CAN-008</td><td>Pendente</td></tr><tr><td>CA06 — cancelada em 30/09 e consultada para 10/2026: emissão não permitida</td><td>CT-CAN-006</td><td>Pendente</td></tr><tr><td>CA07 — sem regressão: sem cancelamento (com e sem suspensão), com embarques, Liberação de prévia, Internacional e outros ramos</td><td>CT-CAN-009 · CT-CAN-010 · CT-CAN-011 · CT-CAN-012 · CT-CAN-013</td><td>Pendente</td></tr><tr><td>Evidências do card (telas de dados da apólice, Suspensão, Emissão de Prêmio Mínimo e emissão processada)</td><td>Evidência por CT no card (todos os CTs); produção é N/A</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CAN-014</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA01 pelo CT-CAN-001; CA02 pelo CT-CAN-002; CA03 pelo CT-CAN-003; CA04 pelos CT-CAN-004 e 007; CA05 pelos CT-CAN-005 e 008; CA06 pelo CT-CAN-006; CA07 pelos CT-CAN-009 a 013; exploratório pelo CT-CAN-014. Produção e staging são N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em In Planning, sem tarefas nem comentários do desenvolvimento)</td><td>Alta</td><td>Médio — CT-CAN-001 e 002 reprovariam</td><td>A execução só começa com o card em homologação; a versão é registrada no início; sem a correção entregue o CT executa e reprova (a QA não pergunta versão nem build).</td></tr><tr><td>Massa: cancelar apólice com data passada ou com menos de 24h exige perfil administrativo e justificativa; a tela pode recusar data muito antiga</td><td>Média</td><td>Médio — CTs sem massa</td><td>A QA usa perfil administrativo com justificativa; se a tela não permitir a data, cria o usuário/perfil necessário e, se ainda assim não permitir, registra a mensagem exata antes de qualquer outra saída (massa é trabalho da QA, não motivo de CT pendente).</td></tr><tr><td>Regra de prêmio mínimo integral da AXA quando a vigência começa no dia 1º pode distorcer o valor do CT-CAN-002</td><td>Média</td><td>Médio — falso defeito de valor</td><td>A massa começa a vigência em dia diferente de 1 (como o caso do card, dia 15); o valor esperado é PMM ÷ dias do mês × 1 e a divergência é registrada com a conta, sem reprovar por «valor» antes de excluir essa regra.</td></tr><tr><td>A tela pode exigir fechamento dos meses anteriores ou bloquear referência fora da janela de fechamento</td><td>Média</td><td>Baixo — retrabalho de massa</td><td>Emitir o mês anterior pela própria tela, como no fluxo normal; registrar a referência usada em cada CT.</td></tr><tr><td>Emitir a fatura consome a competência da apólice: o mesmo CT não pode ser repetido na mesma apólice</td><td>Alta</td><td>Baixo</td><td>Uma apólice por CT; os CTs de emissão (002, 010 e os de outras telas) rodam por último; cancelamento de emissão pela tela é autorizado em HML para reabrir a competência.</td></tr><tr><td>Ramo 54 e 55 sincronizados: suspensão e cancelamento num dos ramos alteram o outro</td><td>Média</td><td>Médio</td><td>CT-CAN-013 usa o par 54/55 de propósito e registra o efeito nos dois; não generalizar o resultado de um ramo para o outro.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (16/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
