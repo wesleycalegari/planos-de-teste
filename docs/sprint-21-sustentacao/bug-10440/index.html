@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10440 · Erro inesperado (timeout) ao fechar fatura com grande volume de averbações no CITWEB</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10440 · Sustentação</span>
+    <h1>Erro inesperado (timeout) ao fechar fatura com grande volume de averbações no CITWEB</h1>
+    <div class="sub">CITWEB Nacional · Fechamento Mensal › Emissão × grande volume de averbações · Ambiente: HML CITWEB · Autor QA: Wesley Moreira · versão 1.0 (18/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/6/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (3×P1 · 6×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela de emissão do Fechamento Mensal (Nacional), ao escolher um corretor e processar um fechamento com muitas averbações (o caso do chamado tem cerca de 55 mil, no ramo RCTR-C), o sistema fica processando até cair e mostra «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». O card pede que o fechamento conclua sem esse erro, mesmo com volume grande, e que os fechamentos pequenos continuem funcionando como hoje.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos processar, pelo corretor, um fechamento de volume parecido com o do chamado e conferir que ele termina sem erro e que a fatura sai completa (mesmo número de averbações e mesmo valor total que o sistema tem guardado). Também vamos processar fechamentos pequenos e médios (para ver se o problema aparece só acima de certo tamanho), outro corretor e outra filial, a emissão pela apólice, vários fechamentos de uma vez e um clique duplo no botão Processar. Conferimos ainda o relatório comercial que sai junto da emissão.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card ainda está em desenvolvimento e a correção não está no ambiente de testes. Os testes começam quando o card for liberado para homologação. <b>Ressalvas:</b> (1) o caso real do chamado é de produção e a QA não testa produção: usamos no ambiente de testes um fechamento de tamanho equivalente (se não existir, a QA monta a massa); (2) o limite de tempo do servidor de testes pode ser diferente do de produção, então um «passou» no ambiente de testes é prova do que o código faz ali, e Produtos/desenvolvimento conferem a produção.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem fecha faturas com muitas averbações volta a conseguir emitir, sem ficar esperando a tela cair. O resultado da emissão (valores e quantidade de averbações) tem de ser igual ao de antes da correção para os fechamentos pequenos.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). O critério do card é claro (conclui sem o erro; volume pequeno sem regressão) e a conferência de valores usa o que o próprio sistema já grava das averbações.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB — Nacional › Fechamento Mensal › Emissão</b>, seleção por <b>Corretor</b>; ramo <b>54 - RCTR-C</b> (o do chamado).</td></tr><tr><th>Card</th><td>BUG-10440 — «[Movidesk] Erro inesperado (timeout) ao fechar fatura com grande volume de averbações no CITWEB» · board Sustentação (kanban) · tipo Bug · estado na data do plano <b>Pronto para desenvolvimento</b> · sem tarefas filhas · sem responsável · sem tags.</td></tr><tr><th>Tasks</th><td>#10447 [QA] Plano de teste — BUG #10440 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB. Produção e staging não entram: N/A (o chamado é de produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 18/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No CITWEB, em <b>Nacional › Fechamento Mensal › Emissão</b>, com Tipo de Seleção <b>Corretor</b> (filial, corretor e referência mensal), ao marcar um fechamento do ramo 54 - RCTR-C com <b>55.721 averbações</b> e clicar em <b>Processar</b>, o sistema fica processando até cair e exibe «<b>Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.</b>». O chamado é de produção (17/12/2026); o suporte levantou a hipótese de <b>timeout de conexão com o servidor durante o recálculo dos valores</b> em fechamentos de grande volume, sem forma paliativa para o usuário concluir a tarefa.</p><p><b>Hipótese de trabalho (não é critério):</b> o tempo do processamento cresce com o número de averbações e estoura um limite (tempo de conexão, de comando ou de requisição). O plano não depende da causa: o oráculo é a tela (a emissão conclui, sem o aviso) e o resultado gravado (fatura completa e coerente).</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — fechamento com grande volume de averbações (referência: ~55 mil): ao processar a emissão, conclui sem «Ocorreu um erro inesperado!»</td><td>CT-FCH-001 · CT-FCH-002 · CT-FCH-003 · CT-FCH-004 · CT-FCH-007</td></tr><tr><td><b>CA2</b> — fechamento com volume reduzido: o comportamento permanece, sem regressão</td><td>CT-FCH-005 · CT-FCH-006</td></tr><tr><td>Itens de investigação do card: ocorre em volumes menores? afeta outros corretores/filiais?</td><td>CT-FCH-006 · CT-FCH-008 · CT-FCH-009</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FCH-010</td></tr></table><p>A Definition of Done do card tem itens fora da homologação («conferido em produção», «cliente avisado»): são do desenvolvimento/Produtos, N/A para a QA. A causa raiz e a correção (configuração de tempo limite, processamento em blocos, código) são do desenvolvimento; a QA confere o resultado observável.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 18/12/2026:</b> Bug com contexto, passo a passo para reproduzir (módulo, tipo de seleção, filial, ramo, referência, volume), comportamento atual (mensagem exata), comportamento esperado, impacto, ambiente e anexos do chamado ✓ · critérios de aceite com oráculo observável (emissão conclui sem a mensagem; volume pequeno sem regressão) ✓ · ramo declarado: 54 ✓ · descrição, reprodução, critérios, anexos e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta, sem informação de negócio). <b>Não é débito técnico nem vulnerabilidade</b>: o usuário não consegue emitir a fatura. O card não traz tags de seguradora/sistema (importado de chamado): o sistema é CITWEB (módulo citado) e a seguradora é do tenant onde a QA achar a massa; <b>inferência documentada, sem escalação</b> (a escolha do tenant e da massa é trabalho da QA). <b>Inferências:</b> (1) «concluir» = o processamento termina sem a mensagem de erro, a fatura é emitida e o fechamento muda de estado; (2) «sem regressão» em volume reduzido = a emissão segue concluindo e os valores gravados batem com os das averbações do fechamento (conferência pelo que o sistema já guarda, sem regra nova). Nada disso exige pergunta a Produtos: o critério escrito no card decide.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>, sem tarefas e sem comentários do desenvolvimento: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>O usuário não consegue emitir a fatura; os critérios têm oráculo de tela e de dados gravados.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo de «concluir sem erro»</b></td><td>Conclui = o processamento termina sem a mensagem «Ocorreu um erro inesperado!», sem queda da página, com emissão concluída, E a fatura é íntegra (O2). «Não deu erro» sozinho não aprova (CT-FCH-002).</td></tr><tr><td><b>DI3</b></td><td><b>Volume de grande porte</b></td><td>O volume do chamado (~55 mil) é o alvo mínimo do CT-FCH-001; se o HML não tiver, a QA monta a massa pela tela. Não se aprova com volume menor sem registrar que o alvo não foi atingido (nesse caso o CT fica PENDENTE com o motivo medido, não aprovado).</td></tr><tr><td><b>DI4</b></td><td><b>Tempo como dado, não como critério</b></td><td>O card não fixa tempo máximo; reprova-se pela falha (erro, queda, não conclusão), e o tempo de cada CT é registrado para o desenvolvimento.</td></tr><tr><td><b>DI5</b></td><td><b>Seguradora/tenant e massa</b></td><td>O card não traz tags de seguradora; a QA escolhe o tenant do HML com o maior fechamento por corretor no ramo 54 (ou monta a massa), cria ou edita usuário de teste próprio se faltar acesso e registra tudo no CT.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que impeça o teste: os critérios escritos no card decidem. Produção e a Definition of Done fora da homologação são N/A.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Emissão do Fechamento Mensal Nacional (seleção por Corretor, ramo 54): processamento de fechamento com grande volume de averbações, integridade da fatura emitida, relatório comercial e uso repetido (clique duplo, vários fechamentos).</li><li>Sem regressão em volumes menores e em outras combinações de corretor, filial e forma de seleção (Apólice), conforme os itens de investigação do card.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A): o caso real do chamado, a conferência em produção e o aviso ao cliente ficam com o desenvolvimento e Produtos (DoD do card).</li><li>Causa raiz e correção (tempo limite de conexão/comando/requisição, processamento em blocos, índices) e testes unitários — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Desempenho como requisito (tempo máximo aceitável): o card não define tempo-alvo; o oráculo é «conclui sem o erro». O tempo medido é registrado para o desenvolvimento, não reprova por si só.</li><li>Outros fluxos do Fechamento Mensal (Prévia, Emissão Especial, Cancelamento, Impressão) e outros ramos: fora do card; entram só como achado do exploratório.</li><li>Cálculo de PMM, IOF e vigência: regras já cobertas por outros cards; aqui a conferência é de coerência entre fechamento e fatura (O2), não de regra de cálculo nova.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução (fluxo da tela, documentado em features e na base de fluxos do time; a conferência em tela acontece na execução):</b> Nacional › Fechamento Mensal › Emissão tem os tipos de seleção Geral, Apólice, Apólice/Subgrupo, Segurado/Pagador, <b>Corretor</b> e Origem dos dados; depois de buscar, o grid lista os fechamentos, o modal «Fechamento Mensal» pede a data de vencimento (Confirmar), há os «Relatórios Comerciais» (Relação de Embarques e Resumo de Embarques) e o botão Processar abre a confirmação «Confirma o processamento do(s) Fechamento(s) Mensal(ais)?». <b>Ainda não medido:</b> o tempo de resposta do HML para volumes grandes, o limiar em que o erro aparece e a existência, no HML, de um fechamento por corretor do porte do chamado. A QA registra o tempo e o volume de cada CT; sem massa de porte equivalente, ela monta (ver Massa).</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB; usuário próprio da QA com permissão em Fechamento Mensal e senha no arquivo de ambiente do time, fora deste documento e lidos só em memória. Pré-verificação de ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar. Uma execução por vez no tenant (o processamento é pesado).</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a versão exibida no sistema (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa — fechamento de grande volume (CT-FCH-001 a 004, 007, 009)</b> — Consultar o banco do HML (somente leitura) pelos fechamentos em aberto, por corretor, do ramo 54 na referência corrente ou anterior, contando as averbações de cada um; escolher o de maior volume. <b>Volume-alvo: no mínimo ~55 mil averbações</b> (o do chamado). Se o HML não tiver, a QA <b>monta a massa pela tela</b> (importação de arquivo de averbações em lotes numa apólice própria de teste, do corretor de teste, até atingir o volume-alvo) e registra data, apólice de teste, quantidade e como foi gerada. Falta de massa não é motivo de CT pendente.</li><li><b>Massa — volumes menores (CT-FCH-005 e 006)</b> — Fechamentos reais ou montados de ~100, ~1.000, ~10.000 e ~30.000 averbações (mesma lógica de busca; o que não existir, a QA monta).</li><li><b>Massa — outro corretor e outra filial (CT-FCH-008)</b> — Um segundo corretor e uma segunda filial com fechamento de volume médio ou alto (≥ ~10 mil), achados na mesma consulta; se só houver um corretor/filial, a QA cria o cadastro de teste pela tela.</li><li><b>Massa — acesso</b> — Se faltar usuário, perfil ou acesso à filial, a QA cria ou edita um usuário de teste próprio pela tela (ou pela base, só em tabelas de usuário/permissão do tenant) e segue, sem pedir a ninguém.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique, mede o tempo de cada processamento e grava a captura; consultas SQL de conferência são <b>somente leitura</b> (a QA não escreve dado de negócio). Mapeamento de tela e scripts de emissão já existem no repositório privado (reuso). Evidência: nunca no repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card: captura do grid com o fechamento escolhido (corretor, referência, ramo e quantidade de averbações visíveis ou registrada), do modal/confirmação, do resultado do processamento (mensagem de sucesso ou o aviso) e, quando houver, o relatório baixado (nome, tamanho, linhas). O tempo medido e a conferência do banco ficam registrados no resultado do CT.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Chegar à Emissão:</b> login do CITWEB › módulo <b>Nacional</b> › menu <b>Fechamento Mensal</b> › <b>Emissão</b>.</li><li><b>NB — Filtrar:</b> Tipo de Seleção = <b>Corretor</b> (ou Apólice, no CT-FCH-007); escolher filial, corretor e a referência (mês/ano) do fechamento do CT; buscar.</li><li><b>NC — Processar:</b> marcar o fechamento no grid, confirmar a data de vencimento no modal «Fechamento Mensal» (Confirmar), marcar o relatório comercial quando o CT pedir, clicar em <b>Processar</b> e em <b>Sim</b> na confirmação; esperar o término (cronometrar).</li><li><b>O1 — Oráculo da conclusão:</b> o processamento termina sem a mensagem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.», sem queda da página e com indicação de emissão concluída.</li><li><b>O2 — Oráculo da integridade:</b> depois da emissão, a fatura gerada tem o mesmo número de averbações e o mesmo valor total das averbações do fechamento lidas do banco antes do processamento (conferência somente leitura); nada fica de fora nem duplicado.</li><li><b>O3 — Oráculo da regressão:</b> em volume pequeno, o resultado (fatura, valores, relatório) é o esperado pela regra já em vigor para os dados do fechamento, sem mensagem de erro.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto fixo:</b> Ramo 54 - RCTR-C; seleção por Corretor; referência = a do fechamento escolhido (mês anterior ao corrente, como no chamado). Tenant e filial: os da massa achada, registrados em cada CT.</li><li><b>Contagens (antes e depois):</b> Para cada fechamento usado: quantidade de averbações e valor total do fechamento lidos antes do processamento; depois, os da fatura emitida (O2).</li><li><b>Estado de partida:</b> Registrar data, versão exibida, perfil usado e, por CT, o fechamento escolhido e o estado inicial (ainda não emitido). Fechamento já emitido não serve: usar outro ou montar novo; a QA não desfaz emissão em dado que não é seu.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar versão e perfil; localizar/montar a massa de cada volume e contar as averbações (somente leitura).</li><li>Primeiro os volumes menores em escada (CT-FCH-005 e 006), que também servem de referência de tempo; depois o grande volume (CT-FCH-001, 002 e 003); depois os cenários de uso (CT-FCH-004, 007, 008 e 009); por fim o exploratório (CT-FCH-010, 15 a 30 minutos). Cada fechamento só pode ser emitido uma vez: um fechamento de massa por CT.</li><li>Cada CT recarrega a tela pelo menu antes de filtrar. Cada CT registra o esperado, o obtido, o tempo medido e a conferência do banco; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Fechamento com grande volume de averbações conclui (CA1: o cenário do chamado)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-001</span><span class="ct-title">Corretor, ramo 54, fechamento de grande volume (~55 mil averbações): Processar conclui sem «Ocorreu um erro inesperado!»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do chamado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Fechamento do ramo 54 por corretor com volume ≥ ~55 mil averbações, ainda não emitido (massa: ver Pré-requisitos). Contexto: Nacional › Fechamento Mensal › Emissão › Tipo de Seleção Corretor.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>Pelo menu, abrir Fechamento Mensal › Emissão; filtrar por Corretor (filial, corretor, referência) e buscar (NA, NB).</li><li>Marcar o fechamento, confirmar a data de vencimento no modal, clicar em <b>Processar</b> e em <b>Sim</b>, cronometrando até o término (NC); capturar o resultado.</li><li>Esperar o término sem interferir; registrar o tempo total e capturar a tela final (O1); se aparecer qualquer aviso, copiar o texto exato.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O processamento <b>conclui</b>: sem a mensagem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.», sem queda da página, com indicação de emissão concluída e o fechamento deixando de aparecer como pendente de emissão (O1). A mensagem de erro, a página que cai ou o processamento que não termina é REPROVADO (CA1 não entregue). «Não deu erro» sem a conclusão visível e a conferência do CT-FCH-002 não é aprovação. Evidência: grid com o fechamento, confirmação, resultado e tempo medido.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-002</span><span class="ct-title">Integridade: a fatura emitida no grande volume tem o mesmo número de averbações e o mesmo valor total do fechamento</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — a correção não pode cortar nem duplicar averbações</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Continuação do CT-FCH-001 (emissão concluída); contagens do fechamento lidas antes do processamento.</li></ul>
+      <h4>Passos</h4><ol><li>Depois da emissão, localizar a fatura gerada (pela tela de Impressão do Fechamento Mensal ou pela consulta de faturas) e capturar o número da fatura, a quantidade de averbações e o valor total (O2).</li><li>Ler do banco (somente leitura) a quantidade de averbações vinculadas à fatura e o valor total e comparar com as contagens registradas antes (CT-FCH-001).</li><li>Conferir que nenhuma averbação do fechamento ficou fora da fatura e que nenhuma aparece em duas faturas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Quantidade de averbações e valor total <b>iguais</b> ao do fechamento antes do processamento; nenhuma ficou de fora, nenhuma duplicada (O2). Diferença (por exemplo, fatura com menos averbações porque o processamento parou no meio ou foi dividido em blocos e um se perdeu) é REPROVADO. Evidência: tela da fatura, contagens antes e depois lado a lado e o número da fatura.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-003</span><span class="ct-title">Relatório comercial do grande volume: Relação de Embarques gerada e baixada com todas as averbações</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — arquivo gerado é evidência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Fechamento de grande volume ainda não emitido (outro fechamento, mesmo porte do CT-FCH-001), para emitir com o relatório marcado.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>Em «Relatórios Comerciais», marcar <b>Relação de Embarques</b> (NC).</li><li>Marcar o fechamento, confirmar a data de vencimento no modal, clicar em <b>Processar</b> e em <b>Sim</b>, cronometrando até o término (NC); capturar o resultado.</li><li>Aguardar o download do XLSX; salvar o arquivo em disco, registrar nome e tamanho e abrir o arquivo para contar as linhas e conferir o cabeçalho.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A emissão conclui (O1) e o relatório é gerado e baixado: arquivo não vazio, formato válido, com <b>uma linha por averbação do fechamento</b> (quantidade igual à lida do banco) e cabeçalho esperado. Arquivo vazio, corrompido, truncado ou com menos linhas que averbações é REPROVADO; a emissão concluir sem o relatório quando ele foi pedido também. Evidência: o próprio arquivo (nome, tamanho, nº de linhas) e a tela do resultado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-004</span><span class="ct-title">Clique duplo em Processar (ou segundo envio enquanto processa) não gera fatura duplicada nem erro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — robustez do processamento longo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Fechamento de grande volume ainda não emitido (massa própria deste CT).</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>Marcar o fechamento, confirmar o modal, clicar em <b>Processar</b> e em <b>Sim</b>; <b>logo em seguida</b> clicar de novo em Processar (ou recarregar o envio) enquanto o primeiro ainda roda; cronometrar.</li><li>Esperar o término; capturar o resultado e consultar, somente leitura, quantas faturas existem para o fechamento (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Uma <b>única fatura</b> para o fechamento (nenhuma duplicada), com a quantidade de averbações e o valor total certos (O2); nenhuma mensagem de erro inesperado (O1). O segundo clique é ignorado, bloqueado ou recusado com aviso que explica (o texto exato é registrado). Duas faturas, averbações duplicadas ou fechamento preso em estado intermediário é REPROVADO. Evidência: tela do resultado e a contagem de faturas do fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Sem regressão e limiar de volume (CA2: volume reduzido segue como antes)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-005</span><span class="ct-title">Volume reduzido (~100 averbações) por Corretor: a emissão conclui e a fatura sai com os valores corretos</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — volume pequeno não pode mudar</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Fechamento do ramo 54 por corretor com ~100 averbações, ainda não emitido.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>Pelo menu, abrir Fechamento Mensal › Emissão; filtrar por Corretor e buscar (NA, NB).</li><li>Marcar o fechamento, confirmar a data de vencimento no modal, clicar em <b>Processar</b> e em <b>Sim</b>, cronometrando até o término (NC); capturar o resultado.</li><li>Conferir a fatura gerada: quantidade de averbações e valor total contra o fechamento (O2, O3); capturar o resultado e a tela da fatura.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A emissão conclui como sempre (O1, O3); a fatura tem as mesmas averbações e o mesmo valor total do fechamento (O2); nenhuma mensagem de erro; o tempo é de poucos segundos (registrado). Qualquer erro, valor diferente ou comportamento novo em relação ao esperado é REPROVADO (CA2: regressão). Evidência: grid, resultado, tela da fatura e contagens.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-006</span><span class="ct-title">Escada de volume (~1.000, ~10.000 e ~30.000 averbações): todos concluem; tempo e limiar registrados</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — o card pede investigar se o erro ocorre em volumes menores</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Três fechamentos do ramo 54 por corretor (um por degrau), ainda não emitidos.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada degrau, registrar o fechamento e a contagem (somente leitura) e emitir pelo mesmo caminho (NA, NB, NC), cronometrando e capturando o resultado.</li><li>Conferir em cada fatura a quantidade de averbações e o valor total (O2).</li><li>Montar a tabela volume × tempo × resultado no resultado do CT, para o desenvolvimento ver como o tempo cresce.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os três degraus <b>concluem</b> sem a mensagem de erro (O1) e com fatura íntegra (O2). Um degrau que falha mostra que o erro aparece em volume menor que o do chamado e REPROVA o CT, com o degrau e o tempo até a falha registrados. Evidência: resultado de cada degrau e a tabela volume × tempo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-006"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Outros corretores, filiais, formas de seleção e uso repetido</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-007</span><span class="ct-title">Mesmo grande volume emitido pela seleção por Apólice (outra forma de seleção) conclui sem erro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — a correção não pode valer só para a seleção por Corretor</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Fechamento de grande volume (≥ ~55 mil) ainda não emitido, de uma apólice própria de teste do ramo 54; usar a forma de seleção por Apólice.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>Pelo menu, abrir Fechamento Mensal › Emissão; Tipo de Seleção = <b>Apólice</b>; filial, ramo, apólice e referência; buscar (NA).</li><li>Marcar o fechamento, confirmar a data de vencimento no modal, clicar em <b>Processar</b> e em <b>Sim</b>, cronometrando até o término (NC); capturar o resultado.</li><li>Conferir a fatura como no CT-FCH-002 (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O processamento conclui sem a mensagem de erro (O1) e a fatura é íntegra (O2). Se a seleção por Apólice falhar com a mensagem de erro inesperado enquanto a por Corretor passou, é REPROVADO (a correção não alcançou o caminho). Evidência: grid, resultado, tela da fatura e contagens.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-008</span><span class="ct-title">Outro corretor e outra filial, volume médio/alto: a emissão conclui</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — o card pede verificar se afeta outros corretores e filiais</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Dois fechamentos de volume ≥ ~10 mil: um de outro corretor na mesma filial e um de outra filial (ramo 54), ainda não emitidos.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada um dos dois, registrar o contexto e a contagem (somente leitura) e emitir pelo caminho de Corretor (NA, NB, NC), cronometrando.</li><li>Conferir cada fatura (O2) e capturar os resultados.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os dois fechamentos <b>concluem</b> sem a mensagem de erro (O1) com fatura íntegra (O2). Falha em apenas um deles (corretor ou filial) é REPROVADO e indica correção parcial. Evidência: contexto escolhido, resultado e contagens de cada um.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-009</span><span class="ct-title">Vários fechamentos do mesmo corretor marcados e processados de uma só vez, um deles de grande volume</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — processamento em lote na mesma ação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Três fechamentos do mesmo corretor e referência (ramo 54) ainda não emitidos, um deles de grande volume (≥ ~30 mil) e dois pequenos.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de processar, registrar o fechamento escolhido (filial, corretor, referência, ramo) e ler do banco (somente leitura) a quantidade de averbações e o valor total do fechamento; capturar o grid (NA, NB).</li><li>No grid, marcar os três fechamentos (confirmando a data de vencimento de cada um no modal) e clicar uma única vez em <b>Processar</b> e em <b>Sim</b>; cronometrar.</li><li>Esperar o término; conferir cada uma das três faturas (O2) e capturar o resultado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O processamento conclui para os três, sem a mensagem de erro (O1), com uma fatura íntegra por fechamento (O2). Um fechamento que emite e outro que fica sem emitir, ou erro no lote, é REPROVADO. Evidência: grid com os três marcados, resultado e contagens por fechamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-009"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo D — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FCH-010</span><span class="ct-title">Exploratório (NOR_QA_002 §11): variações de contexto e de uso na emissão de grande volume</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos guiados por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar, depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: navegar para outra tela e voltar enquanto o processamento roda; reabrir a emissão do mesmo fechamento depois de emitido; referência de outro mês; fechamento sem relatório marcado; cancelar na confirmação «Sim/Não» e processar de novo; sessão de outro usuário em paralelo na mesma filial. Conferir mensagens, estado do fechamento e a fatura em cada variação.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhuma mensagem de erro inesperado, nenhuma fatura duplicada, nenhum fechamento preso em estado intermediário. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado [data] HML. Sem ocorrências.»</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FCH-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — fechamento com grande volume (~55 mil) conclui sem «Ocorreu um erro inesperado!»</td><td>CT-FCH-001 · CT-FCH-002 · CT-FCH-003 · CT-FCH-004 · CT-FCH-007</td><td>Pendente</td></tr><tr><td>CA2 — fechamento com volume reduzido: comportamento permanece, sem regressão</td><td>CT-FCH-005 · CT-FCH-006</td><td>Pendente</td></tr><tr><td>Investigação do card: o erro ocorre em volumes menores? afeta outros corretores/filiais?</td><td>CT-FCH-006 · CT-FCH-008 · CT-FCH-009</td><td>Pendente</td></tr><tr><td>Anexos do chamado (telas do erro e dos filtros) e hipótese de timeout</td><td>Evidência por CT no card (CT-FCH-001 reproduz o ponto em que o chamado caiu); produção é N/A</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-FCH-010</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA1 pelos CT-FCH-001, 002, 003, 004 e 007; CA2 pelos CT-FCH-005 e 006; investigação de outros volumes, corretores e filiais pelos CT-FCH-006, 008 e 009; exploratório pelo CT-FCH-010. Produção e staging são N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em Pronto para desenvolvimento, sem tarefas nem comentários do desenvolvimento)</td><td>Alta</td><td>Médio — CT-FCH-001 e demais de grande volume reprovariam</td><td>A execução só começa com o card em homologação; a versão é registrada no início; sem a correção entregue o CT executa e reprova (a QA não pergunta versão nem build).</td></tr><tr><td>Limite de tempo do HML diferente do de produção: o erro pode não reproduzir (ou só reproduzir) no HML</td><td>Média</td><td>Alto — falso aprovado ou falso reprovado quanto à produção</td><td>O volume do chamado é usado no HML e o tempo medido é registrado; reproduzir o erro antes da correção não é possível (a correção chega pronta), então o aprovado vale para o que o código faz no HML e a conferência de produção é do desenvolvimento e de Produtos (DoD do card).</td></tr><tr><td>A correção divide o processamento em blocos e perde, duplica ou desatualiza averbações</td><td>Média</td><td>Alto — fatura incorreta emitida sem erro na tela</td><td>CT-FCH-002, 003 e 004 conferem quantidade, valor total e unicidade da fatura contra o banco (somente leitura); «sem erro» nunca é suficiente para aprovar.</td></tr><tr><td>Massa de ~55 mil averbações inexistente no HML e demorada para montar</td><td>Alta</td><td>Médio — atraso na execução</td><td>A QA monta a massa pela tela (importação em lotes) e registra a origem; massa faltando não é motivo de CT pendente. Cada fechamento só pode ser emitido uma vez: massa separada por CT.</td></tr><tr><td>Processamento pesado derruba ou deixa lento o HML para outras execuções</td><td>Média</td><td>Médio — indisponibilidade medida confundida com falha do card</td><td>Uma execução por vez no tenant; pré-verificação de ambiente antes de cada CT; queda do servidor interrompe sem veredito e retoma quando voltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (18/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
