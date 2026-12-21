@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10485 · [CITWEB] Tokio: Emissão do Fechamento Mensal (Nacional) mostra «erro inesperado» ao clicar em Selecionar e a grade não carrega</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10485 · Sprint 22 Sustentação</span>
+    <h1>[CITWEB] Tokio: Emissão do Fechamento Mensal (Nacional) mostra «erro inesperado» ao clicar em Selecionar e a grade não carrega</h1>
+    <div class="sub">CITWEB · Nacional › Fechamento Mensal › Emissão (tenant Tokio) · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Sustentação: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">6</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">6</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/3/0</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 6 executados · 6 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>6 CTs</strong> (3×P1 · 3×P2 · 0×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 6, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 6}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No CITWEB da Tokio, na tela Nacional › Fechamento Mensal › Emissão, ao clicar em «Selecionar» o sistema mostra «Ocorreu um erro inesperado!» e a lista de contas e valores da apólice não aparece. Na Kovr a mesma tela, com o mesmo passo a passo, funciona. Sem a lista, não dá para emitir o fechamento mensal da Tokio por essa tela.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos conferir, no ambiente de testes da Tokio, que: (1) ao selecionar a apólice do relato (ramo RCTR-C, transporte rodoviário) a lista carrega com as contas e os valores; (2) o mesmo vale para uma apólice com uma única averbação; (3) a seleção geral, sem apólice, também carrega; (4) os outros ramos do fechamento nacional (transporte nacional e RCV) carregam; (5) um mês sem movimento mostra a mensagem de «sem movimento» e não o erro; (6) a Kovr continua funcionando como antes.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está no início do fluxo e a correção ainda não está no ambiente de testes. Os testes começam assim que o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, quem emite o fechamento mensal da Tokio volta a ver a lista de contas e valores ao selecionar a apólice, como já acontece na Kovr.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug da Sustentação: sem aprovação de Produtos). A referência do resultado é o próprio card (a lista deve carregar, ou mostrar a mensagem de «sem movimento») e o comportamento da Kovr na mesma tela.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — Nacional › Fechamento Mensal › Emissão, tenant <b>Tokio</b> (referência de controle: tenant Kovr, mesma tela).</td></tr><tr><th>Card</th><td>BUG-10485 — Tokio: Emissão do Fechamento Mensal (Nacional) dá «erro inesperado» ao Selecionar · achado pré-existente (tag achado-preexistente) encontrado na homologação do #10340 (relacionado) · estado na publicação do plano: <i>New</i>; na execução: <b>Em homologação</b>.</td></tr><tr><th>Tasks</th><td>#10486 [QA] Plano de teste — BUG #10485 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB, tenants Tokio e Kovr. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na tela <b>Nacional › Fechamento Mensal › Emissão</b> do CITWEB da Tokio, clicar em <b>Selecionar</b> (tipo de seleção «Apólice» ou «Geral», qualquer ramo com movimento) termina em «Ocorreu um erro inesperado!» / «Por favor contacte o administrador do sistema.» e a grade não carrega. Na Kovr o mesmo fluxo funciona. O card registra a reprodução da QA em 21/12/2026: Tokio erra nos modos Geral e Apólice (ramos 21, 54 e 59); a Kovr carrega com o mesmo passo a passo. O defeito já existia antes do card #10340 (prova de pré-existência registrada no próprio card); o plano testa a <b>correção</b> e a regressão ao redor.</p><p><b>Massa do relato (medida em 21/12/2026):</b> Tokio, filial 1, ramo 54 (RCTR-C), apólice 9954, subgrupo 1, referência 08/2026 (18 averbações em aberto) e apólice 9964 (1 averbação); controle na Kovr: apólice 303.</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — «Selecionar» na Emissão do Fechamento Mensal da Tokio deve carregar a grade (ou a mensagem de «sem movimento»), sem erro inesperado</td><td>CT-FEM-001 · CT-FEM-002 · CT-FEM-003 · CT-FEM-004 · CT-FEM-005</td></tr><tr><td>Regressão — a mesma tela na Kovr segue carregando como antes (e a grade da Tokio mostra contas e valores como a da Kovr)</td><td>CT-FEM-006 (e a conferência de valores do CT-FEM-001)</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> sistema e seguradora pelas tags do card (citweb · Tokio) ✓ · Bug com descrição, passos para reproduzir, evidências (duas da Tokio e uma de controle da Kovr), esperado × obtido, ambiente e data/hora ✓ · critério de aceite testável com oráculo observável: a grade (ou a mensagem de «sem movimento») na <b>tela</b>, comparada com o controle da Kovr na mesma tela ✓ · ramos declarados: 21, 54 e 59 (e o 55, pareado ao 54, só aparece no aviso do RCTR-C) ✓ · descrição, passos, critério, relação com o #10340, comentários e anexos lidos (o card não tem tarefas filhas nem comentários além desta task do plano).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b> e a correção ainda não está no ambiente. A execução só começa com o card em <b>Pronto para homologação</b> ou <b>Em homologação</b>. Plano publicado não confirma que a correção esteja no ar; a primeira execução (CT-FEM-001) mostra se já está: se «Selecionar» ainda termina em erro inesperado, o CT é REPROVADO e o defeito é aberto (a regra é testar o que está no ambiente).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Oráculo</b></td><td>Critério de aceite do card: a grade carrega (ou aparece a mensagem de «sem movimento») sem erro inesperado, e a Kovr é o controle da mesma tela. Nada a perguntar a Produtos.</td></tr><tr><td><b>DI2</b></td><td><b>Plano enxuto</b></td><td>Bug da Sustentação, defeito localizado em um botão: 6 CTs — reprodução (3), abrangência (2) e regressão (1). Sem Gate 2; a execução começa com o card em homologação.</td></tr><tr><td><b>DI3</b></td><td><b>Somente leitura</b></td><td>Nenhum CT emite fechamento: o fluxo para na grade e no modal de conferência e volta. Não há massa a destruir nem efeito na Kovr.</td></tr><tr><td><b>DI4</b></td><td><b>Pré-existência</b></td><td>O card já traz a prova de pré-existência da QA (defeito anterior ao #10340). Por isso a correção é testada aqui, e o #10340 não é reprovado por este achado.</td></tr><tr><td><b>DI5</b></td><td><b>Login e senha</b></td><td>Qualquer falta ou recusa de credencial de tenant é massa: a QA cria/edita usuário do tenant e segue (regra 13), sem esperar o dev.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Botão Selecionar da Emissão do Fechamento Mensal (Nacional) no tenant Tokio, nos modos «Apólice» e «Geral», com a grade carregando e a mensagem de «sem movimento» quando for o caso.</li><li>Ramos nacionais com movimento (54, 21 e 59) e conferência dos valores da grade e do modal de conferência.</li><li>Regressão da mesma tela no tenant Kovr.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li>Emissão efetiva do fechamento, impressão e demais telas do Fechamento Mensal (fora do defeito).</li><li>Fechamento Internacional e as demais seguradoras além do controle da Kovr.</li><li>Causa interna do erro (investigação do desenvolvimento) e produção/staging (a QA não testa lá).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Origem das medições:</b> a massa e o comportamento descritos (apólices 9954 e 9964, filial 1, ramo 54, referência 08/2026, 18 e 1 averbação, controle Kovr) são os registrados no card em 21/12/2026. Os rótulos da tela e os seletores do fluxo de Emissão vêm do mapeamento já validado em tela no tenant AXA (feature de Fechamento Mensal, 26/10/2026) — a Emissão tem a mesma tela nos tenants. O que depender do tenant Tokio (filiais do perfil, apólices dos ramos 21 e 59, texto exato da mensagem de «sem movimento») é lido na execução e registrado no resultado de cada CT; nada aqui é afirmado sem fonte.</div>
+  <ul><li><b>Correção no ar (DoD do dev)</b> — card em Pronto para homologação / Em homologação.</li><li><b>Perfil e acesso</b> — usuário interno de QA do tenant Tokio no CITWEB e o equivalente no tenant Kovr (1 login por rodada). Falta de usuário ou senha é massa: a QA cria/edita o usuário do tenant (regra 13), sem tratar como bloqueio.</li><li><b>Navegação</b> — somente por clique; o único endereço digitado é o do login. Evidência desde o login até o fim de cada cenário.</li><li><b>Escrita no sistema</b> — nenhum CT emite fechamento: o fluxo para na grade e no modal de conferência, e volta. Nada é gravado.</li><li><b>Evidência</b> — anexo por CT no card (nunca neste documento); a mensagem de erro, quando houver, é copiada com o texto exato.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — Login e menu:</b> tela de login do CITWEB (único endereço digitado) → tenant Tokio → menu superior <b>Nacional</b> → <b>Fechamento Mensal</b> → <b>Emissão</b>.</li><li><b>NB — Filtros da Emissão:</b> tipo de seleção (Geral · Apólice · Apólice/Subgrupo · Segurado/Pagador · Corretor · Origem dos dados), Filial, Ramo, Apólice, Subgrupo e Referência (mês/ano) → botão <b>Selecionar</b>. No ramo 55 e no ramo 54 aparece o aviso do RCTR-C (pergunta com «Sim»/«Não»): responder «Sim» para seguir.</li><li><b>NC — Grade:</b> depois de Selecionar, a grade lista as contas/averbações do período com os valores; marcar a caixa da linha abre o modal de conferência do fechamento (Prêmio Líquido, Juros, Custo, IOF e Prêmio Total) — conferir e clicar em Voltar, <b>sem emitir</b>.</li><li><b>O1 — Oráculo (tela):</b> grade com as linhas e os valores da apólice (ou a mensagem de «sem movimento» quando não há averbação no mês), sem a página «Ocorreu um erro inesperado!».</li><li><b>O2 — Controle (tela):</b> o mesmo fluxo no tenant Kovr (apólice 303): a grade carrega; a Tokio deve se comportar igual (linhas, colunas e valores no mesmo formato).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Tokio — apólice com movimento:</b> filial 1, ramo 54 (RCTR-C), apólice 9954, subgrupo 1, referência 08/2026 — 18 averbações em aberto (medido em 21/12/2026).</li><li><b>Tokio — apólice com 1 averbação:</b> filial 1, ramo 54, apólice 9964, subgrupo 1, referência 08/2026 — 1 averbação (medido em 21/12/2026).</li><li><b>Tokio — ramos 21 e 59 (CT-FEM-004):</b> uma apólice de transporte nacional (ramo 21) e uma de RCV (ramo 59) com averbação em aberto: a QA localiza pela tela (Relação de Apólices, filtro por ramo) e registra apólice, filial, subgrupo e referência no resultado; se não houver, cria pela tela.</li><li><b>Tokio — mês sem movimento (CT-FEM-005):</b> uma referência sem averbação para a apólice 9964 (por exemplo, um mês posterior ao último movimento); a QA registra a referência escolhida.</li><li><b>Kovr — controle (CT-FEM-006):</b> apólice 303 (controle do card); ramo, filial, subgrupo e referência lidos na tela e registrados.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>CT-FEM-001 primeiro: ele mostra se a correção está no ar. Se continuar com erro inesperado, reprovar e seguir para os demais CTs (cada um vale sozinho).</li><li>Grupo A (CT-FEM-001 a 003), depois Grupo B (CT-FEM-004, 005) e Grupo C (CT-FEM-006).</li><li>Tudo é leitura: nenhum CT emite fechamento.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Reprodução do card na Tokio: Selecionar carrega a grade (modos Apólice e Geral)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-001</span><span class="ct-title">Tokio, modo Apólice, ramo 54, apólice 9954 (18 averbações, 08/2026): Selecionar carrega a grade, sem erro inesperado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice 9954 (filial 1, subgrupo 1) com 18 averbações em aberto na referência 08/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Tokio com o usuário interno de QA e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Marcar o tipo de seleção «Apólice»; escolher Filial 1 e Ramo 54 (RCTR-C); informar Apólice 9954, Subgrupo 1 e Referência 08/2026; clicar em Selecionar.</li><li>Responder «Sim» ao aviso do RCTR-C e aguardar o fim do «PROCESSANDO...»; capturar a tela.</li><li>Ler a grade (O1): nº de linhas/averbações e valores. Marcar a caixa de uma linha, ler no modal de conferência o Prêmio Líquido e o Prêmio Total e clicar em Voltar (sem emitir).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade <b>carrega</b> com as contas e os valores da apólice 9954 (18 averbações), e o modal de conferência abre com Prêmio Líquido + Juros + Custo + IOF = Prêmio Total. A página «Ocorreu um erro inesperado! / Por favor contacte o administrador do sistema.» ou grade vazia onde há averbação = REPROVADO. Evidência: capturas desde o login até a grade e o modal.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-002</span><span class="ct-title">Tokio, modo Apólice, ramo 54, apólice 9964 (1 averbação, 08/2026): Selecionar carrega a grade, sem erro inesperado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — segunda apólice do relato, com uma única averbação</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice 9964 (filial 1, subgrupo 1) com 1 averbação na referência 08/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Tokio com o usuário interno de QA e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Tipo «Apólice»; Filial 1; Ramo 54; Apólice 9964; Subgrupo 1; Referência 08/2026; Selecionar; responder «Sim» ao aviso do RCTR-C.</li><li>Aguardar o fim do «PROCESSANDO...»; capturar a tela e ler a grade (1 linha) e o valor da linha.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade <b>carrega</b> com a <b>1 linha</b> da apólice 9964 e seu valor. Erro inesperado ou grade vazia = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-003</span><span class="ct-title">Tokio, modo Geral (sem apólice), referência 08/2026: Selecionar carrega a grade, sem erro inesperado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o card diz que o erro ocorre também no modo Geral</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Referência 08/2026 com movimento na filial 1 (apólices 9954 e 9964 pertencem a ela).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Tokio com o usuário interno de QA e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Marcar o tipo de seleção «Geral»; escolher Filial 1 e Ramo 54 (RCTR-C); informar a Referência 08/2026; clicar em Selecionar; responder «Sim» ao aviso do RCTR-C.</li><li>Aguardar o fim do «PROCESSANDO...»; capturar a tela e ler a grade (linhas, entre elas as apólices 9954 e 9964, e seus valores).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade <b>carrega</b> listando as apólices com movimento na filial/ramo/mês, inclusive 9954 e 9964, com valores. Erro inesperado ou grade sem as apólices que têm movimento = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Abrangência: outros ramos e mês sem movimento</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-004</span><span class="ct-title">Tokio, modo Apólice nos ramos 21 (transporte nacional) e 59 (RCV): Selecionar carrega a grade em cada ramo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o card registrou o erro nos ramos 21, 54 e 59</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Uma apólice do ramo 21 e uma do ramo 59 do tenant Tokio com averbação em aberto (massa localizada/criada pela tela e registrada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Tokio com o usuário interno de QA e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Tipo «Apólice»; Filial, Ramo 21, Apólice, Subgrupo e Referência da massa registrada; Selecionar; capturar a tela e ler a grade.</li><li>Voltar ao filtro e repetir com o Ramo 59 (RCV) e a apólice da massa; Selecionar; capturar e ler a grade.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em cada ramo a grade <b>carrega</b> com as contas e os valores da apólice escolhida. Um ramo com erro inesperado reprova o CT e o resultado diz qual (regra: um ramo não vale pelo outro).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-005</span><span class="ct-title">Tokio, referência sem movimento: Selecionar mostra a mensagem de «sem movimento» e não o erro inesperado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (CA1) — o critério aceita a mensagem de «sem movimento» no lugar da grade</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice 9964 e uma referência sem averbação (registrada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Tokio com o usuário interno de QA e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Tipo «Apólice»; Filial 1; Ramo 54; Apólice 9964; Subgrupo 1; Referência sem movimento; Selecionar; responder «Sim» ao aviso do RCTR-C.</li><li>Capturar a tela e registrar o texto <b>exato</b> da mensagem exibida; repetir o mesmo cenário na Kovr com uma referência sem movimento e comparar o texto.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O sistema mostra a mensagem de «sem movimento» (texto exato registrado, igual ao da Kovr no mesmo cenário), sem grade e <b>sem</b> a página de erro inesperado. A página de erro inesperado = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: o fluxo da Kovr continua carregando</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-FEM-006</span><span class="ct-title">Regressão Kovr: o mesmo fluxo na apólice 303 continua carregando a grade como antes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — controle do card (a Kovr já funciona hoje)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário interno de QA do tenant Kovr. Apólice 303 (controle do card) com movimento na referência escolhida (ler na tela e registrar).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB — único endereço digitado —, entrar no tenant Kovr e registrar a versão exibida.</li><li>Clicar em Nacional › Fechamento Mensal › Emissão e confirmar a tela de filtros da Emissão.</li><li>Tipo «Apólice»; informar filial, ramo, apólice 303, subgrupo e referência com movimento; Selecionar (responder ao aviso do RCTR-C, se aparecer).</li><li>Aguardar o fim do «PROCESSANDO...»; capturar a tela, ler a grade e comparar o formato (colunas e valores) com o da Tokio (CT-FEM-001).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade da Kovr <b>continua carregando</b> com as contas e os valores da apólice 303, no mesmo formato da Tokio. Erro inesperado na Kovr (regressão) = REPROVADO (grave).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-FEM-006"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — Selecionar na Emissão do Fechamento Mensal da Tokio carrega a grade (ou a mensagem de «sem movimento»), sem erro inesperado</td><td>CT-FEM-001 · CT-FEM-002 · CT-FEM-003 · CT-FEM-004 · CT-FEM-005</td><td>Pendente</td></tr><tr><td>Regressão — Kovr continua funcionando; grade da Tokio no mesmo formato da Kovr</td><td>CT-FEM-006 · CT-FEM-001</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: o único critério de aceite do card mapeado a 5 CTs (100%) mais 1 CT de regressão, com oráculo de tela (grade ou mensagem de «sem movimento» × página de erro; controle na Kovr); 6 CTs (3 P1, 3 P2), todos somente leitura. Produção e staging: N/A.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não está no ambiente quando o card chegar a homologação</td><td>Média</td><td>Alto</td><td>CT-FEM-001 é o primeiro e já mostra isso: se o erro persistir, reprova e o defeito é aberto (a regra é testar o que está no ambiente).</td></tr><tr><td>Outros defeitos aparecerem na grade da Tokio depois que o erro sair (a falha atual esconde o resto do fluxo)</td><td>Média</td><td>Médio</td><td>Grade e modal de conferência conferidos nos CTs 001 e 002 contra o formato da Kovr; qualquer divergência é registrada e classificada (defeito do card ou pré-existente, com prova).</td></tr><tr><td>Massa dos ramos 21 e 59 não existir na Tokio</td><td>Média</td><td>Baixo</td><td>A QA localiza pela tela (Relação de Apólices) ou cria a massa pela tela; só o CT daquele ramo depende disso.</td></tr><tr><td>Limite de logins no ambiente de testes</td><td>Baixa</td><td>Baixo</td><td>Um login por rodada e por tenant; indisponibilidade só conta se medida (host e hora) e vira execução interrompida, nunca reprovação.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sprint 22 Sustentação · Sustentação sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
