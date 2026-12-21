@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10324 · Condição comercial RCV: ao recusar a edição por validação (vigência fora da apólice), a condição original é apagada</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10324 · Sustentação</span>
+    <h1>Condição comercial RCV: ao recusar a edição por validação (vigência fora da apólice), a condição original é apagada</h1>
+    <div class="sub">CITWEB Nacional · Cadastros › Apólice › RCV › Condições Comerciais (edição) · Ambiente: HML CITWEB (AXA e NStech) · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">12</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">12</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 12 executados · 12 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>12 CTs</strong> (6×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 12, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 12}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela de Condições Comerciais do RCV, quando o usuário edita uma condição e salva com um dado que o sistema recusa (por exemplo, data final depois do fim da vigência da apólice), o sistema mostra a mensagem de recusa, mas a condição que existia antes já foi apagada e não volta. O usuário perde a condição. O card pede que, se a edição for recusada, a condição original continue cadastrada exatamente como estava.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos editar condições de cada tipo (Prêmio Fixo, Prêmio por viagem, Prêmio por KM com várias faixas, Taxa única e Taxa por percurso) com uma data final fora da vigência da apólice, e também com data inicial antes do início da vigência e com período que se sobrepõe a outra condição. Em todos conferimos a mensagem e a lista de condições antes e depois: a condição tem de continuar lá, com os mesmos dados. Conferimos também que continua funcionando o que já funcionava: editar com data válida, corrigir a data depois de uma recusa e a recusa de uma condição nova com data fora da vigência.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está no início do fluxo e a correção ainda não foi liberada para homologação. Os testes começam quando o card chegar a «Pronto para homologação». <b>Ressalva:</b> a falha já foi vista por nós em dois ambientes de testes (com Prêmio Fixo e com Prêmio por viagem) e não vem da entrega do card anterior (#9847), por isso este é um card próprio.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem cadastra condições comerciais deixa de perder a condição quando comete um erro de data: a tela recusa e tudo continua como estava.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). O critério do card é claro: recusou a edição, a condição original fica intacta.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB — Nacional › Cadastros › Apólice › RCV › Condições Comerciais</b> (edição de condição já cadastrada), ramo <b>59 - RCV</b>.</td></tr><tr><th>Card</th><td>BUG-10324 — «[CITWEB] Condição comercial RCV: ao recusar a edição por validação (vigência fora da apólice), a condição original é apagada» · board Sustentação (kanban) · tipo Bug · tags achado-preexistente, AXA, citweb · sem tarefas filhas · Related ao #9847 (origem do achado, CT-CCR-009).</td></tr><tr><th>Tasks</th><td>#10458 [QA] Plano de teste — BUG #10324 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML dos tenants AXA e NStech (onde o card reproduziu). Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na tela de Condições Comerciais do RCV, ao <b>editar</b> uma condição e salvar com um dado que reprova numa validação feita <b>depois</b> da exclusão (exemplos do card: data final fora da vigência da apólice, ou sobreposição de vigência), a tela mostra a recusa («Data prevista fora da vigência da apólice»), mas a condição original <b>já foi excluída e não é restaurada</b>. O card comprova a falha em dois tenants (Prêmio Fixo e Prêmio por viagem) e a descreve como <b>pré-existente</b> (também ocorre com o indicativo de flexibilização desligado, e os arquivos do PR do #9847 não tocam essa tela).</p><p><b>Leitura do QA (código e tela):</b> no ramo de edição a tela exclui a condição original e só depois valida sobreposição e atualiza. Isso vale para <b>todos os tipos</b> (a edição de Prêmio por KM exclui as faixas existentes antes da validação). Por isso o plano cobre cada tipo de condição, e não só os dois do card; e cobre também os outros motivos de recusa. É hipótese de trabalho, <b>não critério</b>: o oráculo é a lista de condições da tela antes e depois.</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA</b> — ao editar uma condição comercial do RCV e salvar com data final fora da vigência da apólice (ou com sobreposição), a mensagem de recusa aparece e a condição original continua cadastrada com os mesmos dados</td><td>CT-CCE-001 a CT-CCE-008</td></tr><tr><td>Não regressão (comportamento que já funciona)</td><td>CT-CCE-009 · CT-CCE-010 · CT-CCE-011</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CCE-012</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, passos do erro, evidência (3 capturas no NStech e 2 no AXA), comportamento esperado, ambiente e critério de aceite observável (condição continua na lista com os mesmos dados) ✓ · tags de seguradora e sistema (AXA, citweb) ✓ · ramo 59 (RCV, no título e nos passos) ✓. Descrição, reprodução, critério, anexos e comentários lidos; sem tarefas filhas. <b>Não é débito técnico nem vulnerabilidade</b>: o usuário perde um cadastro. <b>Achado pré-existente</b> aberto pela QA (A9): não é defeito do #9847. Nada exige pergunta a Produtos: o resultado esperado é objetivo e vem do próprio card.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>; há um PR de correção citado no card, mas a correção ainda não foi liberada para homologação. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>1</b></td><td><b>Qual é o resultado esperado</b></td><td>O do CA do card: recusou a edição, a condição original continua cadastrada com os mesmos dados. Não há dúvida de negócio.</td></tr><tr><td><b>2</b></td><td><b>Tipos de condição cobertos</b></td><td>Todos os cinco tipos do RCV (o ramo de edição é comum a todos e o de Prêmio por KM tem exclusão própria); o card só cita Prêmio Fixo e Prêmio por viagem.</td></tr><tr><td><b>3</b></td><td><b>Outros motivos de recusa</b></td><td>Sobreposição está no CA; data inicial antes da vigência entra por ser a mesma família de validação (regra de datas do BUG-6562). Se a tela aceitar o que se esperava recusar, registrar e tratar à parte.</td></tr><tr><td><b>4</b></td><td><b>Pré-existente (A9)</b></td><td>O card já nasceu como achado pré-existente com prova (baseline sem a trava do #9847 e lista de arquivos do PR). Não reabre defeito no #9847; qualquer reprovação aqui é defeito deste card.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Edição de condição comercial do RCV (ramo 59) recusada por validação: data final fora da vigência, data inicial antes da vigência e sobreposição de períodos — em cada tipo de condição.</li><li>Não regressão: edição válida, correção da data depois de uma recusa e inclusão de condição nova com data fora da vigência.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Causa raiz e forma da correção (validar antes de excluir ou transação com desfazer), testes unitários, Sonar e aprovação de PR — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Bloqueio de edição por averbações abertas (regra do #9847) e indicativo de flexibilização de município: fora deste card (só entram como regressão se aparecerem no caminho).</li><li>Outros ramos além do 59 e outras telas de condição comercial: fora do card.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução:</b> o caminho de tela (Nacional › Cadastros › Apólice › RCV › Condições Comerciais › ícone de edição › Atualizar) e a mensagem exata «Data prevista fora da vigência da apólice» constam do card e de features/. <b>Ainda não medido (a QA registra em cada CT):</b> o texto exato das mensagens de sobreposição e de data inicial antes da vigência na tela, e se cada tipo de condição reproduz a perda hoje (baseline antes da correção, quando ainda for possível). Em CT de massa compartilhada: restaurar a condição ao final.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML dos tenants AXA e NStech; usuário de teste com acesso à apólice RCV (se faltar, a QA cria ou edita um usuário de teste próprio e segue). Pré-verificação do ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a data e a versão exibida (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa AXA (CT-CCE-002 a 007, 010)</b> — Apólices RCV do AXA com condições de cada tipo (Prêmio Fixo, Prêmio por viagem, Prêmio por KM com três faixas, Taxa única, Taxa por percurso) localizadas por consulta somente leitura ao banco do HML; os valores concretos (número da apólice, subgrupo, vigência, valores) ficam no registro privado da QA e são reconfirmados em tela no início da execução.</li><li><b>Massa NStech (CT-CCE-001, 009, 011)</b> — Apólice RCV do NStech com uma condição de Prêmio Fixo cuja vigência coincide com a da apólice (o desenho do card). Se não existir, a QA cadastra a apólice e a condição pela tela e registra o que criou.</li><li><b>Massa — sobreposição (CT-CCE-007)</b> — Apólice com duas condições do mesmo tipo em períodos consecutivos e sem sobreposição; se não houver, a QA cadastra a segunda condição pela tela.</li><li><b>Massa compartilhada</b> — As condições são massa de uso comum: ao fim de cada CT conferir que a condição está como no início (se o CT alterou algo, restaurar) e registrar.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique e grava capturas em disco (reuso do repositório privado, plano do #9847); consultas ao banco somente leitura. Evidência: nunca no repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card: captura da lista de condições <b>antes</b>, da edição com o dado inválido preenchido, da mensagem de recusa e da lista <b>depois</b> (a condição visível, com os mesmos valores).</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Chegar à tela:</b> login do CITWEB do tenant › menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › <b>RCV</b> › carregar a apólice do CT › botão <b>Condições Comerciais</b>.</li><li><b>NB — Registrar o antes:</b> na lista de condições, capturar e anotar da condição do CT: tipo, subgrupo, datas de vigência, valor(es) (e as faixas, se for Prêmio por KM). Esse é o <b>estado de referência</b> (O1).</li><li><b>NC — Editar com dado inválido:</b> clicar no <b>ícone de edição</b> da condição › alterar apenas o dado do CT (ex.: data final para um dia depois do fim da vigência da apólice) › <b>Atualizar</b> › capturar a mensagem de recusa (texto exato).</li><li><b>ND — Conferir o depois:</b> olhar a lista de condições na própria tela e, em seguida, fechar e reabrir <b>Condições Comerciais</b> pelo botão (para não confiar só na tela já carregada); comparar com o estado de referência.</li><li><b>O1 — Oráculo:</b> depois da recusa, a condição continua na lista, com <b>o mesmo tipo, subgrupo, datas e valores</b> do estado de referência (e todas as faixas, no Prêmio por KM); sem duplicata e sem linha a menos. Mensagem de recusa exibida não é aprovação: a lista é o oráculo.</li><li><b>O2 — Oráculo de não regressão:</b> o que já funcionava continua (edição válida grava e mostra «Condições comerciais atualizadas com sucesso.»; inclusão nova com data fora da vigência é recusada sem gravar).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Estado de referência:</b> Em cada CT registrar: tenant, apólice, subgrupo, tipo da condição, datas e valores antes (NB) e depois (ND).</li><li><b>Dado inválido padrão:</b> Data final = um dia depois do fim da vigência da apólice (fora da vigência); data inicial = um dia antes do início da vigência (CT-CCE-008); período que cruza a outra condição (CT-CCE-007).</li><li><b>Restauração:</b> Condição alterada com sucesso nos CTs de regressão é devolvida ao valor original ao fim do CT.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar versão; conferir em tela a massa (NA, NB).</li><li>Primeiro o cenário do card (CT-CCE-001 e 002), depois os demais tipos (003 a 006), as outras recusas (007 e 008), as regressões (009 a 011) e o exploratório (012, 15 a 30 minutos).</li><li>Cada CT recarrega a tela pelo menu (nunca por endereço interno); registra o esperado, o obtido (lista antes × depois) e a mensagem exata; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Edição recusada por data final fora da vigência: a condição original permanece (CA do card, um CT por tipo de condição)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-001</span><span class="ct-title">NStech, Prêmio Fixo com vigência igual à da apólice: data final fora da vigência é recusada e a condição original permanece (cenário do card)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — reprodução do cenário do card no tenant NStech</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do NStech com uma condição de Prêmio Fixo de vigência igual à da apólice (massa NStech).</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem «Data prevista fora da vigência da apólice» e a condição de Prêmio Fixo <b>continua na lista</b>, com o mesmo tipo, subgrupo, datas e valor do estado de referência (O1). Condição ausente depois da recusa (o defeito do card) é REPROVADO. Evidência: lista antes, dado inválido preenchido, mensagem, lista depois e reabertura.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-002</span><span class="ct-title">AXA, Prêmio Fixo: data final fora da vigência é recusada e a condição original permanece</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — segundo tenant do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do AXA com condição de Prêmio Fixo vigente (massa AXA).</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de vigência e a condição de Prêmio Fixo continua na lista com os mesmos dados (O1). Condição ausente é REPROVADO. Evidência: antes, mensagem, depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-003</span><span class="ct-title">AXA, Prêmio por viagem: data final fora da vigência é recusada e a condição original permanece</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — tipo que bloqueia os demais no período</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do AXA com condição de Prêmio por viagem (massa AXA).</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de vigência e a condição de Prêmio por viagem continua na lista com os mesmos dados (O1). Condição ausente é REPROVADO. Evidência: antes, mensagem, depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-004</span><span class="ct-title">Prêmio por KM com várias faixas: edição recusada mantém todas as faixas originais</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — tipo com ramo de edição próprio (a tela exclui as faixas existentes antes de validar)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV com condição de Prêmio por KM de três faixas no mesmo período (massa AXA); faixas e valores registrados.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o estado de referência: as <b>três faixas</b> (início, fim e valor de cada uma) e a vigência (NB).</li><li>Editar a condição, mantendo as faixas, com a <b>data final fora da vigência da apólice</b>, e clicar em <b>Atualizar</b>; capturar a mensagem (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de vigência e as <b>três faixas</b> continuam na lista com os mesmos limites e valores e a mesma vigência (O1). Faixa a menos, faixa alterada ou condição ausente é REPROVADO. Evidência: faixas antes e depois, lado a lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-005</span><span class="ct-title">Taxa única: data final fora da vigência é recusada e a condição original permanece</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — tipo da edição comum</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV com condição de Taxa única vigente (massa AXA).</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de vigência e a condição de Taxa única continua na lista com a mesma taxa e as mesmas datas (O1). Condição ausente é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-006</span><span class="ct-title">Taxa por percurso: data final fora da vigência é recusada e a condição original permanece</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — tipo com tratamento próprio na exclusão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV com condição de Taxa por percurso (origem → destino) (massa AXA).</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de vigência e a condição de Taxa por percurso continua na lista, com o mesmo percurso, taxa e datas (O1). Condição ausente é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-006"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Outras recusas na edição: data inicial antes da vigência e sobreposição de períodos (CA do card: «ou com sobreposição»)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-007</span><span class="ct-title">Edição que passa a se sobrepor a outra condição do mesmo tipo: recusada e as duas condições permanecem</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA: «ou com sobreposição»)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice com duas condições do mesmo tipo em períodos consecutivos, sem sobreposição (massa de sobreposição); estado de referência das duas.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o estado de referência das <b>duas</b> condições (NB).</li><li>Editar a primeira, estendendo a data final até dentro do período da segunda, e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista (e reabrir): as duas condições com os dados de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela recusa pela sobreposição (registrar o texto exato) e <b>as duas condições continuam</b> com os mesmos períodos e valores (O1). A condição editada ausente é REPROVADO. Se a tela aceitar a sobreposição, registrar como achado (não faz parte do CA de preservação) e abrir o defeito conforme o fluxo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-008</span><span class="ct-title">Data inicial antes do início da vigência da apólice: edição recusada e a condição original permanece</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA) — outra validação de data da condição comercial (regra do BUG-6562)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do AXA com condição de Prêmio Fixo vigente; início da condição igual ao início da apólice.</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Editar a condição colocando a <b>data inicial um dia antes do início da vigência da apólice</b> e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Conferir a lista na própria tela e depois fechar e reabrir Condições Comerciais pelo botão; comparar com o estado de referência (ND, O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A edição é recusada com a mensagem de vigência (registrar o texto exato) e a condição continua na lista com os mesmos dados (O1). Condição ausente é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-008"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Sem regressão: edição válida, correção depois da recusa e inclusão de condição nova</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-009</span><span class="ct-title">Regressão: edição com data válida continua gravando uma única condição com os novos dados</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (O2) — o caminho feliz da edição não pode quebrar</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do NStech (massa NStech); condição de Prêmio Fixo.</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Editar o valor da condição (ou a data final para um dia <b>dentro</b> da vigência) e clicar em <b>Atualizar</b>; capturar a mensagem de sucesso.</li><li>Conferir a lista e reabrir: uma única condição, com o novo dado; depois restaurar o valor original (massa compartilhada).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem «Condições comerciais atualizadas com sucesso.»; <b>uma única</b> condição com o novo dado (sem duplicata, sem a antiga) (O2). Duplicata ou condição ausente é REPROVADO. Evidência: antes, sucesso, depois, restauração.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-010</span><span class="ct-title">Depois da recusa, corrigir a data na mesma tela e salvar: grava uma única condição com o dado corrigido</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / fluxo do usuário — a recusa não deixa a tela em estado inconsistente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do AXA com condição de Prêmio Fixo vigente.</li></ul>
+      <h4>Passos</h4><ol><li>Pelo menu, abrir Condições Comerciais da apólice e registrar o estado de referência da condição (NB).</li><li>Clicar no ícone de edição, colocar a <b>data final um dia depois do fim da vigência da apólice</b> (dado inválido padrão) e clicar em <b>Atualizar</b>; capturar a mensagem exata (NC).</li><li>Sem sair da tela, corrigir a data final para uma data <b>dentro</b> da vigência e clicar em <b>Atualizar</b> de novo; capturar a mensagem.</li><li>Conferir a lista e reabrir; depois restaurar o valor original.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A primeira tentativa é recusada; a segunda grava («Condições comerciais atualizadas com sucesso.») e a lista tem <b>uma única</b> condição com a data corrigida (O2). Duplicata, condição ausente ou erro na 2ª tentativa é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-011</span><span class="ct-title">Regressão: incluir condição NOVA com data final fora da vigência continua recusado e nada é gravado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (O2) — inclusão não passa pelo ramo de edição (mesma regra do CT-CCR-009 do #9847)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV do NStech (massa NStech).</li></ul>
+      <h4>Passos</h4><ol><li>Registrar a lista de condições (NB).</li><li>Clicar em <b>Novo</b>, preencher uma condição de Prêmio Fixo com <b>data final fora da vigência</b> e clicar em <b>Salvar</b>; capturar a mensagem exata.</li><li>Conferir a lista: a mesma de antes, sem a condição nova (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem «Data prevista fora da vigência da apólice»; nada foi gravado e as condições existentes continuam iguais (O2). Gravar a condição inválida ou perder uma existente é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-011"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CCE-012</span><span class="ct-title">Exploratório: duas recusas seguidas, outro subgrupo e averbações abertas sem alteração</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11, 15 a 30 minutos)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; mesma massa e ferramentas dos CTs anteriores.</li></ul>
+      <h4>Passos</h4><ol><li>Provocar a recusa duas vezes seguidas na mesma condição e conferir a lista; repetir em condição de outro subgrupo.</li><li>Se a apólice tiver averbações abertas, registrar o prêmio de uma delas antes e depois de uma recusa.</li><li>Registrar qualquer divergência de lista, mensagem ou valor.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem perda de condição nem divergência de lista; prêmio das averbações abertas inalterado por uma recusa. Ocorrências viram defeito conforme o fluxo (do card ou pré-existente, com prova). Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CCE-012"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA — edição recusada (data final fora da vigência) mantém a condição original, em cada tipo de condição</td><td>CT-CCE-001 · CT-CCE-002 · CT-CCE-003 · CT-CCE-004 · CT-CCE-005 · CT-CCE-006</td><td>Pendente</td></tr><tr><td>CA — «ou com sobreposição»: recusa mantém as condições</td><td>CT-CCE-007</td><td>Pendente</td></tr><tr><td>Outra recusa de data (início antes da vigência) mantém a condição</td><td>CT-CCE-008</td><td>Pendente</td></tr><tr><td>Não regressão: edição válida, correção após recusa, inclusão nova com data fora</td><td>CT-CCE-009 · CT-CCE-010 · CT-CCE-011</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CCE-012</td><td>Pendente</td></tr><tr><td>Critérios técnicos / DoD (testes, Sonar, PR)</td><td>— processo do desenvolvimento; não geram CT</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. 12 CTs: cada tipo de condição com edição recusada, as outras recusas de data e de sobreposição, as regressões da edição e da inclusão e o exploratório.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>A correção protege só o tipo do card e deixa outros tipos perdendo a condição</td><td>Média</td><td>Alto</td><td>Um CT por tipo (Prêmio Fixo, por viagem, por KM, Taxa única, Taxa por percurso).</td></tr><tr><td>Prêmio por KM: faixas excluídas antes da validação e restauradas só em parte</td><td>Média</td><td>Alto</td><td>CT-CCE-004 compara todas as faixas (limites e valores) antes e depois.</td></tr><tr><td>Correção em transação mascara outro defeito (duplicata ou condição que não grava depois de corrigida)</td><td>Média</td><td>Alto</td><td>CT-CCE-009 e 010 conferem condição única com o dado novo.</td></tr><tr><td>Massa compartilhada alterada pelos CTs</td><td>Média</td><td>Médio</td><td>Restaurar ao fim de cada CT e registrar o estado antes e depois.</td></tr><tr><td>«Passou» no HML não prova a produção</td><td>Média</td><td>Médio</td><td>Declarado no resumo para Produtos; produção é N/A para a QA.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
