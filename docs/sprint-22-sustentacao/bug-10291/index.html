@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10291 · [CITNET] Berkley: Aprovação de Prévias devolve erro 500 ao consultar por segurado (corretor e interno)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10291 · Sustentação</span>
+    <h1>[CITNET] Berkley: Aprovação de Prévias devolve erro 500 ao consultar por segurado (corretor e interno)</h1>
+    <div class="sub">CITNET (legado) · Faturamento › Aprovação de Prévias · Berkley · Ambiente: HML CITNET · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/4/2</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (4×P1 · 4×P2 · 2×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela Faturamento › Aprovação de Prévias do CITNET da Berkley, ao escolher um segurado, informar o mês e clicar em Consultar, o sistema mostra «Erro na Consulta de Fechamento de Fatura!» e não lista nada. Acontece tanto para o usuário interno quanto para o corretor, em qualquer mês testado. Na AXA, a mesma tela responde normalmente. O card pede que a consulta nunca dê erro: ou mostra as prévias do segurado, ou, se não houver movimento, avisa «Não há movimento…».</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos repetir o caso do card (interno e corretor, segurado escolhido, mês 11/2026) e outros meses e segurados, incluindo um segurado que tenha prévia pendente para provar que a lista aparece de verdade. Também consultamos pelos outros filtros da tela (por apólice e por mês), conferimos que a AXA continua igual e que os avisos de campo vazio ou mês inválido não mudaram.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card ainda não foi liberado para homologação. Os testes começam quando ele chegar em «Pronto para homologação». <b>Ressalvas:</b> (1) o card não diz qual segurado deu erro, então a QA testa vários e registra qual falha; (2) o ambiente de testes mudou de versão desde a abertura do card, então registramos a versão em cada teste.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem aprova prévias de faturamento da Berkley volta a conseguir consultar por segurado, sem erro, e passa a ver a lista ou o aviso de que não há movimento.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). O resultado esperado já está no card e na tela da AXA (lista de prévias ou o aviso «Não há movimento ou autorização de fechamento para MM/AAAA»).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET (legado)</b> — Faturamento › Aprovação de Prévias › Aprovação (tela «Autorização de Prévia para Faturamento»), tenant Berkley.</td></tr><tr><th>Card</th><td>BUG-10291 — «[CITNET] Berkley: Aprovação de Prévias devolve erro 500 ao consultar por segurado (corretor e interno)» · board Sustentação (kanban) · tipo Bug · estado na data do plano <b>New</b> · tags BERKLEY, Citnet, achado-preexistente · relacionado ao #10221 · sem tarefas filhas.</td></tr><tr><th>Tasks</th><td>#10456 [QA] Plano de teste — BUG #10291 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML (tenant Berkley), CITNET legado. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No CITNET do tenant Berkley, na tela <b>Faturamento › Aprovação de Prévias › Aprovação</b>, o botão <b>Consultar</b> falha com a mensagem «Erro na Consulta de Fechamento de Fatura!»: a chamada ao servidor responde HTTP 500. Ocorre para o corretor e também para o usuário interno, em qualquer competência testada (exemplo do card: 11/2026, filtro «Segurado Principal» com um segurado escolhido). Na AXA, a mesma tela responde «Não há movimento ou autorização de fechamento para 11/2026».</p><p><b>Leitura do QA:</b> o card é um achado pré-existente aberto na homologação do #10221 (o erro também ocorre com o usuário interno, que não passa pela mudança do #10221). O plano testa o <b>resultado observável</b> da correção, não a causa. Oráculo, na ordem de fonte: critério de aceite do card → tela da AXA (referência do legado) → <code>features/</code> (mensagens e grade do legado).</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — a consulta de prévias por segurado não devolve erro de servidor; sem movimento exibe a mensagem de «não há movimento» (interno e corretor)</td><td>CT-APV-001 · CT-APV-002 · CT-APV-003 · CT-APV-004 · CT-APV-005</td></tr><tr><td><b>CA2</b> (decorrente do CA1: «a consulta de prévias não pode devolver erro de servidor») — os demais modos de consulta da tela e o comportamento que já funcionava não regridem</td><td>CT-APV-006 · CT-APV-007 · CT-APV-008 · CT-APV-009</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-APV-010</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, passos, evidência (interno, corretor e controle AXA), esperado × obtido, ambiente/versão e critério de aceite ✓ · tags de sistema e seguradora (Citnet, BERKLEY) ✓ · ramo: não se aplica (a tela consulta todos os ramos do segurado) ✓ · critério com oráculo observável (mensagem exata na tela e resposta da chamada diferente de erro de servidor) ✓. Descrição, passos, critério, relação com o #10221 e o único comentário (triagem automática sem repositório) lidos; sem tarefas filhas. <b>Não é débito técnico nem vulnerabilidade</b>: o usuário não consegue consultar prévias. <b>Lacuna do card:</b> não diz qual segurado deu erro; não bloqueia — a QA testa vários segurados e registra qual falha. Nada exige pergunta a Produtos.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem tarefas e sem comentário do desenvolvimento: a correção ainda não foi entregue (existe apenas a ligação com um commit do desenvolvimento). A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>1</b></td><td><b>Resultado esperado quando não há movimento</b></td><td>Mensagem exata «Não há movimento ou autorização de fechamento para MM/AAAA» (card + tela da AXA); a QA só aceita a mensagem com a consulta somente leitura confirmando a ausência de movimento.</td></tr><tr><td><b>2</b></td><td><b>Critério de erro</b></td><td>A mensagem «Erro na Consulta de Fechamento de Fatura!» ou a chamada de consulta respondendo HTTP 500 reprova o CT.</td></tr><tr><td><b>3</b></td><td><b>Referência para o comportamento do Berkley</b></td><td>O legado (AXA) e o texto do card; nada aqui depende de nova regra de negócio.</td></tr><tr><td><b>4</b></td><td><b>Lacuna do card (segurado não informado)</b></td><td>Não bloqueia: os CTs cobrem vários segurados e perfis. Escalar só se, na execução, surgir ambiguidade que o card e o legado não resolvam.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Consulta por segurado (filtro «Segurado Principal») na Aprovação de Prévias do CITNET legado, tenant Berkley, para o usuário interno e o corretor, em várias competências e segurados.</li><li>Os outros modos de consulta da tela (Ramo/Apólice/Subgrupo e Competência), o controle na AXA e as validações de campo da tela (não regressão).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Causa raiz e correção (de onde vem o erro, testes unitários, Sonar, aprovação de PR) — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Aprovar e rejeitar prévias, e o CITNET Novo: não fazem parte do card.</li><li>Controle de acesso por vínculo de corretor (escopo do #10221, já em homologação própria).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução (medido em 08/12/2026 no card relacionado):</b> o usuário interno de teste enxerga 17 segurados no filtro «Segurado Principal»; o corretor de teste enxerga só os seus. <b>Não medido nesta data:</b> o banco do HML não respondeu na elaboração do plano (robô da VPN falhou: sem área de trabalho nesta sessão); por isso o segurado com prévia pendente e a competência dele são localizados na execução (consulta somente leitura ou, se não houver, montagem pela tela). Em cada CT a QA registra o segurado, a competência, a versão do sistema exibida no rodapé e o que a chamada devolveu.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do tenant Berkley, CITNET legado. Usuários de teste próprios da QA nos perfis <b>interno</b> e <b>corretor</b> já existem no tenant (criados no #10221); credenciais só no arquivo de ambiente do time, fora deste documento. Senha recusada/vencida: a QA troca ou cria usuário e segue. Pré-verificação do ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a data e a versão exibida no rodapé (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa — segurado e competência do card</b> — Qualquer segurado oferecido no filtro do usuário interno, competência 11/2026 (o cenário do card); outros meses: 10/2026 e 12/2026.</li><li><b>Massa — segurado COM prévia pendente (CT-APV-003)</b> — A QA localiza, por consulta somente leitura ao banco do HML, um segurado e uma competência com movimento a aprovar. Se o banco não responder, a QA sobe a VPN; se não houver movimento em nenhum, monta pela tela (Averbação e Fechamento Mensal, como no #10038/#9126) e registra o que criou. Falta de massa não é motivo de CT pendente.</li><li><b>Massa — corretor</b> — Usuário corretor de teste cujo vínculo cubra pelo menos um segurado; para CT-APV-003 também no corretor, o segurado com movimento precisa estar entre os do corretor (a QA ajusta o vínculo do usuário de teste, se preciso).</li><li><b>Massa — controle AXA</b> — Tenant AXA HML, usuário interno de teste da QA, filial 1, segurado de código 1 e competência 10/2026 (a AXA tem linhas nessa competência; ver o mapeamento do legado em <code>features/</code>).</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique, grava capturas e o <b>status da chamada de consulta</b> em disco; consultas ao banco somente leitura. Evidência: nunca no repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card: captura do filtro preenchido (segurado e mês legíveis), captura do resultado (lista ou mensagem exata) e registro do status da chamada; no CT com lista, a contagem de linhas ao lado da consulta somente leitura.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Login:</b> abrir a tela de login do CITNET do tenant (único endereço digitado) › informar usuário e senha › <b>Acessar</b>. Interno: a Filial pode ficar em «Selecione...».</li><li><b>NB — Chegar à tela:</b> menu superior <b>Faturamento</b> › seção «Aprovação de Prévias» › <b>Aprovação</b> (tela «Autorização de Prévia para Faturamento»). Se existir o combo Filial, escolher a filial do CT.</li><li><b>NC — Consultar por segurado:</b> marcar o filtro <b>Segurado Principal</b> › aguardar o carregamento do combo de segurados › escolher o segurado › informar a Competência no formato MM/AAAA › <b>Consultar</b> (a tela mostra «Aguarde um momento…» durante a consulta, que pode levar até ~1 minuto).</li><li><b>O1 — Oráculo de sucesso:</b> a consulta termina <b>sem</b> a mensagem «Erro na Consulta de Fechamento de Fatura!» e a chamada <b>não responde erro de servidor (HTTP 500)</b>; o resultado é a lista de prévias do segurado ou a mensagem exata «Não há movimento ou autorização de fechamento para MM/AAAA».</li><li><b>O2 — Prova de que a consulta executou:</b> a mensagem de «não há movimento» só vale como aprovação se a consulta somente leitura ao banco confirmar que o segurado/competência realmente não têm movimento; e o CT-APV-003 prova, com um segurado que tem movimento, que a lista aparece com as colunas da grade (Segurado, Filial, Ramo, Apólice, Subgrupo, Qtde Averbação, Moeda, Valor Segurado, Prêmio Comercial, Resumo, Embarques, Situação, …).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Cenário do card:</b> Tenant Berkley, perfis interno e corretor, filtro «Segurado Principal», competência 11/2026.</li><li><b>Valores lidos:</b> Em cada CT registrar: perfil, filial, segurado escolhido, competência, versão exibida, status da chamada e o texto exato da tela.</li><li><b>Estado de partida:</b> Consulta é somente leitura: nenhum dado de negócio é alterado. Aprovar/Rejeitar prévia fica fora (não é o card).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar a versão; localizar a massa do CT-APV-003 (segurado com movimento).</li><li>Primeiro o cenário do card (CT-APV-001 interno e CT-APV-002 corretor), depois o segurado com movimento (CT-APV-003), as demais competências e segurados (CT-APV-004 e 005), os outros filtros e regressões (CT-APV-006 a 009) e o exploratório (CT-APV-010, 15 a 30 minutos).</li><li>Cada CT parte do login e chega à tela por clique no menu; registra esperado, obtido (texto exato da tela e status da chamada) e a conferência com o oráculo; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Consulta por segurado sem erro de servidor (CA1: o cenário do card, interno e corretor)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-001</span><span class="ct-title">Usuário interno, Segurado Principal, competência 11/2026 (cenário do card): a consulta não dá erro de servidor</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card, perfil interno</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno de teste do tenant Berkley; segurado qualquer do filtro; competência 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Marcar <b>Segurado Principal</b>, escolher o segurado, informar a competência e clicar em <b>Consultar</b> (NC); aguardar o fim de «Aguarde um momento…».</li><li>Capturar o filtro preenchido e o resultado; registrar o texto exato da tela e o status da chamada de consulta (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A consulta termina <b>sem</b> «Erro na Consulta de Fechamento de Fatura!» e a chamada <b>não responde HTTP 500</b> (O1). O resultado é a lista de prévias ou a mensagem exata «Não há movimento ou autorização de fechamento para 11/2026»; se for a mensagem, a consulta somente leitura confirma que o segurado não tem movimento nessa competência (O2). A mensagem de erro ou o HTTP 500 é REPROVADO (CA1 não entregue). «Sem erro» sozinho não é aprovação. Evidência: filtro, resultado e status da chamada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-002</span><span class="ct-title">Usuário corretor, Segurado Principal, competência 11/2026 (cenário do card): a consulta não dá erro de servidor</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card, perfil corretor</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário corretor de teste do tenant Berkley; segurado oferecido a esse corretor; competência 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Marcar <b>Segurado Principal</b>, escolher o segurado, informar a competência e clicar em <b>Consultar</b> (NC); aguardar o fim de «Aguarde um momento…».</li><li>Capturar o filtro preenchido e o resultado; registrar o texto exato da tela e o status da chamada (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmo critério do CT-APV-001 para o perfil corretor: sem a mensagem de erro, chamada diferente de HTTP 500 e resultado = lista ou «Não há movimento ou autorização de fechamento para 11/2026», confirmado por consulta somente leitura (O1, O2). Erro é REPROVADO. Evidência: filtro, resultado e status da chamada.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-003</span><span class="ct-title">Segurado COM prévia pendente (interno e corretor): a lista de prévias aparece com as colunas da grade e a contagem confere</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — prova positiva de que a consulta executa e devolve dados</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segurado e competência com movimento a aprovar, localizados pela QA (ver Pré-requisitos: massa); o segurado entre os do corretor de teste.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Marcar <b>Segurado Principal</b>, escolher o segurado, informar a competência e clicar em <b>Consultar</b> (NC); aguardar o fim de «Aguarde um momento…».</li><li>Contar as linhas da grade (usar «mostrar todas» se houver paginação) e conferir as colunas; repetir com o usuário corretor. Comparar a contagem com a consulta somente leitura (O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade lista as prévias do segurado com as colunas do legado (Segurado, Filial, Ramo, Apólice, Subgrupo, Qtde Averbação, Moeda, Valor Segurado, Prêmio Comercial, Resumo, Embarques, Situação) e <b>a contagem de linhas é igual</b> à da consulta somente leitura (O1, O2). Lista vazia com movimento existente, ou erro, é REPROVADO. Evidência: grade com a contagem e a consulta ao lado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-004</span><span class="ct-title">Outras competências (10/2026, 12/2026 e uma sem movimento algum): nenhuma devolve erro de servidor</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o card diz «em qualquer competência testada»</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno; o mesmo segurado do CT-APV-001; competências 10/2026, 12/2026 e uma muito antiga (ex.: 01/2025).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Repetir a consulta (NC) para cada competência, registrando por competência: texto exato da tela e status da chamada (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em todas as competências o resultado é lista ou a mensagem exata «Não há movimento ou autorização de fechamento para MM/AAAA» com o mês consultado, sem erro de servidor (O1). Qualquer competência com erro é REPROVADO e indica dependência do mês. Evidência: tabela competência × resultado × status, com capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-005</span><span class="ct-title">Vários segurados diferentes do filtro (primeiro, intermediário e último; interno e corretor): nenhum devolve erro de servidor</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o erro pode depender do segurado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno (17 segurados no filtro em 08/12) e usuário corretor (os dele); competência 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Consultar (NC) pelo menos 3 segurados do interno (o primeiro, um do meio e o último da lista) e todos os do corretor; registrar por segurado o texto exato da tela e o status da chamada (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhum segurado devolve erro: cada consulta termina em lista ou na mensagem «Não há movimento ou autorização de fechamento para 11/2026» (O1). O segurado que falhar é REPROVADO e fica registrado no defeito. Evidência: tabela segurado × resultado × status.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Outros filtros da tela e regressão (CA2: a consulta de prévias nunca devolve erro; o que já funcionava segue igual)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-006</span><span class="ct-title">Filtro Ramo/Apólice/Subgrupo (interno): a consulta não devolve erro de servidor</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — o outro modo de consulta da mesma tela</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno; filial do tenant; um ramo, uma apólice e (se houver) um subgrupo oferecidos pelos combos; competência 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Marcar <b>Ramo/Apólice/Subgrupo</b>, escolher ramo, apólice e subgrupo, informar a competência e clicar em <b>Consultar</b>; registrar texto da tela e status (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Resultado é lista ou a mensagem exata de «não há movimento», sem erro de servidor (O1). Erro é REPROVADO. Evidência: filtro, resultado e status.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-007</span><span class="ct-title">Filtro Competência (interno): a consulta pelo mês não devolve erro de servidor</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — o terceiro modo de consulta; é o mais demorado (até ~1 minuto)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno; competência 11/2026 e uma competência com movimento (a do CT-APV-003).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Marcar <b>Competência</b>, informar o mês/ano e clicar em <b>Consultar</b>; aguardar até o fim da consulta; registrar texto da tela e status (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Resultado é lista (na competência com movimento) ou a mensagem exata de «não há movimento», sem erro de servidor e sem a tela ficar travada (O1). Erro é REPROVADO. Evidência: filtro, resultado e status.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-008</span><span class="ct-title">Controle AXA: a mesma consulta por segurado continua respondendo (lista ou mensagem exata de «não há movimento»)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — a AXA é a referência do legado e a correção não pode mexer nela</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Tenant AXA HML, usuário interno de teste da QA, filial 1, segurado de código 1; competências 10/2026 (com linhas) e 11/2026.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e chegar à tela de Aprovação de Prévias (NA, NB).</li><li>Consultar (NC) 10/2026 e 11/2026; registrar o resultado, a contagem de linhas e o status (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A AXA lista as linhas da competência com movimento e responde «Não há movimento ou autorização de fechamento para 11/2026» onde não há, como antes (O1, O2); nenhuma coluna da grade muda. Qualquer diferença em relação ao que a AXA fazia é REPROVADO. Evidência: as duas consultas e o status.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-009</span><span class="ct-title">Validações de campo da tela seguem iguais (competência vazia, mês inválido, filial sem escolha)</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — mensagens do legado que a correção não pode alterar</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário interno; tela de Aprovação de Prévias aberta (NA, NB).</li></ul>
+      <h4>Passos</h4><ol><li>Clicar em <b>Consultar</b> com a competência vazia; depois com o mês 13 (ex.: 13/2026); registrar o texto exato de cada janela «ATENÇÃO!».</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Competência vazia: «Informe o Mês/Ano»; mês 13: «O Mês informado é inválido!Por favor, verificar.» (texto do legado medido na AXA em 30/10/2026; no Berkley o esperado é o mesmo — referência: o legado). Diferença é REPROVADO. Evidência: as janelas com o texto.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-009"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-APV-010</span><span class="ct-title">Exploratório: repetir a consulta, trocar de segurado/modo com a grade na tela, sessão longa e outro corretor</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11, 15 a 30 minutos)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; mesma massa e ferramentas dos CTs anteriores.</li></ul>
+      <h4>Passos</h4><ol><li>Consultar duas vezes seguidas o mesmo segurado; trocar de segurado com a grade na tela; deixar a sessão aberta por mais de 1 hora e consultar de novo; consultar com outro usuário corretor de teste.</li><li>Registrar qualquer erro, mensagem nova ou travamento.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem erro de servidor nem mensagem nova; ocorrências viram defeito conforme o fluxo (do card ou pré-existente, com prova). Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-APV-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — consulta por segurado sem erro de servidor; sem movimento mostra a mensagem (interno e corretor)</td><td>CT-APV-001 · CT-APV-002 · CT-APV-003 · CT-APV-004 · CT-APV-005</td><td>Pendente</td></tr><tr><td>CA2 — a consulta de prévias não devolve erro nos demais modos; o que já funcionava não regride</td><td>CT-APV-006 · CT-APV-007 · CT-APV-008 · CT-APV-009</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-APV-010</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. 10 CTs: o cenário do card (interno e corretor), a prova com movimento, outras competências e segurados, os outros filtros, o controle AXA, as validações e o exploratório.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>O card não diz qual segurado/competência dá erro</td><td>Média</td><td>Alto</td><td>Cobrir vários segurados (primeiro, meio, último), 3+ competências e os dois perfis; registrar a combinação que falha.</td></tr><tr><td>Resposta «não há movimento» esconder uma consulta que não executou</td><td>Média</td><td>Alto</td><td>Prova positiva obrigatória no CT-APV-003 (segurado com movimento) e conferência por consulta somente leitura (O2).</td></tr><tr><td>Sem massa de segurado com movimento no HML ou banco inacessível</td><td>Média</td><td>Médio</td><td>A QA sobe a VPN, localiza ou monta a massa pela tela; não é motivo de CT pendente.</td></tr><tr><td>Versão do ambiente mudou desde a abertura do card</td><td>Média</td><td>Baixo</td><td>Registrar a versão exibida em cada CT; testar o que estiver no ambiente.</td></tr><tr><td>A correção alterar a tela da AXA</td><td>Baixa</td><td>Alto</td><td>CT-APV-008 compara com o comportamento conhecido da AXA.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
