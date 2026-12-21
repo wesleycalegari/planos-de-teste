@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10279 · [CITNET] RCTR-C: alterar averbação já processada falha para usuário com mais de 8 caracteres</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10279 · Sustentação</span>
+    <h1>[CITNET] RCTR-C: alterar averbação já processada falha para usuário com mais de 8 caracteres</h1>
+    <div class="sub">CITNET · Averbações › RCTR-C × alteração de protocolo processado · Ambiente: HML CITNET · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">6</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">6</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 6 executados · 6 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>6 CTs</strong> (3×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 6, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 6}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No CITNET, em Averbações › RCTR-C, quando o usuário que está logado tem o login com mais de 8 caracteres (por exemplo 9), alterar uma averbação que já foi processada não funciona: o sistema mostra «Falha ao gravar averbação. Tente novamente ou contate o suporte.» e a alteração não é salva. Com login de 6 caracteres a mesma alteração funciona. O card pede que a alteração grave normalmente para qualquer login válido do sistema (o cadastro aceita até 16 caracteres).</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos alterar a placa de averbações RCTR-C já processadas usando logins de 9 e de 16 caracteres e conferir que aparece «Alteração efetuada com sucesso!», que a placa nova fica salva ao reabrir e que o nome do usuário fica registrado por inteiro. Também conferimos que logins curtos (6 e 8 caracteres) e averbações ainda não processadas continuam gravando como antes, e damos uma olhada nas telas vizinhas (RCA-C e Transporte Nacional) e na alteração de outros campos.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «New» (sem responsável e sem correção entregue). Os testes começam quando o card for liberado para homologação. <b>Ressalva:</b> o problema já existia antes do card que o originou (achado pré-existente, com prova da QA no próprio card); ele não reprova aquele card, mas este aqui só passa quando alterar com login longo funcionar de ponta a ponta.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Hoje, quem tem login com mais de 8 caracteres não consegue corrigir uma averbação RCTR-C já processada e recebe uma mensagem que não explica o motivo. Depois da correção, deve conseguir, e quem tem login curto não pode perceber nenhuma mudança.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). O critério do card é claro e o resultado esperado de cada teste vem dele; a forma da correção (ampliar o campo no banco ou ajustar a gravação) é do desenvolvimento.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET — Averbações › RCTR-C</b> (averbação nacional, ramo <b>54 - RCTR-C</b>), edição de protocolo já <b>Processado</b>.</td></tr><tr><th>Card</th><td>BUG-10279 — «[CITNET] RCTR-C: alterar averbação já processada falha para usuário com mais de 8 caracteres» · board Sustentação (kanban) · tipo Bug · estado na data do plano <b>New</b> · sem responsável · sem tarefas filhas · tag <i>achado-preexistente</i> (originado no card #9860 / defeito #10264).</td></tr><tr><th>Tasks</th><td>#10452 [QA] Plano de teste — BUG #10279 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITNET (o mesmo tenant do passo a passo do card). Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No CITNET, ao <b>alterar uma averbação RCTR-C já processada</b>, o sistema também atualiza o movimento processado e grava ali o usuário que alterou, num campo que só comporta <b>8 caracteres</b> (o campo equivalente do protocolo comporta 100). Quando o login tem mais de 8 caracteres (ex.: 9), o banco recusa e a tela mostra, no modal «Erro no processamento!», a mensagem «<b>Erro|Falha ao gravar averbação. Tente novamente ou contate o suporte.</b>», sem dizer o motivo; a placa não muda. Com login de 6 caracteres a mesma alteração grava e mostra «Alteração efetuada com sucesso!».</p><p><b>Prova de pré-existência (no card):</b> leitura do banco do HML (campo de 8 caracteres), código de gravação idêntico antes e depois do card de origem, reexecução de 08/12/2026 (login de 9 caracteres falha em 3 de 3 protocolos; de 6 grava em 2 de 2) e reprodução do desenvolvimento na versão anterior ao card de origem. Por isso este Bug é do board da Sustentação e não reprova o card #9860.</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — alterar protocolo RCTR-C processado com usuário de mais de 8 caracteres grava com sucesso</td><td>CT-UAL-001 · CT-UAL-002 · CT-UAL-003</td></tr><tr><td>Comportamento esperado do card: «qualquer usuário válido do sistema (login de até 16 caracteres no cadastro)»</td><td>CT-UAL-002 (limite de 16) · CT-UAL-003 (usuário gravado por inteiro)</td></tr><tr><td>Sem regressão (login curto e protocolo ainda não processado)</td><td>CT-UAL-004 · CT-UAL-005</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-UAL-006</td></tr></table><p>A forma da correção (ampliar o campo no banco pelo DBA ou ajustar a gravação do usuário) é do desenvolvimento; a QA confere o resultado observável na tela e, só em leitura, no banco.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, cenário atual, passos para reproduzir (tela, menu, filial, apólice, placa), cenário desejado, ambiente e três evidências anexadas ✓ · critério de aceite com oráculo observável (mensagem de sucesso na tela, placa nova ao reabrir, usuário gravado) ✓ · ramo declarado: 54 - RCTR-C ✓ · descrição, reprodução, anexos, relações (#9860, #10264) e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta, sem informação de negócio). <b>Não é débito técnico nem vulnerabilidade</b>: o usuário não consegue salvar a alteração e recebe uma mensagem sem motivo. O card traz a tag do sistema (Citnet) mas não a da seguradora; o tenant está no passo a passo do card (inferência documentada, sem escalação). <b>Inferências:</b> (1) «usuário válido» = qualquer login que o cadastro aceita, de 1 a 16 caracteres (texto do próprio card); (2) «grava com sucesso» = mensagem de sucesso, placa nova ao reabrir e usuário registrado por inteiro, igual ao que o protocolo já guarda. Nada exige pergunta a Produtos: o critério escrito no card decide.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem responsável e sem tarefa nem comentário do desenvolvimento: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>O usuário não consegue salvar a alteração e recebe uma mensagem sem motivo; os critérios têm oráculo de tela e de dado gravado.</td></tr><tr><td><b>DI2</b></td><td><b>Oráculo de «grava com sucesso»</b></td><td>Mensagem «Alteração efetuada com sucesso!» + placa nova ao reabrir + usuário gravado por inteiro. «Não deu erro» sozinho não aprova.</td></tr><tr><td><b>DI3</b></td><td><b>Usuário gravado truncado reprova (CT-UAL-003)</b></td><td>O card pede «qualquer usuário válido»; o protocolo já guarda o login inteiro. Valor cortado em 8 caracteres no movimento processado esconde o erro mas grava auditoria errada: reprova pela divergência com o protocolo, que é a referência do sistema.</td></tr><tr><td><b>DI4</b></td><td><b>Limite de 16 caracteres</b></td><td>Vem do texto do card («login de até 16 caracteres no cadastro»); a QA confere na tela de cadastro e usa o limite real medido.</td></tr><tr><td><b>DI5</b></td><td><b>Tenant e massa</b></td><td>Tenant, filial, apólice e protocolos do passo a passo do card; usuários de teste próprios da QA, criados ou editados pela tela sem pedir a ninguém.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Nenhuma decisão de produto impede o teste: o critério escrito no card decide. Produção e a forma da correção são N/A para a QA.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Alteração de averbação RCTR-C já processada no CITNET com login de mais de 8 caracteres (9 e 16), o resultado na tela, a persistência da alteração e o usuário gravado por inteiro.</li><li>Sem regressão: login de 6 e de 8 caracteres na alteração de protocolo processado e alteração de protocolo ainda não processado com login longo.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>A forma da correção (ampliar o campo no banco pelo DBA ou ajustar a gravação) e testes unitários — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Outros ramos e telas (RCA-C, Transporte Nacional, RCV): fora do card; entram só como observação do exploratório (CT-UAL-006) e, se falharem do mesmo modo, viram Bug próprio com prova de pré-existência, sem reprovar este card.</li><li>Mensagem de erro mais clara: o card trata como alternativa («ou mensagem clara»); o critério de aceite exige gravar com sucesso. A mensagem só é observada se a correção a mantiver para algum caso.</li><li>CITWEB (legado) e demais tenants do CITNET: só o tenant do card entra; a diferença entre tenants é registrada como informação para o desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução (reprodução de 08/12/2026 no card de origem; reconfirmado na pré-verificação da execução):</b> tenant do card, perfil interno, filial 1, apólice 543333 (RCTR-C), protocolos já processados (ex.: 8 e 9); caminho: Averbações › RCTR-C › lupa de Protocolo › Período › abrir protocolo Processado › alterar a placa › Gravar; texto de sucesso «Alteração efetuada com sucesso!»; texto de falha «Erro|Falha ao gravar averbação. Tente novamente ou contate o suporte.». <b>Ainda não medido:</b> se a correção será no banco (campo ampliado, valendo para todos os tenants que o DBA alterar) ou na gravação, e como o tenant do card e os demais ficam depois dela. A QA registra, por CT, o tenant e o que ele mostra.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET (tenant do passo a passo do card); pré-verificação de ambiente antes do 1º CT (tela de login responde); servidor fora = execução interrompida sem veredito, retomada quando voltar. Senhas só no arquivo de ambiente do time, lidas em memória; nunca neste documento nem no card.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a versão exibida no sistema (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa — usuários de teste da QA</b> — Quatro usuários internos de teste, próprios da QA, com login de <b>6</b>, <b>8</b>, <b>9</b> e <b>16</b> caracteres e perfil que permite alterar averbação RCTR-C (os de 6 e 9 caracteres já foram criados na rodada de 08/12/2026; os de 8 e 16 a QA cria, e recria qualquer um que esteja bloqueado ou com senha vencida). Criar/editar pela tela de cadastro de usuário (ou, se a tela não der caminho, pelas tabelas de usuário/permissão do tenant, só nelas); gravar a senha no arquivo de ambiente <b>antes</b> de usar; registrar o login (tamanho), perfil e data de criação no resultado, nunca a senha. Falta de usuário não é motivo de CT pendente.</li><li><b>Massa — protocolos processados (CT-UAL-001, 002, 003, 004, 006)</b> — Filial 1, apólice 543333 (RCTR-C): protocolos já <b>Processados</b> (situação lida do banco em leitura). Cada CT usa um protocolo diferente, anotado antes; alterar a placa de um protocolo processado é repetível (a placa nova é conferida ao reabrir). Se faltar protocolo processado, a QA inclui protocolos novos pela tela e os leva ao processamento (série própria e documento inédito); protocolo gravado no RCTR-C não pode ser removido depois dos 30 minutos, por isso a massa é própria da QA e nunca de outra pessoa.</li><li><b>Massa — protocolo não processado (CT-UAL-005)</b> — Um protocolo RCTR-C recém-incluído pela QA na mesma apólice e ainda no estado Cadastrado (antes de ser processado), para alterar com login de 9 caracteres.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique e grava as capturas em disco; consultas ao banco de conferência são <b>somente leitura</b> (a QA não escreve dado de negócio). Scripts da rodada de 08/12/2026 (card de origem) são reaproveitados; evidência nunca vai para o repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card, desde o login: tela de login/usuário logado (login visível e seu tamanho), protocolo aberto (situação Processado), placa nova digitada, resultado do Gravar (texto exato) e protocolo reaberto com a placa nova; a conferência do banco (usuário gravado, antes e depois) em saída de consulta anexada. Nunca senha.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Entrar:</b> login do CITNET do tenant do card com o usuário de teste do CT (login de 6, 8, 9 ou 16 caracteres); conferir o login exibido no topo da tela.</li><li><b>NB — Abrir o protocolo:</b> menu <b>Averbações</b> › <b>RCTR-C</b>; Filial 1 e apólice 543333; lupa de <b>Protocolo</b> › Período › abrir um protocolo da massa (para os CTs de protocolo processado, um já <b>Processado</b>).</li><li><b>NC — Alterar:</b> digitar uma placa nova (7 caracteres, inédita no protocolo) e clicar em <b>Gravar</b>; capturar o resultado.</li><li><b>O1 — Oráculo da tela:</b> aparece «Alteração efetuada com sucesso!» e <b>não</b> aparece o modal «Erro no processamento!» com «Falha ao gravar averbação…».</li><li><b>O2 — Oráculo da persistência:</b> reabrindo o mesmo protocolo (pelo mesmo caminho NB), a placa mostrada é a nova.</li><li><b>O3 — Oráculo do usuário gravado:</b> lido do banco em leitura, o usuário registrado no movimento processado do protocolo é o login completo de quem alterou, igual ao registrado no protocolo (que comporta 100 caracteres); registrado antes e depois da alteração.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto fixo:</b> RCTR-C (ramo 54), filial 1, apólice 543333, tenant e perfil do card; mudam apenas o login do usuário e o protocolo de cada CT.</li><li><b>Antes e depois:</b> Para cada protocolo usado: situação (Processado/Cadastrado), placa e usuário registrado (protocolo e movimento processado) antes; placa e usuário depois (O2, O3).</li><li><b>Estado de partida:</b> Registrar data, versão exibida, perfil e o login (com tamanho) usados. Um protocolo por CT; protocolo que já falhou numa rodada anterior serve de novo (a falha não grava nada).</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar versão e perfil; criar/validar os quatro usuários de teste; escolher e anotar os protocolos (somente leitura) e o estado de partida de cada um.</li><li>Primeiro a regressão com login curto (CT-UAL-004), que prova que o caminho de alteração funciona no ambiente; depois o critério do card (CT-UAL-001, 002 e 003), depois o protocolo não processado (CT-UAL-005) e por fim o exploratório (CT-UAL-006, 15 a 30 minutos).</li><li>Cada CT parte do login (navegação só por clique pelo menu) e registra esperado, obtido e a conferência do banco; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Alteração de averbação processada com login de mais de 8 caracteres (CA do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-001</span><span class="ct-title">Login de 9 caracteres altera a placa de protocolo RCTR-C processado: grava com sucesso e a placa nova fica salva</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de teste da QA com login de <b>9 caracteres</b>. Protocolo RCTR-C <b>Processado</b> da massa (filial 1, apólice 543333), ainda não usado nesta rodada.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar com o usuário de 9 caracteres e conferir o login no topo (NA).</li><li>Abrir Averbações › RCTR-C, filial 1, apólice 543333, lupa de Protocolo › Período, e abrir o protocolo Processado do CT (NB).</li><li>Antes de alterar, anotar do protocolo: situação, placa atual e o usuário registrado (protocolo e movimento processado), em leitura no banco (O3).</li><li>Digitar uma placa nova, inédita no protocolo, e clicar em <b>Gravar</b> (NC); capturar o resultado e copiar o texto exato da mensagem (O1).</li><li>Reabrir o mesmo protocolo pelo mesmo caminho (NB) e capturar a placa mostrada (O2); depois reler, no banco, o usuário gravado (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Aparece «<b>Alteração efetuada com sucesso!</b>», sem o modal «Erro no processamento!» nem «Falha ao gravar averbação. Tente novamente ou contate o suporte.» (O1); ao reabrir, a placa é a nova (O2). O modal de erro, a placa que não muda ou qualquer outra mensagem de falha é REPROVADO (CA1 não entregue). «Não deu erro» sem a placa nova ao reabrir não é aprovação. Evidência: login visível, protocolo Processado, placa digitada, resultado e protocolo reaberto.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-002</span><span class="ct-title">Login de 16 caracteres (limite do cadastro) altera protocolo processado: grava com sucesso</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Limite (CA1) — o card fala em «login de até 16 caracteres»</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de teste da QA com login de <b>16 caracteres</b> (o maior que o cadastro aceita; a QA o cria pela tela de cadastro, se não existir, e confere que o cadastro o aceita). Protocolo Processado diferente do CT-UAL-001.</li></ul>
+      <h4>Passos</h4><ol><li>Entrar com o usuário de 16 caracteres e conferir o login no topo (NA).</li><li>Abrir o protocolo Processado do CT pelo menu (NB).</li><li>Antes de alterar, anotar do protocolo: situação, placa atual e o usuário registrado (protocolo e movimento processado), em leitura no banco (O3).</li><li>Digitar uma placa nova, inédita no protocolo, e clicar em <b>Gravar</b> (NC); capturar o resultado e copiar o texto exato da mensagem (O1).</li><li>Reabrir o mesmo protocolo pelo mesmo caminho (NB) e capturar a placa mostrada (O2); depois reler, no banco, o usuário gravado (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Aparece «Alteração efetuada com sucesso!» (O1) e a placa nova fica salva (O2). Falha com 16 caracteres mesmo funcionando com 9 mostra correção parcial (campo ampliado só um pouco) e é REPROVADO. Se o cadastro de usuário não aceitar 16 caracteres, registrar o limite real medido e usar o maior login aceito (a regra do card é «qualquer usuário válido do sistema»). Evidência: tela de cadastro com o login aceito, login no topo, resultado e protocolo reaberto.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-003</span><span class="ct-title">O usuário gravado no movimento processado é o login completo (9 e 16 caracteres), sem truncar</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — a correção não pode gravar o usuário errado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Continuação dos CT-UAL-001 e CT-UAL-002 (um protocolo alterado com login de 9 e outro com 16 caracteres), com o usuário registrado lido antes.</li></ul>
+      <h4>Passos</h4><ol><li>Ler no banco (somente leitura) o usuário registrado no movimento processado de cada um dos dois protocolos alterados e o registrado no protocolo (O3), e comparar com o login usado.</li><li>Comparar também com o valor lido antes da alteração (de quem alterou por último) e capturar a saída das consultas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nos dois protocolos, o usuário do movimento processado é o <b>login completo</b> de quem alterou (9 e 16 caracteres), igual ao do protocolo (O3). Valor cortado em 8 caracteres, vazio ou diferente do protocolo é REPROVADO: a gravação deixaria de dar erro, mas registraria na auditoria um usuário que não existe (o protocolo guarda o login inteiro e é a referência do sistema). Evidência: saída das consultas (valor lido, tamanho, protocolo) antes e depois, e o login usado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Sem regressão: login curto e averbação ainda não processada</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-004</span><span class="ct-title">Regressão: logins de 6 e de 8 caracteres (limite antigo) continuam alterando protocolo processado</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — login curto não pode mudar</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuários de teste da QA com login de <b>6</b> e de <b>8</b> caracteres. Dois protocolos Processados da massa, um para cada login.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada usuário: entrar (NA), abrir o protocolo Processado do CT (NB), anotar o estado (O3), alterar a placa e Gravar (NC) e reabrir (NB).</li><li>Conferir, no banco em leitura, o usuário gravado (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nos dois casos aparece «Alteração efetuada com sucesso!» (O1), a placa nova fica salva (O2) e o usuário gravado é o login completo (O3). Qualquer falha com login que já funcionava é REPROVADO (a correção quebrou o caso comum). Evidência: login, resultado e protocolo reaberto de cada um dos dois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-005</span><span class="ct-title">Login de 9 caracteres altera protocolo ainda NÃO processado: continua gravando</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — o caminho que não toca o movimento processado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de 9 caracteres. Protocolo RCTR-C novo, incluído pela QA, ainda em estado Cadastrado (alterar dentro dos 30 minutos seguintes à inclusão; ver Pré-requisitos).</li></ul>
+      <h4>Passos</h4><ol><li>Entrar com o usuário de 9 caracteres (NA); incluir o protocolo pelo menu Averbações › RCTR-C › Novo Protocolo (série própria, documento inédito) e Gravar; anotar o estado (Cadastrado).</li><li>Reabrir o protocolo (NB), alterar a placa e Gravar (NC); reabrir e capturar (O2); ler o usuário gravado no protocolo (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Aparece «Alteração efetuada com sucesso!» (O1) e a placa nova fica salva (O2); o usuário do protocolo é o login completo de 9 caracteres (O3). Erro neste caminho, que antes não falhava, é REPROVADO. Evidência: protocolo Cadastrado, placa nova, resultado e protocolo reaberto.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-UAL-006</span><span class="ct-title">Exploratório (NOR_QA_002 §11): outros campos, cancelamento e telas vizinhas com login de 9 caracteres</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos guiados por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar, depois dos CTs formais. Usuário de 9 caracteres; protocolos próprios da QA (processados ou novos).</li></ul>
+      <h4>Passos</h4><ol><li>Explorar com o login de 9 caracteres: alterar outro campo do protocolo processado (observação, valor segurado) em vez da placa; alterar duas vezes seguidas o mesmo protocolo; cancelar um protocolo próprio da QA (botão Cancelar, confirmando com «Sim»); e, nas telas vizinhas (RCA-C e Transporte Nacional), alterar um protocolo processado/próprio. Conferir mensagens, estado do protocolo e o usuário gravado em cada variação.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhuma mensagem de falha sem motivo e nenhuma alteração perdida; o usuário gravado é o login completo. Achado novo no RCTR-C gera defeito para este card; achado em outra tela que já falhava antes gera Bug próprio com prova de pré-existência e não reprova este card. Sem ocorrências: registrar «Exploratório executado [data] HML. Sem ocorrências.»</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-UAL-006"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — alterar protocolo RCTR-C processado com usuário de mais de 8 caracteres grava com sucesso</td><td>CT-UAL-001 · CT-UAL-002 · CT-UAL-003</td><td>Pendente</td></tr><tr><td>Comportamento esperado do card — qualquer usuário válido (login de até 16 caracteres no cadastro)</td><td>CT-UAL-002 · CT-UAL-003</td><td>Pendente</td></tr><tr><td>Sem regressão — login curto e protocolo não processado continuam gravando</td><td>CT-UAL-004 · CT-UAL-005</td><td>Pendente</td></tr><tr><td>Evidências do card (falha com 9 caracteres, campo de 8 caracteres, sucesso com 6)</td><td>CT-UAL-001 reproduz o cenário de falha; CT-UAL-004 o de sucesso; o campo do banco é lido em leitura no CT-UAL-003</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-UAL-006</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. CA1 pelos CT-UAL-001, 002 e 003; regressão pelos CT-UAL-004 e 005; exploratório pelo CT-UAL-006. Produção e staging são N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em New, sem responsável nem tarefas)</td><td>Alta</td><td>Médio — CT-UAL-001, 002 e 003 reprovariam</td><td>A execução só começa com o card em homologação; a versão é registrada no início; sem a correção entregue o CT executa e reprova (a QA não pergunta versão nem build).</td></tr><tr><td>Correção só no banco (campo ampliado) aplicada em alguns tenants e não em outros</td><td>Média</td><td>Alto — o tenant do card passa e outros continuam falhando</td><td>O plano testa o tenant do card; o resultado registra a diferença para o desenvolvimento e Produtos (outros tenants fora do escopo, N/A para a QA).</td></tr><tr><td>Correção «silenciosa» que corta o usuário em 8 caracteres: sem erro na tela, mas com usuário errado gravado</td><td>Média</td><td>Alto — auditoria com usuário inexistente</td><td>CT-UAL-003 confere o valor gravado contra o login completo e contra o do protocolo; «sem erro» sozinho nunca aprova.</td></tr><tr><td>Usuário de teste bloqueado, senha vencida ou login de 16 caracteres não aceito pelo cadastro</td><td>Média</td><td>Baixo — atraso</td><td>A QA cria/edita usuário de teste próprio e registra o limite real do cadastro; falta de usuário não é motivo de CT pendente.</td></tr><tr><td>Protocolos processados da massa esgotados ou alterados por outras execuções no tenant</td><td>Baixa</td><td>Baixo</td><td>Cada CT usa protocolo anotado antes; se faltar, a QA inclui e processa protocolos próprios; a alteração de placa é repetível.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
