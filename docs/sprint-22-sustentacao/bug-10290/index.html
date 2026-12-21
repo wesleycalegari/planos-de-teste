@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10290 · CITNET novo — Admin › Usuários: cadastrar usuário novo devolve erro 500 «Operação falhou.» (Tokio)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10290 · Sustentação</span>
+    <h1>CITNET novo — Admin › Usuários: cadastrar usuário novo devolve erro 500 «Operação falhou.» (Tokio)</h1>
+    <div class="sub">CITNET novo · Admin › Usuários (cadastro) · Ambiente: HML Tokio Marine e demais seguradoras com a tela Admin · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">13</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">13</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/6/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 13 executados · 13 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>13 CTs</strong> (6×P1 · 6×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 13, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 13}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No CITNET novo, na tela Admin › Usuários, ao cadastrar um usuário novo (com e-mail que ainda não existe), o sistema mostra «Operação falhou.» e o usuário não é criado. A causa medida pela QA: o cadastro tenta gravar informações de senha em campos que não existem no banco da seguradora de teste (Tokio). O card pede que o cadastro funcione, que o usuário criado consiga entrar com a senha inicial e que um e-mail repetido continue sendo recusado com a mensagem que já existe.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos cadastrar um usuário novo pela tela, conferir que ele aparece na lista e foi gravado, entrar no CITNET novo com ele (e também no CITNET antigo da mesma seguradora), repetir com e-mail já usado e com código já usado, testar senha fora da regra e os outros tipos de usuário, e repetir o cadastro nas outras seguradoras que têm a tela Admin. Também conferimos que editar um usuário existente segue funcionando.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está parado em «New» (sem responsável e sem correção entregue). Os testes começam quando o card for liberado para homologação. <b>Ressalva:</b> o achado foi classificado como já existente antes do card #8138 (a dev apresentou o histórico do código; a QA conferiu que é coerente com o que mediu no banco, mas não tem acesso ao repositório para refazer a prova). Isso não muda o teste: os critérios de aceite escritos neste card é que valem.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem administra usuários passa a conseguir criar um usuário novo pela tela do CITNET novo, e o usuário criado consegue entrar — hoje a tela falha para todas as seguradoras medidas.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). Os critérios de aceite do card são claros; no CITNET novo a referência de comportamento é o CITNET antigo (usuário criado deve entrar nos dois).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET novo — Admin › Usuários</b> (cadastro de usuário); comparação de acesso com o <b>CITNET antigo (legado)</b> da mesma seguradora.</td></tr><tr><th>Card</th><td>BUG-10290 — «[NSSEG - CITNET novo] Admin › Usuários: cadastrar usuário novo devolve HTTP 500 «Operação falhou.»» · board Sustentação (kanban) · tipo Bug · estado na data do plano <b>New</b> · sem tarefas filhas · sem responsável · tags nsseg, achado-preexistente · relacionado ao #8138 (onde foi achado) e à Task #10286.</td></tr><tr><th>Tasks</th><td>#10455 [QA] Plano de teste — BUG #10290 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITNET novo, seguradora <b>Tokio Marine</b> (card) e as demais seguradoras com a tela Admin (Grupo C). Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No CITNET novo (HML, seguradora Tokio), em <b>Admin › Usuários › Novo usuário</b>, cadastrar um usuário com e-mail inédito mostra «<b>Operação falhou.</b>» e o servidor responde <b>erro 500</b> («Erro interno do servidor.»); nenhuma linha é criada. A QA mediu (leitura do banco) que a base do Tokio <b>não tem</b> duas colunas que o cadastro grava (a da senha nova e a da data de expiração da senha); a coluna da senha legada existe. A primeira dessas colunas não existe em nenhuma das 39 bases de HML; a segunda existe só em algumas seguradoras (Fairfax, AXA, KOVR e Suhai). Por isso o erro é esperado em todas as seguradoras e o card pede o cadastro funcionando <b>em cada seguradora que tem a tela Admin</b>.</p><p><b>Segundo problema indicado pela dev (item 7 do card):</b> a senha do usuário novo é gravada só na coluna nova; se o login ler a coluna legada, o usuário criado não entra mesmo depois de corrigir o erro 500. A QA não reproduziu (não há cadastro possível hoje): é o critério de aceite 2 e é validado no reteste, no CITNET novo e no CITNET antigo.</p><p><b>Critérios de aceite do card (CA):</b> CA1 — cadastro de usuário novo com e-mail inédito grava sem erro 500 em cada seguradora que tem a tela Admin · CA2 — o usuário criado consegue entrar com a senha inicial · CA3 — esquema e gravação alinhados (colunas existentes em todas as bases ou gravação tolerante) · CA4 — e-mail repetido continua recusado com a mensagem atual · CA5 — sem senha nem dado de cliente no registro do card.</p><p><b>Oráculos do plano (o que se observa no produto):</b> (1) a <b>tela</b>: mensagem ao salvar (texto exato) e o usuário listado em Admin › Usuários; (2) a <b>resposta do servidor</b> ao salvar (não é 500; capturada pela rede do navegador); (3) o <b>banco, só leitura</b>: a linha do usuário existe, com a senha gravada na coluna que o login lê (não vazia e diferente da senha digitada); (4) o <b>login</b>: o usuário entra no CITNET novo e no CITNET antigo com a senha inicial.</p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — cadastro grava sem erro 500 (Tokio e cada seguradora com a tela Admin)</td><td>CT-USR-001 · CT-USR-006 · CT-USR-009 · CT-USR-010 · CT-USR-011</td></tr><tr><td><b>CA2</b> — usuário criado entra com a senha inicial</td><td>CT-USR-003 · CT-USR-004</td></tr><tr><td><b>CA3</b> — gravação alinhada ao esquema (senha na coluna que o login lê)</td><td>CT-USR-002</td></tr><tr><td><b>CA4</b> — e-mail repetido continua recusado com a mensagem atual</td><td>CT-USR-005 · CT-USR-007</td></tr><tr><td>Regressão — senha fora da regra recusada e edição de usuário existente</td><td>CT-USR-008 · CT-USR-012</td></tr><tr><td><b>CA5</b> — sem senha nem dado de cliente (cuidado deste plano e das evidências)</td><td>Transversal: senhas lidas do ambiente, nunca escritas; telas de senha mascaradas</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-USR-013</td></tr></table><p>A causa raiz e a forma da correção (criar as colunas, tornar a gravação tolerante ou outra) são do desenvolvimento; a QA confere o resultado observável.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, passos do erro, comportamento esperado × obtido, evidência (2 telas e a medição do banco), ambiente e critérios de aceite testáveis ✓ · sistema e seguradora identificados (CITNET novo, Tokio; tag nsseg) ✓ · ramo: não se aplica (cadastro de usuário, sem regra por ramo) ✓ · descrição, passos, critérios, anexos, cards relacionados (#8138 e Task #10286) e comentários lidos (o card não tem tarefas filhas; o único comentário é uma nota automática de ferramenta, sem informação de negócio). <b>Não é débito técnico nem vulnerabilidade</b>: o administrador não consegue criar usuário pela tela. <b>Inferências:</b> (1) «cada seguradora que tem a tela Admin» = Tokio (card) e as demais seguradoras de HML em que o perfil INTERNO enxerga o menu Admin › Usuários; a QA lista as que têm a tela na execução; (2) no CITNET novo a referência é o CITNET antigo (decisão de Produtos de 17/11): o usuário criado pelo novo deve entrar nos dois; (3) «mensagem atual» do e-mail repetido = a que o #8138 entregou, registrada em tela. Nada disso exige pergunta a Produtos: o critério escrito no card decide.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem responsável, sem tarefas e sem comentários do desenvolvimento: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>O administrador não consegue criar usuário pela tela; os critérios têm oráculo de tela, de servidor, de banco e de login.</td></tr><tr><td><b>DI2</b></td><td><b>Referência no CITNET novo = CITNET antigo</b></td><td>Pela decisão de Produtos de 17/11, o usuário criado pelo novo deve entrar também no antigo (mesma coluna de senha); divergência novo × antigo é defeito (CT-USR-004).</td></tr><tr><td><b>DI3</b></td><td><b>«Cada seguradora que tem a tela Admin»</b></td><td>A QA lista na massa as seguradoras de HML com Admin › Usuários e roda o Grupo C em todas; onde o menu não existe, N/A com captura. Não há pergunta a Produtos: o critério escrito no card decide.</td></tr><tr><td><b>DI4</b></td><td><b>Achado pré-existente</b></td><td>O card nasceu como achado pré-existente do #8138; a prova é da dev e a QA não a refaz (sem acesso ao repositório). O teste usa os critérios de aceite do próprio card; se a correção for entregue aqui, ela é testada como critério deste card.</td></tr><tr><td><b>DI5</b></td><td><b>Massa e acesso</b></td><td>A QA cria usuários de teste pela tela e cria/edita usuário próprio se faltar acesso, registrando tudo no CT. A leitura do banco é só leitura; a limpeza de linhas de teste da própria QA é a exceção autorizada.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que impeça o teste. A mensagem atual do e-mail repetido é a entregue no #8138 (registrada em tela). Produção é N/A.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Cadastro de usuário novo em Admin › Usuários do CITNET novo: gravação, mensagens, lista, leitura do banco, login no CITNET novo e no CITNET antigo (Tokio) e repetição nas seguradoras que têm a tela Admin.</li><li>Regressão: e-mail repetido recusado, código repetido, senha fora da regra, tipos de usuário (SEGURADO, CORRETOR, ASSESSORIA) e edição de usuário existente.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Causa raiz e forma da correção (criar colunas, gravação tolerante) e testes unitários — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Prova de pré-existência feita pela dev (histórico do repositório): a QA não tem acesso ao repositório e não a refaz; o plano não depende dela (critérios de aceite do card valem).</li><li>Troca de senha pelo Meu Perfil e política de senha de cada seguradora: já cobertas no #8337; aqui só como parte do login do usuário criado.</li><li>Permissões e perfis atribuídos ao usuário novo além do que o formulário oferece; telas do CITNET novo fora de Admin › Usuários e do primeiro acesso.</li><li>Seguradoras sem a tela Admin disponível no HML: ficam registradas como N/A com a evidência de que o menu não existe.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução (do card, da rodada do #8138 e da base de fluxos do time; a conferência em tela acontece na execução):</b> o perfil INTERNO tem Admin › Usuários; o botão «Novo usuário» abre o formulário com código, nome, tipo (INTERNO, SEGURADO, CORRETOR, ASSESSORIA), filial, e-mail, senha inicial e confirmação; a política de senha padrão do tenant (Tokio) é: mínimo de 8 caracteres, 1 minúscula, 1 maiúscula, 1 número, 1 caractere especial, primeiro e último caracteres letra; a família AXA tem política própria (mínimo 14, máximo 20, expiração 42 dias); a senha da troca grava na coluna legada, a mesma que o CITNET antigo lê. <b>Ainda não medido:</b> a mensagem de sucesso do cadastro, o texto atual do e-mail repetido, o rótulo exato de cada campo, o comportamento da correção e quais seguradoras têm a tela Admin. A QA registra tudo no resultado de cada CT.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET novo, seguradora Tokio Marine, com usuário próprio da QA de perfil que enxerga Admin › Usuários; senhas guardadas no arquivo de ambiente do time, fora deste documento e lidas só em memória. Pré-verificação de ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a versão exibida da aplicação (apenas registro, nunca pergunta ao desenvolvimento). Se algum CT falhar, é REPROVADO com defeito.</li><li><b>Massa — usuários de teste</b> — Cada CT cria o seu usuário pela tela com código e nome próprios da QA (prefixo de QA e o número do CT), e-mail de teste inédito (domínio fictício), senha que cumpre a política do tenant (gerada na execução, lida só em memória). Ao final, a QA remove ou desativa pelo próprio sistema os usuários que criou; se a tela não tiver como remover, a limpeza é feita só nas linhas de teste da própria QA (exceção autorizada para tabelas de usuário em HML), registrando o que foi alterado sem expor valores.</li><li><b>Massa — e-mail e código repetidos (CT-USR-005 e CT-USR-007)</b> — Um usuário já criado pela QA no CT-USR-001 (e-mail e código conhecidos) e, para o e-mail, também um usuário antigo do tenant. A QA lê do banco (somente leitura) que o e-mail repetido realmente existe antes de usar.</li><li><b>Massa — outras seguradoras (Grupo C)</b> — Antes do 1º CT do Grupo C, a QA lista as seguradoras de HML em que um usuário próprio da QA enxerga Admin › Usuários (por login, pelo menu). Onde faltar usuário de perfil adequado, a QA cria ou edita um usuário próprio e segue; não pede acesso a ninguém.</li><li><b>Acesso — senha e login</b> — Falta de usuário, senha vencida ou recusada em qualquer ponto é massa: a QA cria ou edita um usuário de teste próprio e segue, sem esperar ninguém.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz as telas por clique e grava as capturas (inclui a resposta do servidor ao salvar); as consultas de conferência são <b>somente leitura</b> (a QA não escreve dado de negócio; usuário de teste nasce pela tela). Reuso dos scripts da rodada do #8138 (repositório privado). Evidência: nunca no repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card: captura do formulário preenchido (senha mascarada), da mensagem ao salvar, da lista com o usuário, a resposta do servidor ao salvar e, em texto, o resultado da leitura do banco e do login. Telas de senha ficam fora ou mascaradas (CA5).</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Chegar na tela:</b> login do CITNET novo da seguradora (entrada por clique a partir da tela de login) › menu <b>Admin</b> › <b>Usuários</b>; conferir a lista de usuários.</li><li><b>NB — Cadastrar:</b> botão <b>Novo usuário</b>; preencher código, nome, tipo, filial, e-mail inédito, senha inicial e confirmação; clicar em <b>Salvar</b>; capturar a mensagem (texto exato) e a resposta do servidor.</li><li><b>NC — Entrar com o usuário criado:</b> sair da sessão do administrador pelo próprio sistema do ambiente de teste, voltar à tela de login do CITNET novo, entrar com o código e a senha inicial; registrar a tela inicial («Bem-vindo, nome» e perfil) e a troca de senha do primeiro acesso, se pedida.</li><li><b>ND — Entrar no CITNET antigo:</b> a partir do login do CITNET antigo da mesma seguradora, entrar com o mesmo código e senha; registrar a tela inicial.</li><li><b>O1 — Oráculo da tela e do servidor:</b> mensagem de sucesso (texto exato) e usuário listado; resposta do servidor ao salvar diferente de 500; «Operação falhou.» é REPROVADO.</li><li><b>O2 — Oráculo do banco (somente leitura):</b> a linha do usuário existe; a senha está gravada na coluna que o login lê (não vazia e diferente da senha digitada); nenhuma linha criada quando o cadastro é recusado.</li><li><b>O3 — Oráculo do login:</b> o usuário entra com a senha inicial no CITNET novo (CA2) e no CITNET antigo; recusa de login para usuário criado pela tela com senha correta é REPROVADO.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Contexto fixo:</b> Seguradora Tokio Marine (card); menu Admin › Usuários; usuários de teste da QA com prefixo de QA e o número do CT; e-mails de domínio fictício.</li><li><b>Contagens (antes):</b> Antes de cada CT: quantidade de linhas dos códigos e e-mails que serão usados (deve ser 0 para os inéditos e 1 para os repetidos), lida do banco (somente leitura).</li><li><b>Estado de partida:</b> Registrar data, versão exibida, perfil usado e, por CT, o usuário criado e o estado inicial. Usuários de teste são removidos ao final; nada de outras pessoas é alterado.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar versão e perfil; entrar no CITNET novo do Tokio e abrir Admin › Usuários (lista inicial); medir o esquema atual da base (somente leitura) para registrar o que a correção mudou.</li><li>Primeiro o caminho principal no Tokio (CT-USR-001 a 004, que reaproveitam o mesmo usuário criado), depois e-mail e código repetidos, senha fora da regra, outros tipos e edição (CT-USR-005 a 008 e 012), as outras seguradoras (CT-USR-009 a 011) e por fim o exploratório (CT-USR-013, 15 a 30 minutos).</li><li>Cada CT recarrega a tela pelo menu antes de começar. Cada CT registra o esperado, o obtido, a resposta do servidor, a leitura do banco e o resultado do login; a evidência fica no bloco do CT.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Cadastro de usuário novo na seguradora do card (Tokio): grava, lista e entra (critérios de aceite 1, 2 e 3)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-001</span><span class="ct-title">Cadastrar usuário INTERNO novo com e-mail inédito: salva sem erro 500 e aparece na lista (Tokio)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o sintoma do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Seguradora Tokio. Usuário da QA com acesso a Admin › Usuários. Código e e-mail de teste inéditos.</li></ul>
+      <h4>Passos</h4><ol><li>Antes de começar, ler do banco (somente leitura) que o código e o e-mail do usuário de teste ainda não existem (0 linhas) e registrar o esquema atual da base.</li><li>Pelo menu, abrir Admin › Usuários; clicar em Novo usuário; preencher código e nome de QA, tipo INTERNO, filial, e-mail inédito, senha inicial e confirmação que cumprem a política do tenant (NA, NB); capturar o formulário com a senha mascarada.</li><li>Clicar em Salvar e capturar a mensagem (texto exato) e a resposta do servidor (O1); voltar à lista em Admin › Usuários e localizar o usuário pelo código; ler do banco (somente leitura) que existe 1 linha para o código.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O usuário é salvo com mensagem de sucesso, a resposta do servidor <b>não é 500</b>, o usuário aparece na lista e existe 1 linha no banco (O1 e O2). «Operação falhou.» ou erro 500 é REPROVADO (CA1 não entregue). «Salvou sem erro» sozinho não é aprovação: a linha no banco e o usuário na lista são o oráculo. Evidência: formulário, mensagem, resposta do servidor, lista e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-002</span><span class="ct-title">A senha do usuário novo é gravada na coluna que o login lê (esquema e gravação alinhados)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — persistência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário criado no CT-USR-001.</li></ul>
+      <h4>Passos</h4><ol><li>Comparar o esquema da base antes e depois da correção (registrado na ordem de execução): quais colunas existem e quais a gravação usa.</li><li>Ler do banco (somente leitura) a linha do usuário do CT-USR-001: a coluna da senha que o login lê está <b>preenchida</b>, não é a senha digitada e não é vazia (O2); registrar o tamanho, nunca o valor.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha do usuário existe com a senha gravada na coluna lida pelo login (O2), sem exigir coluna inexistente. Linha sem senha, senha em texto puro ou gravação em coluna que a base não tem é REPROVADO. Evidência: leitura do banco (sem o valor da senha).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-003</span><span class="ct-title">O usuário criado pela tela entra no CITNET novo com a senha inicial</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — o segundo problema indicado pela dev</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário criado no CT-USR-001, com a senha inicial conhecida pela QA (lida da memória do script).</li></ul>
+      <h4>Passos</h4><ol><li>Sair da sessão do administrador (NC), voltar à tela de login do CITNET novo, informar o código e a senha inicial e entrar.</li><li>Registrar a tela inicial («Bem-vindo, nome» e o perfil) e, se o sistema pedir a troca de senha no primeiro acesso, cumprir a política e registrar a mensagem (texto exato).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O usuário entra com a senha inicial e vê a tela inicial com o nome e o perfil cadastrados (O3). Recusa de login com senha correta («Usuário/Senha inválido!») é REPROVADO (CA2 não entregue). Evidência: tela inicial (senha mascarada na captura do login).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-004</span><span class="ct-title">O mesmo usuário também entra no CITNET antigo da seguradora (a senha vai para a coluna que o antigo lê)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional — referência é o CITNET antigo (decisão de Produtos de 17/11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário do CT-USR-001. Login do CITNET antigo do Tokio acessível pela tela de login.</li></ul>
+      <h4>Passos</h4><ol><li>No login do CITNET antigo do Tokio, entrar com o mesmo código e a mesma senha inicial (ND).</li><li>Registrar a tela inicial do CITNET antigo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O usuário entra no CITNET antigo com a mesma senha (O3), igual ao que ocorre com a troca de senha do #8337. Recusa no antigo com senha correta é REPROVADO (divergência novo × antigo = defeito). Evidência: tela inicial do CITNET antigo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — E-mail e código repetidos, senha fora da regra, outros tipos de usuário e edição</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-005</span><span class="ct-title">E-mail repetido continua recusado com a mensagem atual, sem erro 500 e sem criar linha</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (CA4) — regressão do que o #8138 entregou</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário do CT-USR-001 (e-mail conhecido) e um usuário antigo do tenant com e-mail conhecido.</li></ul>
+      <h4>Passos</h4><ol><li>Ler do banco (somente leitura) que o e-mail escolhido existe; abrir Novo usuário e preencher com <b>código novo</b> e o <b>e-mail já usado</b> (NA, NB).</li><li>Salvar e capturar a mensagem (texto exato) e a resposta do servidor; ler do banco que o código novo tem 0 linhas (O2). Repetir com o e-mail do usuário antigo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O sistema recusa com a mensagem própria do e-mail repetido (a mesma que o #8138 entregou, registrada em tela), no mesmo formulário, <b>sem erro 500</b> e sem criar linha (O1 e O2). «Operação falhou.», erro 500 ou usuário criado com e-mail repetido é REPROVADO. Evidência: mensagem, resposta do servidor e leitura do banco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-006</span><span class="ct-title">Cadastrar usuário de outros tipos (SEGURADO, CORRETOR, ASSESSORIA) pela tela: grava sem erro 500</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — variações do formulário por tipo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segurado, corretor e assessoria de teste da seguradora, achados na própria tela (combos).</li></ul>
+      <h4>Passos</h4><ol><li>Para cada tipo, abrir Novo usuário e preencher os campos que o tipo habilita (SEGURADO: segurado; CORRETOR: corretor; ASSESSORIA: assessoria) com e-mail inédito e senha válida (NA, NB).</li><li>Salvar e capturar a mensagem e a resposta do servidor; ler do banco que existe 1 linha por usuário (O1 e O2).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os três tipos salvam com mensagem de sucesso, sem erro 500, e cada um tem 1 linha no banco (O1 e O2). Qualquer tipo com «Operação falhou.» é REPROVADO (a correção não alcançou todos os tipos). Evidência: formulário, mensagem e leitura do banco por tipo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-007</span><span class="ct-title">Código de usuário já existente é recusado com mensagem clara, sem erro 500</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo — variação do repetido</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário do CT-USR-001 (código conhecido).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Novo usuário com o <b>código já usado</b> e um e-mail inédito (NA, NB); salvar.</li><li>Capturar a mensagem (texto exato) e a resposta do servidor; ler do banco que continua 1 linha para o código e 0 para o e-mail novo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O sistema recusa com mensagem de código já cadastrado (texto exato registrado), sem erro 500, sem criar a linha do e-mail novo e sem alterar o usuário existente (O1 e O2). Erro 500 ou duplicidade criada é REPROVADO. Se o sistema aceitar sobrescrever o usuário existente, é REPROVADO (regressão de dado).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-008</span><span class="ct-title">Senha inicial fora da regra é recusada com a mensagem da política, e nada é gravado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo — validação da senha</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Seguradora Tokio (política: mínimo 8, 1 minúscula, 1 maiúscula, 1 número, 1 caractere especial, começa e termina com letra).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Novo usuário com dados válidos e testar, uma por vez, as senhas: terminada em número, sem caractere especial, com menos de 8 caracteres e com confirmação diferente (NA, NB); salvar em cada uma.</li><li>Capturar a mensagem (texto exato) em cada caso e ler do banco que nenhuma linha foi criada.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada senha fora da regra é recusada com a mensagem de validação própria (texto exato registrado), sem erro 500 e sem linha criada (O1 e O2). Salvar com senha fora da regra é REPROVADO. Evidência: mensagem por caso (senha mascarada).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-012</span><span class="ct-title">Regressão: editar um usuário existente em Admin › Usuários salva sem erro (mesma linha de gravação)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — o que a correção pode afetar</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário do CT-USR-001 (Tokio).</li></ul>
+      <h4>Passos</h4><ol><li>Em Admin › Usuários localizar o usuário, abrir a edição, alterar o nome (mantendo o resto) e salvar; capturar a mensagem (texto exato) e a resposta do servidor.</li><li>Ler do banco que o nome foi alterado e que a senha continua gravada; entrar de novo no CITNET novo com a mesma senha inicial.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A edição salva com mensagem de sucesso e sem erro 500; o nome novo aparece na lista e no banco, a senha não é apagada nem alterada e o login continua funcionando (O1 a O3). Erro 500, senha apagada ou login recusado após editar é REPROVADO. Evidência: mensagem, leitura do banco e login.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-012"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — As outras seguradoras que têm a tela Admin (critério de aceite 1: «em cada seguradora»)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-009</span><span class="ct-title">Fairfax: cadastrar usuário novo com e-mail inédito grava sem erro 500 e o usuário entra</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — outra seguradora (tem só uma das duas colunas)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Seguradora Fairfax (a base tem a coluna de expiração e não tem a da senha nova). Usuário da QA com acesso a Admin › Usuários.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar do banco (somente leitura) o esquema da base e que código e e-mail de teste não existem.</li><li>Cadastrar o usuário INTERNO pela tela (NA, NB), conferir a lista e a linha no banco, e entrar no CITNET novo com a senha inicial (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesma regra do CT-USR-001, 002 e 003 na seguradora: salvou sem erro 500, usuário na lista e no banco, login com a senha inicial funcionando (O1 a O3). Erro 500 ou login recusado é REPROVADO. Se a seguradora não tiver a tela Admin: N/A com a evidência do menu.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-010</span><span class="ct-title">AXA (família com política de senha própria): cadastrar usuário novo grava sem erro 500 e o usuário entra</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — política de senha diferente (mínimo 14, máximo 20)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Seguradora da família AXA (as bases têm a coluna de expiração). Usuário da QA com acesso a Admin › Usuários.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar o esquema da base (somente leitura) e que código e e-mail não existem; ler a política exibida pela tela (texto exato).</li><li>Cadastrar o usuário com senha que cumpre a política da AXA (14 a 20 caracteres, 2 números) (NA, NB), conferir a lista e a linha no banco e entrar com a senha inicial (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O usuário é gravado sem erro 500, aparece na lista e no banco, e entra com a senha inicial (O1 a O3), respeitando a política da AXA. Erro 500, senha válida recusada ou login recusado é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-011</span><span class="ct-title">Demais seguradoras com a tela Admin (KOVR, Suhai e as outras que a QA listar): cadastro grava sem erro 500</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — «em cada seguradora que tem a tela Admin»</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Lista de seguradoras com Admin › Usuários levantada na massa; um usuário próprio da QA por seguradora.</li></ul>
+      <h4>Passos</h4><ol><li>Para cada seguradora da lista, entrar pelo login do CITNET novo e abrir Admin › Usuários (NA); cadastrar um usuário INTERNO com e-mail inédito (NA, NB).</li><li>Registrar por seguradora: mensagem, resposta do servidor, linha no banco e login com a senha inicial (O1 a O3); registrar a lista final com o veredito de cada uma.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada seguradora da lista grava o usuário sem erro 500, com linha no banco e login funcionando (O1 a O3). Uma seguradora com erro 500 reprova o CT e o defeito cita qual. Seguradora sem a tela Admin: N/A com a captura do menu. Evidência: uma linha por seguradora com as capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-011"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo D — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-USR-013</span><span class="ct-title">Exploratório (NOR_QA_002 §11): variações de cadastro e uso do usuário novo</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos guiados por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar, depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Explorar: salvar com campos vazios; nome e código com acento e com tamanho máximo; e-mail com maiúsculas/minúsculas (repetido por caixa); duplo clique em Salvar; trocar o tipo depois de preencher; filial diferente; cadastrar e excluir/desativar o usuário; entrar com o usuário e abrir o Meu Perfil.</li><li>Conferir mensagens, resposta do servidor e linha no banco em cada variação; observar o mesmo cadastro em outra seguradora, só como registro.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nenhum erro 500, nenhum usuário duplicado, nenhuma linha órfã e nenhuma mensagem inesperada. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado [data] HML. Sem ocorrências.».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-USR-013"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — cadastro de usuário novo grava sem erro 500 (Tokio e cada seguradora com a tela Admin)</td><td>CT-USR-001 · CT-USR-006 · CT-USR-009 · CT-USR-010 · CT-USR-011</td><td>Pendente</td></tr><tr><td>CA2 — o usuário criado entra com a senha inicial (CITNET novo e antigo)</td><td>CT-USR-003 · CT-USR-004 · CT-USR-009 · CT-USR-010</td><td>Pendente</td></tr><tr><td>CA3 — esquema e gravação alinhados (senha na coluna que o login lê)</td><td>CT-USR-002</td><td>Pendente</td></tr><tr><td>CA4 — e-mail repetido continua recusado com a mensagem atual</td><td>CT-USR-005 · CT-USR-007</td><td>Pendente</td></tr><tr><td>Regressão — senha fora da regra recusada e edição de usuário existente</td><td>CT-USR-008 · CT-USR-012</td><td>Pendente</td></tr><tr><td>CA5 — sem senha nem dado de cliente (cuidado transversal)</td><td>— cuidado transversal do plano e das evidências; sem CT próprio (senha lida do ambiente, capturas mascaradas)</td><td>N/A</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-USR-013</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Os critérios CA1 a CA4 pelos CT-USR-001 a 011 (Tokio e demais seguradoras, login nos dois CITNET, e-mail e código repetidos, outros tipos); regressão pelos CT-USR-008 e 012; exploratório pelo CT-USR-013. CA5 é cuidado transversal. Produção e staging são N/A para a QA.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em New, sem responsável nem tarefas)</td><td>Alta</td><td>Médio — CT-USR-001 a 003 reprovariam</td><td>A execução só começa com o card em homologação; a versão é registrada; sem a correção no ar o resultado é REPROVADO + defeito, não «pendente».</td></tr><tr><td>A correção alinha só o Tokio e as outras seguradoras seguem com erro (cada base tem um esquema diferente)</td><td>Alta</td><td>Alto — usuário não cria pela tela em outras seguradoras</td><td>CT-USR-009 a 011 repetem o cadastro por seguradora com a leitura do esquema de cada base.</td></tr><tr><td>Usuário passa a ser criado mas não entra (a senha vai para a coluna que o login não lê)</td><td>Média</td><td>Alto — usuário criado e inutilizável</td><td>CT-USR-002, 003 e 004 conferem a coluna no banco e o login no CITNET novo e no antigo.</td></tr><tr><td>Correção muda a gravação e quebra a edição de usuários existentes ou a troca de senha</td><td>Média</td><td>Alto — regressão em acesso de quem já usa o sistema</td><td>CT-USR-012 confere a edição, a senha e o login depois de salvar.</td></tr><tr><td>Política de senha diferente por seguradora faz a senha de teste ser recusada</td><td>Média</td><td>Baixo — atraso na execução</td><td>A QA lê a política na tela, gera a senha conforme cada seguradora (CT-USR-010) e cria ou edita usuário próprio se algo travar.</td></tr><tr><td>Usuários de teste ficam na base do HML se a limpeza falhar</td><td>Baixa</td><td>Baixo — sujeira de massa</td><td>Prefixo de QA em todo código; lista de usuários criados no resultado; remoção ao final e conferência de 0 linhas.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
