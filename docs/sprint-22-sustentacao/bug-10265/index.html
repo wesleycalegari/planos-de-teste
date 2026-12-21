@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10265 · CITNET · RCTR-C: pesquisa de protocolo por protocolo, placa ou CT-e ignora o filtro e lista todos</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10265 · Sustentação</span>
+    <h1>CITNET · RCTR-C: pesquisa de protocolo por protocolo, placa ou CT-e ignora o filtro e lista todos</h1>
+    <div class="sub">CITNET · Averbações › RCTR-C · lupa de Protocolo · Ambiente: HML CITNET · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (6×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela de Averbações do RCTR-C (transporte rodoviário) do CITNET, ao usar a lupa ao lado de «Protocolo» e pesquisar por Protocolo, Placa ou CT-e, o sistema ignora o que foi digitado e mostra todos os protocolos da apólice. Só a pesquisa por Período funciona. O card pede que cada pesquisa traga somente o registro procurado e que a pesquisa por Período continue como está.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos criar dois protocolos novos com placa e CT-e conhecidos e pesquisar por cada forma (número do protocolo, placa, CT-e), com dado que existe e com dado que não existe, conferindo que a lista traz só o que foi pedido e fica vazia quando não há resultado. Também conferimos que Período continua funcionando, que escolher uma linha carrega os dados e que outro ramo e o perfil de segurado não sofrem efeito colateral.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executado: este é o plano. O problema já foi visto na tela em 07/12/2026 (pesquisa por protocolo e por placa devolveram a lista inteira da apólice).</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Hoje o usuário que procura um protocolo específico precisa varrer a lista inteira à mão; depois da correção, a pesquisa traz direto o protocolo, a placa ou o CT-e informado.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li>Nada por enquanto: o esperado de cada teste vem do próprio critério de aceite do card. Bug — sem aprovação de Produtos; a execução começa assim que o card estiver em homologação.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET</b> — menu <b>Averbações › RCTR-C</b> — lupa de <b>Protocolo</b> (pesquisa de protocolos da apólice); ramo <b>54 - RCTR-C</b>.</td></tr><tr><th>Card</th><td>BUG-10265 — «[CITNET] RCTR-C: pesquisa de protocolo por protocolo, placa ou CT-e ignora o filtro e lista todos» — board Sustentação (kanban) — tipo Bug — estado na data do plano <b>New</b> — sem tarefas filhas — sem responsável — tags: Citnet e achado-preexistente. Relacionado ao PBI #9860, cuja execução revelou o achado.</td></tr><tr><th>Tasks</th><td>#10454 [QA] Plano de teste — BUG #10265 (este plano; fecha na entrega).</td></tr><tr><th>Sprint / Release</th><td>Sprint_22_Sustentacao (o card é do fluxo kanban da Sustentação; a iteração não conta).</td></tr><tr><th>Autor e data</th><td>QA Wesley Moreira — 21/12/2026 — versão 1.0.</td></tr><tr><th>Fluxo</th><td><b>Bug — sem aprovação de Produtos.</b> A execução começa assim que o card estiver em homologação e a correção estiver no ar.</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p><b>O que o card relata:</b> no CITNET, em Averbações › RCTR-C, a pesquisa de protocolos pela lupa devolve todos os protocolos da apólice quando se pesquisa por <b>Protocolo</b>, <b>Placa</b> ou <b>CT-e</b>; só a pesquisa por <b>Período</b> filtra. O card afirma que o filtro digitado não chega à consulta (os três campos não são repassados), e que isso já era assim antes do PBI #9860.</p><p><b>Medição da QA (07/12/2026, HML):</b> pesquisa por protocolo inexistente e por placa inexistente devolveram a lista completa da apólice (entre 14 e 26 protocolos, conforme a massa do dia). Evidências no card (3 anexos).</p><p><b>Critério de aceite do card:</b> a pesquisa por protocolo, placa e CT-e retorna só o registro pedido; a pesquisa por período segue funcionando.</p><p><b>Contexto de negócio:</b> a lupa serve para localizar um protocolo e abri-lo para alterar, excluir ou cancelar; com o filtro ignorado, o usuário depende de achar o protocolo na lista inteira.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, passo a passo para reproduzir (tela, lupa, tipo de pesquisa, filial/subgrupo), resultado atual, resultado esperado, ambiente e evidências; sistema identificado pela tag Citnet e ramo declarado (RCTR-C, ramo 54); critério de aceite definido e com oráculo de tela. A tag de seguradora não consta no card: o ambiente do card é o tenant principal de homologação do CITNET, usado na reprodução do chamado.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem tarefas e sem responsável: a correção ainda não foi entregue. O plano é publicado agora; a execução só começa com o card em <b>Pronto para homologação</b> ou <b>Em homologação</b>. Se, na execução, a pesquisa ainda ignorar o filtro, o CT reprova (a QA não pergunta versão nem build ao desenvolvimento).</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico nem vulnerabilidade</b></td><td>Falha funcional observável na tela (pesquisa não filtra) com oráculo de tela; a tag achado-preexistente indica a origem (PBI #9860), não dispensa o teste.</td></tr><tr><td><b>DI2</b></td><td><b>Fluxo</b></td><td>Bug no board Sustentação: sem Gate 2; plano com sinal de execução pronta; execução com o card em homologação.</td></tr><tr><td><b>DI3</b></td><td><b>Oráculo de cada CT</b></td><td>O critério de aceite do card (só o registro pedido; período segue funcionando). Lista vazia para valor inexistente é a leitura direta de «só o registro pedido». Nenhuma dúvida sobe a Produtos.</td></tr><tr><td><b>DI4</b></td><td><b>Pesquisa parcial (texto contido) e maiúsculas/minúsculas</b></td><td>O card não define. Regra padrão do plano: igual ao legado CitNet; o CT apenas registra o comportamento e só reprova quando a lista traz protocolo que não tem relação com o valor digitado.</td></tr><tr><td><b>DI5</b></td><td><b>Ramo vizinho e «Averbação ANTT»</b></td><td>Fora do escopo do card (RCTR-C; Protocolo, Placa e CT-e). Observados no exploratório; achado nesses itens é comunicado no card, não reprova este card.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Pesquisa de protocolo pela lupa do RCTR-C no CITNET por <b>Protocolo</b>, <b>Placa</b> e <b>CT-e</b>: com valor existente e com valor inexistente.</li><li>Regressão: pesquisa por <b>Período</b>; seleção da linha carregando os dados; perfil segurado só vê a própria apólice.</li><li>Ramo vizinho que usa a mesma lupa (Transporte Nacional) e exploratório de entradas.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li>Pesquisa por <b>Averbação ANTT</b> (opção da mesma lupa que o card não cita): observada no exploratório; se também ignorar o filtro, vira registro do exploratório e é comunicada no card, sem reprovar este card (fora do escopo dele).</li><li>Gravação, cálculo de prêmio, alteração, exclusão e cancelamento de protocolo (cobertos no PBI #9860).</li><li>CITWEB Nacional e outros portais; produção (N/A para a QA).</li><li>Qualidade interna do código e como a correção foi feita: o plano mede o comportamento na tela.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Já conhecido antes da execução:</b> a pesquisa por Período funciona (medida em 07/12/2026, CT-RCR-011 do PBI #9860) e a pesquisa por Protocolo, Placa e CT-e devolve a lista completa. Isso é o <b>comportamento a ser corrigido</b>, não o esperado. O esperado de todos os CTs vem do critério de aceite do card, nunca do que a tela mostra hoje.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITNET (tenant principal de homologação); usuário interno próprio da QA e, no CT de perfil, usuário de perfil segurado da QA; senhas no arquivo de ambiente do time, fora deste documento. Pré-verificação de ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>Massa</b> — Dois protocolos novos, criados pela própria QA no início da execução, na mesma apólice RCTR-C (filial 1, subgrupo 1), com <b>placas diferentes</b> e <b>CT-e diferentes</b> e inéditos (anotar placa, CT-e e número do protocolo gerado). Com isso a apólice tem pelo menos 3 protocolos (os 2 da QA + os já existentes), o que torna visível se o filtro é ignorado.</li><li><b>Estado de partida</b> — Registrar data, perfil usado e, antes de qualquer pesquisa, a quantidade total de protocolos da apólice (pesquisa por Período abrangente) — é o número que «lista completa» significa.</li><li><b>Dependências externas</b> — Nenhuma. Não usa web service de seguradora.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário do perfil do CT e registrar a tela inicial.</li><li><b>NB — Criar a massa:</b> menu <b>Averbações › RCTR-C › Novo</b>; Filial › Apólice › Subgrupo › tipo de documento CT-e › número do CT-e › manifesto › data de saída › placa › origem e destino › mercadoria › valores segurados › <b>Gravar</b>; registrar a mensagem do sistema e o número do protocolo (feito 2 vezes, com placa e CT-e diferentes).</li><li><b>NC — Pesquisar protocolo:</b> na tela RCTR-C, escolher Filial, Apólice e Subgrupo e clicar na lupa ao lado de <b>Protocolo</b> › «Pesquisar por» (Protocolo, Placa, Período, CT-e) › digitar o valor › <b>Pesquisar</b> › ler a lista (colunas Protocolo, Data Saída, Origem, Destino, Placa, Série, Documento, Conhecimento, Status) e contar as linhas; capturar.</li><li><b>O1 — Oráculo do filtro:</b> a lista traz <b>somente</b> o(s) protocolo(s) cujo campo pesquisado é igual ao valor digitado (número do protocolo, placa ou CT-e); quantidade de linhas = quantidade esperada pela massa da QA. Valor inexistente = lista vazia. Lista com a quantidade total da apólice = REPROVADO (é o defeito do card).</li><li><b>O2 — Oráculo de regressão:</b> pesquisa por Período devolve os protocolos do período (inclui os da QA); a seleção de uma linha carrega os dados do protocolo (placa, CT-e, origem, destino, valores) iguais aos gravados.</li><li><b>O3 — Referência:</b> critério de aceite do card; na dúvida de comportamento de campo, a referência é o legado CitNet (Produtos, 17/11/2026) — nenhum CT depende de decisão de Produtos.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>CT-PRT-001 a 005::</b> Protocolo P1 (placa 1, CT-e 1) e protocolo P2 (placa 2, CT-e 2) criados pela QA na mesma apólice (NB). Valores concretos anotados no resultado de cada CT no dia da execução.</li><li><b>CT-PRT-002, 004, 006::</b> Valor inexistente: número de protocolo muito acima do último gerado; placa e CT-e que a QA confirmou, pela lista por período, que nenhum protocolo da apólice usa.</li><li><b>CT-PRT-008::</b> Usuário de perfil segurado da QA e a apólice dele, com ao menos 2 protocolos (a QA cria os dois pela tela com o próprio perfil ou pelo usuário interno na apólice do segurado).</li><li><b>CT-PRT-009::</b> Apólice de um ramo nacional vizinho que usa a mesma lupa (ex.: Transporte Nacional) com ao menos 2 protocolos; a QA cria se não houver.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>CT-PRT-001 (cria a massa e já pesquisa) → CT-PRT-002 → CT-PRT-003 → CT-PRT-004 → CT-PRT-005 → CT-PRT-006 (a coleta de baseline de volume total vale para todos).</li><li>Depois o Grupo B (CT-PRT-007, CT-PRT-008) e o Grupo C (CT-PRT-009, CT-PRT-010).</li><li>Qualquer CT do Grupo A reprovado: continuar os demais (cada pesquisa é independente) e abrir o defeito do card ao final.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Pesquisa por Protocolo, Placa e CT-e filtra (CA: o defeito do card)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-001</span><span class="ct-title">Pesquisar por Protocolo existente: a lista traz só esse protocolo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo — defeito do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário interno; apólice RCTR-C da massa da QA, filial 1, subgrupo 1; protocolos P1 e P2 criados no início do CT (NB).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C › Novo: criar P1 (placa 1, CT-e 1) e P2 (placa 2, CT-e 2); anotar os números de protocolo (NB).</li><li>Antes de pesquisar, contar os protocolos da apólice por Período abrangente (total T) e capturar; T precisa ser maior que 2 (NC).</li><li>Lupa de Protocolo › Pesquisar por «Protocolo» › digitar o número de P1 › Pesquisar; contar as linhas e capturar (NC).</li><li>Repetir com o número de P2.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada pesquisa retorna <b>1 linha</b>: o protocolo digitado, com a placa, o CT-e e o documento gravados na criação (O1). Lista com T linhas (a apólice inteira) é REPROVADO. Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-002</span><span class="ct-title">Pesquisar por Protocolo inexistente: a lista fica vazia</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo — defeito do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma apólice e massa do CT-PRT-001 (P1 e P2 já criados).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; escolher Filial, Apólice e Subgrupo; lupa de Protocolo › «Protocolo» › digitar um número muito acima do último gerado › Pesquisar; capturar a lista (NC).</li><li>Repetir com um número com letras («ABC») e anotar o comportamento.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O número inexistente retorna <b>lista vazia</b> (sem nenhuma linha). Retornar os T protocolos da apólice é REPROVADO (é o relato do card). Entrada inválida («ABC»): a tela não mostra a lista completa e não derruba a página; texto da mensagem, se houver, é registrado exato. Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-003</span><span class="ct-title">Pesquisar por Placa existente: a lista traz só os protocolos dessa placa</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo — defeito do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma apólice e massa do CT-PRT-001 (placa 1 só em P1; placa 2 só em P2).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Antes de pesquisar, contar os protocolos da apólice por Período abrangente (total T) e capturar; T precisa ser maior que 2 (NC).</li><li>Lupa de Protocolo › Pesquisar por «Placa» › digitar a placa 1 › Pesquisar; contar as linhas e capturar (NC).</li><li>Repetir com a placa 2.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada pesquisa retorna <b>só o protocolo daquela placa</b> (P1 para a placa 1; P2 para a placa 2), com placa igual à digitada em todas as linhas. Lista com T linhas ou com linhas de outra placa é REPROVADO. Se a QA encontrar protocolo antigo da mesma placa, ele também deve aparecer (e só ele). Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-004</span><span class="ct-title">Pesquisar por Placa inexistente: a lista fica vazia (o passo a passo do card)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo — defeito do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma apólice; placa que a QA confirmou pela lista por período que nenhum protocolo da apólice usa.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; escolher Filial 1, a apólice e Subgrupo 1; lupa de Protocolo › «Placa» › digitar a placa inexistente › Pesquisar; capturar (NC).</li><li>Repetir com a placa em letras minúsculas de uma placa existente e anotar se a lista traz o protocolo (comportamento registrado, sem reprovar por maiúscula/minúscula).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A placa inexistente retorna <b>lista vazia</b>. Retornar os T protocolos da apólice é REPROVADO (reprodução exata do passo a passo do card). Placa existente em minúsculas: apenas registrar o comportamento (legado como referência). Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-005</span><span class="ct-title">Pesquisar por CT-e existente e inexistente: só o protocolo do CT-e ou lista vazia</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo e negativo — defeito do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma apólice e massa do CT-PRT-001 (CT-e 1 só em P1; CT-e 2 só em P2).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Antes de pesquisar, contar os protocolos da apólice por Período abrangente (total T) e capturar; T precisa ser maior que 2 (NC).</li><li>Lupa de Protocolo › Pesquisar por «CT-e» › digitar o CT-e 1 › Pesquisar; contar as linhas e capturar (NC).</li><li>Repetir com o CT-e 2.</li><li>Repetir com um CT-e inexistente (número de 44 dígitos que a QA confirmou não existir na apólice).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>CT-e existente: <b>só o protocolo desse CT-e</b>. CT-e inexistente: <b>lista vazia</b>. Lista com T linhas em qualquer um é REPROVADO. Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Sem regressão: Período, seleção da linha e perfil segurado</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-006</span><span class="ct-title">Regressão: pesquisa por Período continua filtrando e a seleção da linha carrega os dados</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma apólice e massa do CT-PRT-001.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; escolher Filial, Apólice e Subgrupo; lupa de Protocolo › «Período» › últimos 60 dias › Pesquisar; capturar e anotar a quantidade (NC).</li><li>Repetir com um período sem protocolos (ex.: um mês antigo sem movimento da apólice) e capturar.</li><li>Na lista do período, clicar na linha de P1 e conferir que a tela carrega os dados do protocolo (placa 1, CT-e 1, origem, destino, valores); capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Período com dados: lista com os protocolos do período, <b>incluindo P1 e P2</b>. Período sem dados: lista vazia. Seleção de P1 carrega os dados iguais aos gravados (O2). Qualquer divergência é REPROVADO (regressão). Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-007</span><span class="ct-title">Regressão: depois de pesquisar por Protocolo, Placa ou CT-e, selecionar a linha carrega o protocolo certo</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma massa do CT-PRT-001.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; lupa de Protocolo › «Placa» › placa 2 › Pesquisar › clicar na linha retornada (NC).</li><li>Conferir placa, CT-e, origem, destino e valores carregados na tela; capturar.</li><li>Repetir pelo CT-e 1.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha retornada pela pesquisa filtrada carrega o <b>protocolo dela</b> (P2 pela placa 2; P1 pelo CT-e 1), com os dados gravados; a tela permite alterar/excluir/cancelar como antes (apenas conferir que os botões habilitam, sem executar a operação). Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-008</span><span class="ct-title">Perfil segurado: a pesquisa filtrada respeita a restrição do perfil</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — permissão</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário de perfil segurado da QA e a apólice dele, com ao menos 2 protocolos (a QA cria pela tela se faltar); um protocolo de outro segurado conhecido.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário de perfil segurado da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; ler as filiais e apólices oferecidas ao perfil e capturar; escolher a apólice do segurado (NC).</li><li>Pesquisar por Protocolo (um dos dele), por Placa e por CT-e; capturar cada lista.</li><li>Pesquisar pelo número do protocolo de outro segurado, com a apólice do segurado selecionada; capturar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Pesquisas do próprio segurado retornam só o protocolo pedido. O protocolo de outro segurado <b>não aparece</b> (lista vazia). Aparecer protocolo ou dado de outro segurado é REPROVADO (grave; registrar a prova). Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-008"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Ramos vizinhos e exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-009</span><span class="ct-title">Ramo vizinho (Transporte Nacional) usa a mesma lupa: a pesquisa por Protocolo, Placa e CT-e filtra?</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — ramo vizinho</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Apólice de Transporte Nacional da massa da QA com ao menos 2 protocolos de placas e documentos diferentes (a QA cria se faltar).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › Transporte Nacional; escolher Filial, Apólice e Subgrupo; lupa de Protocolo (NC).</li><li>Pesquisar por Protocolo, por Placa e por Documento/CT-e existentes e por um valor inexistente; contar e capturar cada lista.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmo oráculo do Grupo A (O1). Se o ramo vizinho <b>filtrar corretamente</b>, o CT aprova sem relação com o card. Se <b>também ignorar</b> o filtro, a QA registra o achado com a prova e informa no card o ramo afetado (o escopo do card é RCTR-C; a divergência fica com Produtos/dev decidirem; não reprova o card por esse ramo). Regra de um ramo não vale para todos. Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRT-010</span><span class="ct-title">Exploratório: espaços, caracteres especiais, valor vazio e a opção Averbação ANTT</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mesma massa do CT-PRT-001.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET (HML) — único endereço digitado —, entrar com o usuário interno da QA e registrar a tela inicial (NA).</li><li>Averbações › RCTR-C; lupa de Protocolo (NC).</li><li>Pesquisar por Protocolo, Placa e CT-e com o campo vazio; com espaços antes e depois de um valor existente; com apóstrofo e caractere especial; capturar cada resultado.</li><li>Pesquisar pela opção «Averbação ANTT» com valor inexistente e anotar se filtra.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Valor existente com espaços nas pontas: o sistema trata como o legado (registrar). Campo vazio: não derruba a página (comportamento registrado). Caractere especial: sem erro técnico exposto e sem lista completa. «Averbação ANTT»: apenas registrar se filtra (fora do escopo do card). Erro técnico exposto ou página quebrada é REPROVADO. Evidência: capturas desde o login, uma por etapa (valor digitado visível e lista com a contagem de linhas), no anexo do CT no card.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRT-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA — pesquisa por <b>Protocolo</b> retorna só o protocolo pedido (existente: 1 linha; inexistente: vazia)</td><td>CT-PRT-001 · CT-PRT-002</td><td>Pendente</td></tr><tr><td>CA — pesquisa por <b>Placa</b> retorna só os protocolos da placa (inexistente: vazia; passo a passo do card)</td><td>CT-PRT-003 · CT-PRT-004</td><td>Pendente</td></tr><tr><td>CA — pesquisa por <b>CT-e</b> retorna só o protocolo do CT-e (inexistente: vazia)</td><td>CT-PRT-005</td><td>Pendente</td></tr><tr><td>CA — a pesquisa por <b>Período</b> segue funcionando</td><td>CT-PRT-006</td><td>Pendente</td></tr><tr><td>Sem regressão — seleção da linha e dados carregados após a pesquisa filtrada</td><td>CT-PRT-006 · CT-PRT-007</td><td>Pendente</td></tr><tr><td>Sem regressão — restrição por perfil segurado</td><td>CT-PRT-008</td><td>Pendente</td></tr><tr><td>Risco de efeito colateral em ramo vizinho com a mesma lupa; entradas atípicas</td><td>CT-PRT-009 · CT-PRT-010</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O critério de aceite tem 4 partes (protocolo, placa, CT-e e período) e todas estão cobertas: CT-PRT-001/002 (protocolo), 003/004 (placa), 005 (CT-e), 006 (período). Cobertura dos critérios de aceite: 100%. Efeito colateral e permissão: CT-PRT-007, 008, 009 e 010.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue quando a execução começar (card em New, sem tarefas nem comentários do desenvolvimento)</td><td>Alta</td><td>Médio — CT-PRT-001 a 005 reprovariam</td><td>A execução só começa com o card em homologação; sem a correção entregue o CT executa e reprova (a QA não pergunta versão nem build).</td></tr><tr><td>Correção que filtra mas devolve linhas de outra apólice/subgrupo ou de outro segurado</td><td>Média</td><td>Alto — vazamento entre segurados</td><td>CT-PRT-008 e contagem de linhas por CT (O1); lista de outra placa/CT-e é reprovada.</td></tr><tr><td>Correção que filtra por texto parcial (placa «ABC» traz «ABC1234» e «ABC9999»)</td><td>Média</td><td>Baixo — comportamento a registrar</td><td>CT-PRT-003/004 registram o comportamento; a referência é o legado CitNet.</td></tr><tr><td>Massa com protocolo antigo da mesma placa ou CT-e atrapalha a contagem esperada</td><td>Média</td><td>Baixo — esperado errado</td><td>Contagem esperada vem da lista por período antes do CT (baseline T) e placas/CT-e inéditos.</td></tr><tr><td>Ambiente indisponível ou sessão degradada do CITNET na execução</td><td>Baixa</td><td>Baixo — CT sem veredito</td><td>Pré-verificação do ambiente; relogin; interrompe sem veredito e retoma.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
