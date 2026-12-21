@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10294 · [CITWEB] Liberação de prévia para o corretor: apólice RCV com suspensão sem data de término não é marcada como suspensa</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10294 · Sustentação</span>
+    <h1>[CITWEB] Liberação de prévia para o corretor: apólice RCV com suspensão sem data de término não é marcada como suspensa</h1>
+    <div class="sub">CITWEB Nacional · Fechamento Mensal › Liberação de prévia para o corretor · RCV · Mitsui · Ambiente: HML CITWEB · Autor QA: Wesley Moreira · versão 1.0 (21/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">10</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">10</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/5/2</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 10 executados · 10 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>10 CTs</strong> (3×P1 · 5×P2 · 2×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 10, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 10}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela Fechamento Mensal › Liberação de prévia para o corretor (Mitsui), a apólice de RCV que está suspensa o mês inteiro aparece marcada como suspensa (letra vermelha e caixa de seleção bloqueada) quando a suspensão tem data de término. Quando a suspensão é «Indeterminada» (sem data de término), a mesma apólice aparece normal, com a caixa liberada, e a prévia pode ser selecionada e processada para o corretor. O card pede que os dois casos se comportem igual: suspensão do mês inteiro, com ou sem término, aparece suspensa e não pode ser selecionada; suspensão só de parte do mês e apólice sem suspensão continuam selecionáveis.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos suspender uma apólice de teste de RCV pela tela de cadastro, sem data de término, e conferir a Liberação de prévia do mês 11/2026: a linha deve ficar vermelha com a caixa bloqueada. Conferimos também a mesma apólice sem suspensão (selecionável) e com término (bloqueada), suspensão que começa em mês anterior, que começa no meio do mês, que começa só no mês seguinte e a opção «Reenviar Prévias». Ao final de cada teste a suspensão criada é apagada e a apólice volta ao estado inicial.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card ainda não foi liberado para homologação. Os testes começam quando ele chegar em «Pronto para homologação». <b>Ressalva:</b> o card trata só do RCV na tela Nacional; os outros ramos e o Internacional não fazem parte deste plano.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem libera prévias para o corretor deixa de conseguir liberar a prévia de uma apólice que está suspensa o mês inteiro só porque a suspensão não tem data de término.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug na Sustentação: sem aprovação de Produtos). O resultado esperado está escrito no critério de aceite do card e na tela já se vê o comportamento correto quando a suspensão tem término.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional</b> — Fechamento Mensal › «Liberação de prévia para o corretor» e Cadastros › Apólice › RCV › «Suspensão de Apólice»; tenant Mitsui, ramo RCV.</td></tr><tr><th>Card</th><td>BUG-10294 — «Liberação de prévia para o corretor (CITWEB): apólice RCV com suspensão sem data de término não é marcada como suspensa» · board Sustentação (kanban) · tipo Bug · estado na data do plano <b>New</b> · tags citweb, MITSUI, achado-preexistente · relacionado ao #10126 · sem tarefas filhas.</td></tr><tr><th>Tasks</th><td>#10457 [QA] Plano de teste — BUG #10294 (este plano; fecha na entrega).</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board da Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML (tenant Mitsui), CITWEB Nacional. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 21/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na tela <b>Fechamento Mensal › Liberação de prévia para o corretor</b> do CITWEB Nacional, a linha de uma apólice RCV com suspensão que cobre o mês inteiro deve aparecer como suspensa: texto vermelho, caixa de seleção bloqueada e botão Editar vermelho. Isso já acontece quando a suspensão tem <b>data de término</b>. Quando a suspensão é «Indeterminada» (sem término), para a mesma apólice, competência e tela, a linha aparece normal e a caixa fica habilitada: a prévia pode ser selecionada e processada para o corretor. Achado fora do critério de aceite do #10126 (que trata da aprovação no CITNET).</p><p><b>Leitura do QA:</b> o card é um achado pré-existente (a prova, no card, compara a mesma apólice mudando só a data de término). O plano testa o <b>resultado observável</b> da correção, não a causa. Oráculo, na ordem de fonte: critério de aceite do card → comportamento já correto da própria tela com suspensão com término (linha vermelha e caixa bloqueada) → <code>features/</code>.</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — apólice RCV com suspensão integral da competência, com e sem data de término, aparece marcada como suspensa, com a caixa de seleção desabilitada</td><td>CT-LPS-001 · CT-LPS-002 · CT-LPS-003 · CT-LPS-004 · CT-LPS-005 · CT-LPS-006</td></tr><tr><td><b>CA2</b> — suspensão parcial e apólice sem suspensão seguem selecionáveis</td><td>CT-LPS-002 · CT-LPS-007 · CT-LPS-008 · CT-LPS-009</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LPS-010</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 21/12/2026:</b> Bug com contexto, passos, evidência (4 capturas), esperado × obtido, ambiente e critério de aceite ✓ · tags de sistema e seguradora (citweb, MITSUI) ✓ · ramo declarado (RCV) ✓ · critério com oráculo observável na tela (linha vermelha, caixa desabilitada) ✓. Descrição, passos, critério, prova de pré-existência, relação com o #10126 e o único comentário (triagem automática sem repositório) lidos; sem tarefas filhas. <b>Não é débito técnico nem vulnerabilidade</b>: o usuário consegue liberar prévia de apólice suspensa. Nada exige pergunta a Produtos.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem tarefas e sem comentário do desenvolvimento: a correção ainda não foi entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>1</b></td><td><b>Resultado esperado para suspensão sem término do mês inteiro</b></td><td>Igual ao da suspensão com término: linha vermelha, caixa desabilitada (critério de aceite do card + comportamento atual da tela com término).</td></tr><tr><td><b>2</b></td><td><b>Suspensão parcial</b></td><td>Segue selecionável (critério de aceite do card); a QA testa 15/11 sem término e 01/11 a 29/11 com término.</td></tr><tr><td><b>3</b></td><td><b>Escopo de ramos</b></td><td>Só RCV no Nacional, como no card. Nada aqui generaliza o resultado para outro ramo (regra 9).</td></tr><tr><td><b>4</b></td><td><b>Cadastro de suspensão como massa</b></td><td>A QA cria e exclui a suspensão pela tela em cada CT (dado de teste dela); a apólice volta ao estado inicial. Nenhuma escrita direta no banco.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Liberação de prévia para o corretor (CITWEB Nacional), apólice RCV da Mitsui, competência 11/2026: marcação de apólice suspensa (cor da linha e caixa de seleção) com suspensão sem data de término e com data de término.</li><li>Suspensão parcial, suspensão que começa em mês anterior ou posterior, a opção «Reenviar Prévias» e a seleção por Segurado/Pagador (mesma regra de suspensão em outro modo de busca).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li>Causa raiz e correção (de onde vem a diferença entre suspensão com e sem término, testes unitários, Sonar, aprovação de PR) — processo do desenvolvimento; a QA confere o resultado observável.</li><li>Processar a liberação, emitir ou aprovar prévia: não fazem parte do card; a QA só consulta.</li><li>Outros ramos e a Liberação do Internacional: o card é do RCV no Nacional. Se um CT revelar falha em outro ramo, a QA avalia achado pré-existente com prova (baseline), sem reprovar este card.</li><li>Aprovação de prévias no CITNET: escopo do #10126.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conhecido antes da execução:</b> a apólice RCV de teste <b>1795442665323</b> (filial 0001 MATRIZ, uma averbação em 11/2026) foi usada e conferida no #10126 em 09/12/2026 e é a mesma do cenário do card. <b>Não reconferida nesta data:</b> o plano não executa nenhum CT; a existência da apólice, a competência e o estado das suspensões dela são conferidos pela tela no início da execução. Se a apólice não servir mais, a QA monta outra pela tela e registra qual. Em cada CT a QA registra a apólice, a competência, as suspensões cadastradas, o texto exato e a cor da linha, o estado da caixa e a versão exibida no rodapé.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do tenant Mitsui, CITWEB Nacional. Usuário de teste próprio da QA com permissão de cadastro de apólice e de fechamento mensal; credenciais só no arquivo de ambiente do time, fora deste documento. Senha recusada/vencida: a QA troca ou cria usuário e segue. Pré-verificação do ambiente antes do 1º CT; servidor fora = interrompe sem veredito e retoma quando voltar.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito). Ao começar, registrar a data e a versão exibida no rodapé (apenas registro, nunca pergunta ao desenvolvimento).</li><li><b>Massa — apólice</b> — Apólice RCV <b>1795442665323</b>, filial 0001 MATRIZ, uma averbação em 11/2026; competência de referência <b>11/2026</b>. Início de cada CT: abrir Suspensão de Apólice e excluir toda suspensão que já exista nela (estado inicial limpo).</li><li><b>Massa — suspensões criadas pela tela</b> — Cada CT cadastra a sua suspensão pela tela (Cadastros › Apólice › RCV › Suspensão de Apólice), com os períodos do CT. O cadastro de suspensão é massa de teste da própria QA, feito pela tela; ao final de cada CT a suspensão é excluída (Excluir + Sim) e o estado inicial restaurado e conferido.</li><li><b>Ferramentas</b> — Script local (Playwright) conduz a tela por clique, grava capturas e a leitura da grade (cor da linha, texto, estado da caixa) em disco. A QA nunca clica em Processar: a Liberação é somente consulta. Evidência: nunca no repositório público.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card: captura da suspensão salva (período legível), captura dos filtros e da grade (apólice, competência, cor da linha e caixa legíveis) e a leitura da grade (estado da caixa) gravada. A evidência parte do login.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Login e entrada no Nacional:</b> abrir a tela de login do CITWEB do tenant (único endereço digitado) › informar usuário e senha › <b>Acessar</b> › clicar em <b>Nacional</b> (abre em nova janela).</li><li><b>NB — Suspensão:</b> menu <b>Cadastros</b> › <b>Apólice</b> › <b>RCV</b> › Filial <b>0001 MATRIZ</b> › número da apólice › lupa › botão <b>Suspensão de Apólice</b> › «Período de Suspensão de» (e «até», quando houver) › <b>Incluir</b> › <b>Salvar</b>. Excluir: botão <b>Excluir</b> › <b>Sim</b>.</li><li><b>NC — Liberação:</b> menu <b>Fechamento Mensal</b> › <b>Liberação de prévia para o corretor</b> › opção <b>Apólice</b> › Filial 0001 MATRIZ › Produto <b>RC-V</b> › número da apólice › Referência <b>MM/AAAA</b> › <b>Selecionar</b> (botão de busca; nunca <b>Processar</b>).</li><li><b>O1 — Oráculo da apólice suspensa o mês inteiro:</b> na grade, a linha da apólice aparece em <b>texto vermelho</b>, a caixa de seleção está <b>desabilitada</b> (atributo da própria caixa) e o botão Editar fica vermelho.</li><li><b>O2 — Oráculo da apólice selecionável:</b> a linha aparece em texto normal e a caixa de seleção está <b>habilitada</b>.</li><li><b>O3 — Prova de que a consulta executou:</b> «linha normal» só vale como aprovação quando a grade trouxe a linha da apólice (a leitura da grade mostra a linha com a competência pedida) e o CT-LPS-003 prova, na mesma apólice e competência, que a tela marca como suspensa quando a suspensão cobre o mês inteiro. Grade vazia não é aprovação.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Cenário do card:</b> Tenant Mitsui, RCV, apólice 1795442665323, filial 0001, competência 11/2026, suspensão de 01/11/2026 sem data de término.</li><li><b>Valores lidos:</b> Em cada CT registrar: apólice, competência, suspensões cadastradas (início e fim), texto exato e cor da linha, estado da caixa e versão exibida.</li><li><b>Estado de partida e de chegada:</b> Nenhuma suspensão cadastrada na apólice. Cada CT cria a sua e a exclui no fim; antes de encerrar a sessão, conferir pela tela que a lista de suspensões está vazia.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar a versão; conferir a apólice e limpar suspensões antigas dela.</li><li>Primeiro o controle sem suspensão (CT-LPS-002) e o cenário do card (CT-LPS-001), depois a suspensão com término (CT-LPS-003), os demais casos de suspensão integral (CT-LPS-004 a 006), os casos de suspensão parcial (CT-LPS-007 a 009) e o exploratório (CT-LPS-010, 15 a 30 minutos).</li><li>Cada CT parte do login e chega às telas por clique no menu; registra esperado, obtido (texto, cor e estado da caixa) e a conferência com o oráculo; a evidência fica no bloco do CT; a suspensão do CT é excluída no fim.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Suspensão do mês inteiro aparece suspensa, com e sem data de término (CA1: o cenário do card e a comparação)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-001</span><span class="ct-title">Suspensão de 01/11/2026 SEM data de término, competência 11/2026 (cenário do card): a linha aparece suspensa e a caixa fica desabilitada</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões; usuário de teste da QA no tenant Mitsui.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão com «Período de Suspensão de» 01/11/2026 e <b>sem preencher «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha da apólice aparece em <b>texto vermelho</b>, com a caixa de seleção <b>desabilitada</b> e o botão Editar vermelho (O1), igual ao que a tela faz quando a suspensão tem término (CT-LPS-003). Linha normal com caixa habilitada é REPROVADO (CA1 não entregue), desde que a grade traga a linha (O3). Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-002</span><span class="ct-title">Controle: a mesma apólice SEM nenhuma suspensão, competência 11/2026: a linha é normal e a caixa fica habilitada</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — controle positivo da consulta; prova que a tela distingue apólice suspensa de apólice normal</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões (estado inicial limpo).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A grade traz a linha da apólice (uma averbação em 11/2026) em texto normal e com a caixa <b>habilitada</b> (O2, O3). Linha vermelha ou caixa bloqueada sem suspensão é REPROVADO (a correção marcou suspensa uma apólice que não está). Grade vazia não é aprovação: a QA corrige a massa e repete. Evidência: filtros, grade e leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-003</span><span class="ct-title">Suspensão de 01/11/2026 a 30/11/2026 (COM término, mês inteiro), competência 11/2026: a linha aparece suspensa e a caixa fica desabilitada</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA1) — o comportamento que já funciona e é a referência da correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/11/2026 <b>até</b> 30/11/2026; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha aparece em <b>texto vermelho</b> com a caixa <b>desabilitada</b> (O1), exatamente como antes da correção. Se este CT falhar, a correção quebrou o caso que já funcionava: REPROVADO. Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-004</span><span class="ct-title">Suspensão SEM término iniciada em mês anterior (01/10/2026), competência 11/2026: o mês inteiro está suspenso, a linha aparece suspensa</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — suspensão indeterminada que já vinha de antes do mês consultado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/10/2026 <b>sem «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Linha em <b>texto vermelho</b> com a caixa <b>desabilitada</b> (O1): a suspensão sem fim cobre todo o mês 11/2026. Linha normal com a caixa habilitada é REPROVADO. Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-005</span><span class="ct-title">Suspensão SEM término de 01/11/2026 com «Reenviar Prévias» marcado: a linha continua suspensa e a caixa desabilitada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o outro modo de busca da mesma tela</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/11/2026 <b>sem «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação (NC), marcar <b>Reenviar Prévias</b>, competência <b>11/2026</b>, clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmo resultado do CT-LPS-001: linha em <b>texto vermelho</b> com a caixa <b>desabilitada</b> (O1), também com «Reenviar Prévias» marcado. Linha liberada é REPROVADO. Evidência: filtros com a opção marcada, grade e leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-006</span><span class="ct-title">Busca por Segurado/Pagador (em vez de Apólice), suspensão SEM término de 01/11/2026: a apólice aparece suspensa na grade do segurado</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — a mesma regra de suspensão em outro tipo de seleção da tela</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões; o segurado da apólice, lido na tela da apólice (código e nome conforme cadastro, não copiados para o plano).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/11/2026 <b>sem «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação, escolher a opção <b>Segurado/Pagador</b>, informar o segurado da apólice, Filial, Produto RC-V e Referência 11/2026 e clicar em <b>Selecionar</b>; localizar a linha da apólice na grade e registrar texto, cor e caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha da apólice na grade do segurado aparece em <b>texto vermelho</b> com a caixa <b>desabilitada</b> (O1); as demais apólices do segurado (se houver) seguem a sua própria regra. Linha normal com a caixa habilitada é REPROVADO. Evidência: filtros, grade e leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-006"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Suspensão parcial e apólice sem suspensão seguem selecionáveis (CA2: o que não é suspensão integral não pode ser bloqueado)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-007</span><span class="ct-title">Suspensão SEM término iniciada no meio do mês (15/11/2026), competência 11/2026: suspensão parcial, a linha segue selecionável</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — a correção não pode bloquear suspensão parcial</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 15/11/2026 <b>sem «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha da apólice aparece em texto normal com a caixa <b>habilitada</b> (O2, O3): só parte do mês está suspensa. Linha vermelha ou caixa bloqueada é REPROVADO (a correção passou a bloquear suspensão parcial). Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-008</span><span class="ct-title">Suspensão SEM término que só começa no mês seguinte (01/12/2026), competência 11/2026: a suspensão não alcança o mês, a linha segue selecionável</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — limite: suspensão indeterminada posterior à competência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/12/2026 <b>sem «até»</b>; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha aparece em texto normal com a caixa <b>habilitada</b> (O2, O3): nenhum dia de 11/2026 está suspenso. Linha vermelha ou caixa bloqueada é REPROVADO. Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-009</span><span class="ct-title">Suspensão COM término de 01/11/2026 a 29/11/2026 (falta 1 dia para o mês inteiro), competência 11/2026: a linha segue selecionável</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA2) — limite do «mês inteiro» (29 de 30 dias)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Apólice RCV 1795442665323, filial 0001; sem suspensões.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer o login e entrar no Nacional (NA).</li><li>Abrir a Suspensão de Apólice da apólice 1795442665323 (NB) e excluir qualquer suspensão que já exista nela.</li><li>Cadastrar a suspensão de 01/11/2026 <b>até</b> 29/11/2026; salvar e capturar a tela com o período legível.</li><li>Abrir a Liberação com competência <b>11/2026</b> (NC), clicar em <b>Selecionar</b>; capturar filtros e grade e registrar texto, cor da linha e estado da caixa.</li><li>Reabrir a Suspensão de Apólice, excluir a suspensão do CT (Excluir + Sim) e conferir que a lista ficou vazia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A linha aparece em texto normal com a caixa <b>habilitada</b> (O2, O3): 29 de 30 dias suspensos não é suspensão integral. Linha vermelha ou caixa bloqueada é REPROVADO. Evidência: suspensão salva, filtros e grade, leitura da caixa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-009"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-LPS-010</span><span class="ct-title">Exploratório: duas suspensões na mesma apólice, excluir e recadastrar, trocar de competência com a grade na tela</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11, 15 a 30 minutos)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; mesma massa e ferramentas dos CTs anteriores.</li></ul>
+      <h4>Passos</h4><ol><li>Cadastrar duas suspensões na mesma apólice (uma com término e outra sem, em períodos que se completam no mês); conferir a Liberação; excluir uma delas e conferir de novo; consultar 10/2026 e 12/2026 com a suspensão sem término de 01/10/2026.</li><li>Registrar qualquer comportamento novo ou mensagem inesperada e restaurar o estado inicial.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada combinação segue a regra: mês inteiro suspenso (com ou sem término) = linha vermelha e caixa desabilitada; parcial ou sem suspensão = selecionável. Sem erro nem mensagem nova; ocorrências viram defeito conforme o fluxo (do card ou pré-existente, com prova). Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-LPS-010"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — apólice RCV com suspensão integral da competência, com e sem data de término, aparece marcada como suspensa e com a caixa desabilitada</td><td>CT-LPS-001 · CT-LPS-003 · CT-LPS-004 · CT-LPS-005 · CT-LPS-006</td><td>Pendente</td></tr><tr><td>CA2 — suspensão parcial e apólice sem suspensão seguem selecionáveis</td><td>CT-LPS-002 · CT-LPS-007 · CT-LPS-008 · CT-LPS-009</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-LPS-010</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. 10 CTs: o cenário do card, o controle sem suspensão, a suspensão com término, a suspensão sem término iniciada antes, a opção «Reenviar Prévias», outro modo de busca, a suspensão parcial, a posterior e o limite de 29 dias, e o exploratório.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>A correção bloquear também suspensão parcial ou apólice sem suspensão</td><td>Média</td><td>Alto</td><td>CT-LPS-002, 007, 008 e 009 conferem que o que não é suspensão integral segue selecionável.</td></tr><tr><td>Linha «normal» vir de grade que não carregou a apólice</td><td>Média</td><td>Alto</td><td>O3: a leitura da grade tem de trazer a linha da apólice; CT-LPS-002 (sem suspensão) e CT-LPS-003 (com término) são os controles.</td></tr><tr><td>Apólice de teste mudou desde o #10126 (movimento, vigência)</td><td>Baixa</td><td>Médio</td><td>Conferir a apólice pela tela no início; se não servir, a QA monta outra pela tela e registra.</td></tr><tr><td>Suspensão de teste esquecida na apólice depois do CT</td><td>Média</td><td>Médio</td><td>Cada CT exclui a suspensão no fim e confere a lista vazia; o estado inicial é restaurado antes de encerrar.</td></tr><tr><td>Correção alterar a Liberação de outro ramo ou do Internacional</td><td>Baixa</td><td>Médio</td><td>Fora do escopo do card; se o exploratório revelar diferença, abrir achado com prova de baseline, sem reprovar o card.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (21/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
