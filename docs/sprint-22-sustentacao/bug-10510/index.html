@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10510 · Sessão do CITWEB expira durante uso ativo do sistema</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10510 · Sustentação</span>
+    <h1>Sessão do CITWEB expira durante uso ativo do sistema</h1>
+    <div class="sub">CITWEB · Controle de sessão · Expiração por inatividade e tela «Sessão Expirada» · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (22/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">9</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">9</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 9 executados · 9 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>9 CTs</strong> (3×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 9, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 9}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Um cliente relata que o CITWEB mostra a tela «Sessão Expirada» e pede novo login enquanto a pessoa ainda está trabalhando, mesmo com uma única sessão aberta por módulo. O esperado é que a sessão só acabe depois de um tempo parado (inatividade), nunca durante o uso. O card pede: corrigir o encerramento indevido, manter o encerramento normal por inatividade e não mudar o que já acontece quando a mesma pessoa abre dois módulos iguais ao mesmo tempo.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos, no ambiente de testes, (1) medir depois de quanto tempo parado a sessão expira, (2) trabalhar sem parar por mais tempo que isso e conferir se a sessão continua viva, navegando por páginas, usando telas que carregam dados sem recarregar a página e alternando entre os módulos, (3) repetir em outro cliente para saber se o problema é só de um, (4) conferir que, depois de expirar de verdade, a tela «Sessão Expirada» aparece e o novo login volta a funcionar, e (5) abrir duas sessões do mesmo módulo.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «Pronto para desenvolvimento», sem responsável, e a correção ainda não está no ambiente de testes. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem usa o sistema por muito tempo deixa de ser deslogado no meio do trabalho, sem perder o que estava fazendo.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada para decidir agora</b> (Bug: sem aprovação de Produtos). Só para ciência: o card não diz se «estar ativo» inclui <b>ficar digitando num formulário longo sem clicar em nada que fale com o servidor</b>. Neste plano, o que vale até alguém dizer o contrário é a regra do sistema hoje: tempo sem nenhuma ação que chegue ao servidor conta como parado. Esse caso é só observado (CT-SES-008) e não reprova o card sozinho.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> (Nacional e Internacional) — controle de sessão do usuário logado: expiração por inatividade e tela «Sessão Expirada».</td></tr><tr><th>Card</th><td>BUG-10510 — «Sessão do CITWEB expira durante uso ativo do sistema» · board Sustentação (kanban, sem sprint) · estado <b>Pronto para desenvolvimento</b> · tags CITWEB, ZURICH · origem: chamado de suporte.</td></tr><tr><th>Tasks</th><td>#10511 [QA] Plano de teste — BUG #10510 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do cliente do chamado (CITWEB, perfil de gestor) e HML de um segundo cliente para comparação (CT-SES-005). Produção e staging: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 22/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O cliente relata que, em uso ativo e com <b>uma única sessão aberta por módulo</b>, o CITWEB mostra a tela <b>«Sessão Expirada»</b> e pede novo login. O suporte havia orientado que isso acontece com duas sessões do mesmo módulo; o cliente afirma que não é o caso, e um instrutor de treinamento viu o mesmo durante a aula. O padrão informado de inatividade é <b>20 minutos</b>, mas o valor configurado para esse cliente não foi confirmado. O cliente suspeita que a expiração é por <b>tempo total desde o login</b> e não por inatividade. O card não traz passos exatos (tela, módulo, ação) e não há reprodução anexada.</p><p><b>Como o plano trata a falta de passos:</b> o card não precisa de resposta de Produtos para ser testado — o critério de aceite descreve o comportamento observável (a sessão não expira enquanto a pessoa trabalha, e expira quando fica parada). O plano mede primeiro <b>quanto tempo parado leva à expiração em HML</b> (CT-SES-002) e, a partir desse valor medido, trabalha sem parar por 1,5 vez esse tempo, de três formas diferentes (páginas inteiras, telas que carregam dados sem recarregar a página, vários módulos), o que cobre as duas hipóteses do card: contagem de inatividade errada e contagem do tempo total desde o login.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — usuário com uma única sessão em um módulo, ativo por mais que o tempo de inatividade configurado: a sessão <b>não</b> expira</td><td>CT-SES-001 · CT-SES-003 · CT-SES-004 · CT-SES-005</td></tr><tr><td><b>CA2</b> — usuário parado por mais que o tempo configurado: a sessão expira normalmente (sem regressão da expiração por inatividade)</td><td>CT-SES-002 · CT-SES-005 · CT-SES-007</td></tr><tr><td><b>CA3</b> — duas sessões do mesmo módulo: comportamento de encerramento sem regressão</td><td>CT-SES-006</td></tr><tr><td>Card: «verificar se afeta outros clientes»</td><td>CT-SES-005</td></tr><tr><td>Card: «o encerramento é por tempo total desde o login?»</td><td>CT-SES-001 · CT-SES-004</td></tr><tr><td>Observação e exploratório (NOR_QA_002 §11)</td><td>CT-SES-008 · CT-SES-009</td></tr></table><p><b>Fora do que a QA entrega neste card</b> (itens «O que precisa ser feito» do card que são de suporte e engenharia): informar ao cliente o tempo configurado para ele, investigar logs do servidor e corrigir o código. A QA registra o tempo medido em HML como dado de apoio.</p>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 22/12/2026 por interpretação documentada:</b> sistema e cliente pelas tags (CITWEB; ZURICH) ✓ · Bug com contexto, comportamento atual, comportamento esperado, usuário afetado, ambiente e frequência ✓ · critérios de aceite em formato Dado/Quando/Então com oráculo observável na <b>tela</b> (a tela «Sessão Expirada» aparece ou não) ✓ · ramo: não se aplica (é comportamento de sessão, vale para qualquer ramo) ✓ · descrição, passos, critérios, o único comentário (automático de ferramenta, sem informação de negócio) e os dois anexos de imagem lidos; o card não tem tarefas filhas ✓. <b>Não é débito técnico:</b> a falha é visível ao usuário. <b>Lacuna:</b> o card não informa os passos exatos nem o tempo configurado — não impede o teste, porque o oráculo é o comportamento de sessão e o tempo é <b>medido</b> pelo CT-SES-002; sem decisão de produto pendente que bloqueie (ver DI3 e DI6).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>Pronto para desenvolvimento</b>, sem responsável e sem correção no ar. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card não é débito técnico</b></td><td>A falha é visível ao usuário (tela «Sessão Expirada» durante o uso).</td></tr><tr><td><b>DI2</b></td><td><b>Passos exatos do card ausentes</b></td><td>Não bloqueia o plano: o oráculo é o comportamento de sessão. O plano mede T e testa o uso ativo de três formas (páginas inteiras, telas que carregam dados sem recarregar e alternância de módulos), cobrindo as hipóteses do card (inatividade mal contada ou tempo total desde o login).</td></tr><tr><td><b>DI3</b></td><td><b>O que é «uso ativo»</b></td><td>Ação que chega ao servidor (clique de menu, lupa, filtro) conta como atividade. Digitar em formulário sem falar com o servidor é só observado (CT-SES-008) com a regra atual do sistema; não reprova o card sozinho e vai como ciência a Produtos.</td></tr><tr><td><b>DI4</b></td><td><b>Régua de tempo</b></td><td>T é medido em HML (CT-SES-002) e todos os CTs usam 1,5×T; o valor de 20 minutos do card (produção) e o de cerca de 1h30 da base de conhecimento (HML) são só hipóteses.</td></tr><tr><td><b>DI5</b></td><td><b>Massa e acesso</b></td><td>Usuários de QA, navegadores e segundo cliente são massa da QA, criados e configurados pela tela; nada vai a Produtos. Nenhum dado de negócio é gravado.</td></tr><tr><td><b>DI6</b></td><td><b>Sem escalação</b></td><td>Não há decisão de produto pendente que bloqueie: os critérios de aceite têm oráculo na tela, o tempo é medido e o legado decide (comportamento atual de duas sessões e de digitação sem requisição).</td></tr><tr><td><b>DI7</b></td><td><b>Limite do HML</b></td><td>Aprovação em HML prova que a sessão não expira nas condições testadas; não prova produção. A conferência em produção é do time (item do card), fora do escopo da QA.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Expiração de sessão do CITWEB por inatividade: medir T em HML, uso ativo por 1,5×T (páginas inteiras, telas que carregam dados sem recarregar e alternância de módulos) sem expirar (CA1) e expiração normal depois de T parado (CA2).</li><li>Comparação com um segundo cliente de HML (o problema é só de um cliente?).</li><li>Tela «Sessão Expirada» e novo login depois de expirar (regressão); duas sessões do mesmo módulo (CA3); preenchimento de formulário longo sem requisição ao servidor (observação); exploratório (NOR_QA_002 §11).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A); o valor configurado para o cliente em produção é informação de suporte.</li><li><b>Investigação de logs do servidor, configuração de tempo por cliente e correção do código:</b> trabalho de engenharia e suporte; a QA registra o T medido em HML como dado de apoio.</li><li><b>CITNET</b> (portal do segurado/corretor, login próprio): o card é do CITWEB; sessão do CITNET só entra se o exploratório achar o mesmo sintoma (registrado à parte).</li><li>Código, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card e da base de conhecimento em 22/12/2026 (nenhum CT executado por este plano):</b> o card informa 20 minutos como padrão de inatividade em produção; a base de conhecimento da QA registra que em HML a sessão do CITWEB Nacional expira por inatividade em torno de <b>1h30</b> (leitura antiga, sem medição para este card). Os dois valores são <b>hipóteses</b>: o tempo real do HML é medido pelo CT-SES-002 e todos os demais CTs usam o valor medido. Os CTs de espera são longos (de 30 minutos a mais de 2 horas) e rodam por script, sem ocupar a pessoa: o script registra data e hora de cada ação e de cada tela.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do cliente do chamado e HML de um segundo cliente (CITWEB), perfil de gestor; endereços e usuários de QA no arquivo de ambiente do time (credenciais fora deste documento). Pré-verificação do ambiente antes do 1º CT; servidor fora do ar ≠ CT reprovado (execução interrompida, sem veredito, retomada quando voltar).</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso de pré-condição acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Massa — usuários</b> — Cada CT de espera usa um <b>usuário de QA próprio</b> (um por CT em andamento ao mesmo tempo), para uma sessão não interferir na outra: a QA cria ou reaproveita usuários de gestor pela tela de Segurança › Usuário (senha gravada no arquivo de ambiente antes de usar, nunca impressa). Usuários distintos e navegadores separados evitam que o CT-SES-001 e o CT-SES-002 se confundam com a regra de duas sessões do mesmo usuário.</li><li><b>Massa — telas de uso</b> — Nenhuma massa de negócio é criada nem alterada: o «uso ativo» é feito só com <b>consultas e navegação</b> por clique (menus, abas, filtros, lupa, consulta de apólices existentes). Nada é gravado, para não deixar dado de teste no HML.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, repete a ação de atividade no intervalo do CT, grava captura e horário a cada ciclo e imprime só veredito e caminho. O Playwright de exploração só entra se um seletor quebrar. Cada CT de espera imprime o horário de início, o de cada atividade e o da primeira tela de sessão expirada.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b> (tela de login, tela inicial, início, ciclos intermediários e fim), e a tabela de horários (login, cada atividade, fim). Nos CTs que reprovam, a captura da tela «Sessão Expirada» com o horário em que apareceu.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB do cliente em teste (único endereço digitado), preencher o usuário de gestor da QA, entrar e registrar a tela de módulos com o horário.</li><li><b>NB — Módulo Nacional:</b> clicar no bloco <b>Nacional</b> (abre em nova aba) e usar o menu superior <b>Cadastros</b>, <b>Fechamento Mensal</b> e <b>Relatórios</b> e, em Cadastros › Apólice, abrir a tela e usar a lupa para carregar uma apólice já existente (consulta, sem gravar).</li><li><b>NC — Atividade por página inteira (A1):</b> a cada ciclo, clicar em um item de menu que recarrega a página (alternar entre Cadastros › Apólice, Fechamento Mensal e Relatórios) e registrar a tela e o horário.</li><li><b>ND — Atividade sem recarregar a página (A2):</b> a cada ciclo, na tela de apólice, usar o filtro/lupa que carrega dados dentro da página (carga por requisição interna, sem navegar) e registrar a tela e o horário. Se a tela não tiver esse tipo de carga, a QA registra qual usou.</li><li><b>NE — Dois módulos (A3):</b> a partir da tela de módulos, abrir o módulo Nacional e o módulo Internacional (cada um em sua aba) e alternar entre eles a cada ciclo.</li><li><b>O1 — Oráculo:</b> a <b>tela</b>. Sessão viva = a ação do ciclo é concluída (menu abre a tela, lupa carrega a apólice) <b>sem</b> a tela «Sessão Expirada» e sem pedido de novo login. Sessão expirada = a tela «Sessão Expirada» (texto exato copiado da tela) ou o pedido de login no lugar da ação. O horário da primeira falha é o horário de expiração.</li><li><b>O2 — Tempo T:</b> T = tempo medido entre a <b>última atividade</b> e a primeira tela «Sessão Expirada» no CT-SES-002 (CT parado). T é registrado com data e hora e é a régua de todos os outros CTs.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Usuário de espera parado (CT-SES-002):</b> Usuário de QA exclusivo para ficar parado depois do login; sem nenhuma ação no intervalo (nem atualizar a página).</li><li><b>Usuário de uso ativo (CT-SES-001, 003, 004):</b> Um usuário de QA para cada CT, rodando em navegador separado. Intervalo entre atividades: o menor entre 3 minutos e T/6 (por exemplo, a cada 3 minutos se T for 20 minutos).</li><li><b>Segundo cliente (CT-SES-005):</b> HML de outro cliente do CITWEB, usuário de gestor da QA; repete a medição de T e o uso ativo por 1,5×T.</li><li><b>Duas sessões (CT-SES-006):</b> Um único usuário de QA, dois navegadores (ou perfis) no mesmo módulo, logins em sequência.</li><li><b>Formulário longo (CT-SES-008):</b> Tela de cadastro com vários campos preenchíveis (ex.: Cadastros › Segurado ou Apólice em modo de inclusão), sem gravar no final.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; confirmar o DoD (card em homologação); preparar os usuários de QA e os navegadores separados.</li><li><b>Iniciar ao mesmo tempo, em navegadores e usuários diferentes:</b> CT-SES-002 (parado, mede T) e CT-SES-001 (ativo; só termina depois que o CT-SES-002 registrar T e a sessão ativa passar de 1,5×T, mínimo de 35 minutos). Em paralelo, CT-SES-003 e CT-SES-004 com os outros usuários.</li><li>Depois: CT-SES-007 (regressão da tela de sessão expirada e do novo login, que aproveita a sessão expirada do CT-SES-002) → CT-SES-005 (segundo cliente) → CT-SES-006 → CT-SES-008 → exploratório (CT-SES-009) por último, 15 a 30 minutos.</li><li>Cada CT faz login e navega por clique do início; o horário de cada atividade é registrado.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Uso ativo não derruba a sessão e a inatividade continua expirando (CA1 e CA2), no cliente do chamado e em outro cliente</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-001</span><span class="ct-title">Uso ativo por páginas inteiras durante 1,5×T (mínimo 35 minutos): a sessão não expira (CA1)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / tempo (CA1) — reprodução do defeito e correção</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de QA exclusivo deste CT, navegador próprio. T ainda não conhecido no início: este CT começa junto com o CT-SES-002 e só é concluído depois que T for registrado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>A cada intervalo (o menor entre 3 minutos e T/6), clicar em um item de menu que recarrega a página, alternando entre Cadastros › Apólice, Fechamento Mensal e Relatórios (NC); registrar a tela e o horário de cada ciclo.</li><li>Manter o ciclo sem nenhuma pausa maior que o intervalo até passar de 1,5×T (T vem do CT-SES-002; se T ainda não estiver registrado, continuar o ciclo) e, no final, executar uma última ação de menu e registrar a tela com o horário.</li><li>Anotar o tempo total desde o login e o número de ciclos concluídos.</li></ol>
+      <h4>Resultado esperado</h4><ul><li><b>Em todos os ciclos, a tela pedida abre, sem a tela «Sessão Expirada» e sem pedido de novo login</b>, e a última ação do final (depois de 1,5×T desde o login) também. Isso prova que a sessão não acabou nem por inatividade (a pessoa não ficou parada) nem por tempo total desde o login (passou do tempo parado necessário para expirar). <b>Reprova:</b> a tela «Sessão Expirada» ou o login aparece em qualquer ciclo com o usuário ativo — o horário e o tempo desde o login são registrados e entram no defeito. Evidência: capturas do login, de cada ciclo e do final, e a tabela de horários.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-002</span><span class="ct-title">Usuário parado depois do login: a sessão expira por inatividade e o tempo T é medido (CA2)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / tempo (CA2) — controle de contraste e medição de T</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário de QA exclusivo e navegador separado do CT-SES-001. Nenhuma ação depois do login (nem atualizar a página).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>Registrar a hora da última atividade (o clique em «Nacional») e <b>não fazer mais nada</b>.</li><li>Esperar 15 minutos sem nenhuma interação. Depois, a cada 5 minutos, clicar em <b>um</b> item de menu (esse clique é o teste) e registrar o resultado e o horário; a primeira tela «Sessão Expirada» (ou pedido de login) encerra a espera.</li><li>Registrar o texto exato da tela de expiração e o horário; calcular T = horário do clique que encontrou a sessão expirada − horário da última atividade (margem de medição de até 5 minutos, registrada). Atenção: o clique de teste que ainda funciona <b>renova</b> a sessão; por isso a espera de 15 minutos vem antes e, se o clique de teste ainda funcionar, T passa a ser contado a partir <b>dele</b> (nova última atividade).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A sessão <b>expira depois de ficar parada</b>: a primeira ação depois do tempo parado mostra a tela «Sessão Expirada» (texto exato copiado da tela) ou o pedido de novo login. <b>T fica registrado com data e hora</b> (com margem de medição) e é a régua dos demais CTs; se T for menor que 5 minutos ou maior que 3 horas, registrar como achado (não reprova o card por si, mas precisa ficar visível). <b>Reprova</b> se a sessão <b>nunca</b> expirar até 3 horas parada (a expiração por inatividade deixou de existir). Evidência: capturas do login, da última atividade, do primeiro clique de teste e da tela de sessão expirada, e a tabela de horários.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-003</span><span class="ct-title">Uso ativo só com telas que carregam dados sem recarregar a página, durante 1,5×T: a sessão não expira (CA1)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / tempo (CA1) — atividade por requisição interna da tela</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de QA exclusivo deste CT. Tela de apólice com filtro ou lupa que carrega dados dentro da própria página; a QA registra qual usou.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>Clicar em Cadastros › Apólice e carregar a tela (uma única vez).</li><li>A cada intervalo (o menor entre 3 minutos e T/6), <b>sem mudar de página nem atualizar</b>, usar a lupa/filtro para carregar uma apólice existente (ND), registrar a tela carregada e o horário; limpar e repetir no ciclo seguinte.</li><li>Manter até passar de 1,5×T e, no final, repetir a carga e registrar a tela. Anotar o tempo total.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A carga de dados dentro da tela <b>funciona em todos os ciclos, inclusive depois de 1,5×T</b>, sem «Sessão Expirada» nem pedido de novo login. Este CT separa a hipótese «atividade só por requisição interna não renova a sessão» da hipótese «tempo total»: a sessão se renova com a atividade de requisição interna. <b>Reprova</b> se a sessão expirar com o usuário ativo dessa forma; o horário e o intervalo vão no defeito. Se a tela da QA não tiver carga interna, o CT fica N/A com a justificativa e o CT-SES-001 cobre o caso. Evidência: capturas do login, de cada ciclo e do final, e a tabela de horários.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-004</span><span class="ct-title">Uso ativo alternando Nacional e Internacional durante 1,5×T: nenhum dos módulos expira (CA1)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / tempo (CA1) — uma sessão por módulo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Usuário de QA exclusivo deste CT, com acesso aos dois módulos. Uma única sessão aberta por módulo (uma aba cada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Abrir o módulo Nacional e o módulo Internacional, cada um em sua aba, e registrar as duas telas iniciais com o horário (NE).</li><li>A cada intervalo (o menor entre 3 minutos e T/6), clicar em um item de menu em um módulo e, no ciclo seguinte, no outro, alternando; registrar a tela e o horário de cada ciclo.</li><li>Manter até passar de 1,5×T e, no final, uma ação em cada módulo. Anotar o tempo total.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em todos os ciclos, e nas duas ações finais, a tela abre sem «Sessão Expirada» em <b>qualquer um dos dois módulos</b>: o uso de um módulo não derruba o outro e o tempo total desde o login não encerra nenhum. <b>Reprova</b> se qualquer módulo mostrar a sessão expirada enquanto o usuário alterna ativamente entre eles (registrar qual módulo e o horário). Evidência: capturas por módulo em cada ciclo e a tabela de horários.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-005</span><span class="ct-title">Segundo cliente de HML: mesma medição de T e uso ativo por 1,5×T — o problema é só de um cliente?</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / tempo (CA1 e CA2) — comparação entre clientes</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. HML de um segundo cliente do CITWEB; usuário de QA exclusivo de cada parte (parado e ativo), em navegadores separados.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>Parte parado: repetir os passos do CT-SES-002 e registrar T desse cliente.</li><li>Parte ativo: repetir os passos do CT-SES-001 (menus por página inteira) por 1,5×T desse cliente e registrar os ciclos.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>No segundo cliente, a sessão <b>não expira com o usuário ativo</b> e <b>expira depois de T parado</b>, como no cliente do chamado. O registro dos dois valores de T mostra se o tempo configurado difere entre clientes. <b>Reprova</b> se o segundo cliente também derrubar a sessão ativa — nesse caso o defeito é geral do CITWEB e o resultado diz isso. Se só o cliente do chamado reprovar, a observação aponta que é específico dele (configuração ou ambiente), sem mudar o veredito dos demais CTs. Evidência: capturas e horários das duas partes.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Regressão: tela de sessão expirada e novo login, duas sessões do mesmo módulo, formulário longo e exploratório (CA3 e NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-006</span><span class="ct-title">Duas sessões do mesmo usuário no mesmo módulo: o comportamento de encerramento não regride (CA3)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Usuário de QA exclusivo deste CT; dois navegadores (ou perfis) no mesmo módulo, logins em sequência.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA). (navegador 1)</li><li>No navegador 1, clicar em «Nacional» e abrir Cadastros › Apólice; registrar a tela e o horário.</li><li>No navegador 2, fazer login com o mesmo usuário, clicar em «Nacional» e registrar a tela e o horário.</li><li>Voltar ao navegador 1 e clicar em um item de menu; registrar o que acontece (tela normal ou «Sessão Expirada»). Depois repetir no navegador 2 e registrar.</li><li>Anotar qual das duas sessões foi encerrada (se alguma) e <b>em que momento</b>: depois de abrir a outra sessão, ou sem que a outra tenha sido aberta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O comportamento observado é <b>o que o sistema já fazia</b> com duas sessões do mesmo módulo (por exemplo, a sessão mais antiga ser encerrada quando a nova é aberta) e é <b>registrado com os horários</b> como linha de base. O que o plano exige: <b>nenhuma</b> das sessões é encerrada sem que a outra tenha sido aberta (nada de encerramento «espontâneo») e a nova correção não cria regra nova de encerramento. <b>Reprova</b> se uma sessão for encerrada sem que a segunda tenha sido aberta. Se o encerramento da mais antiga já for o comportamento conhecido, ele não é defeito deste card. Evidência: capturas dos dois navegadores a cada etapa e a tabela de horários.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-007</span><span class="ct-title">Depois de expirar de verdade: a tela «Sessão Expirada» aparece, o novo login funciona e a nova sessão se mantém (CA2)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / negativo (CA2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Sessão expirada obtida no CT-SES-002 (usuário parado). Mesmo navegador.</li></ul>
+      <h4>Passos</h4><ol><li>Na sessão expirada do CT-SES-002, clicar em um item de menu e registrar a tela «Sessão Expirada» (texto exato copiado da tela) e se há erro técnico na página.</li><li>Seguir o caminho que a tela oferece para entrar de novo (link ou botão de login) e fazer o login novamente com o mesmo usuário; registrar a tela inicial e o horário.</li><li>Clicar em «Nacional» e em dois itens de menu (Cadastros e Relatórios); registrar que as telas abrem.</li><li>Repetir uma ação de menu 5 minutos depois e registrar que a nova sessão continua viva.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Depois de expirada, a primeira ação mostra a <b>tela «Sessão Expirada»</b> com mensagem clara (sem erro técnico, página em branco ou tela quebrada) e o caminho para novo login; o novo login <b>funciona</b> e leva à tela inicial, as telas abrem e a nova sessão se mantém por pelo menos 5 minutos. <b>Reprova</b> se a tela de expiração aparecer quebrada, se o novo login não funcionar ou se a nova sessão cair logo em seguida. Evidência: capturas da tela de expiração, do novo login, das telas abertas e da ação 5 minutos depois.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-008</span><span class="ct-title">Observação: preencher um formulário longo sem nenhuma ação ao servidor por mais que T — o que acontece ao salvar?</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório dirigido (comportamento atual — sem CA do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; T medido. Usuário de QA exclusivo. Tela de cadastro com vários campos, aberta em modo de inclusão; nada é gravado de verdade.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>Abrir um cadastro em modo de inclusão (ex.: Cadastros › Segurado) e começar a preencher os campos; registrar a tela e o horário.</li><li>Continuar preenchendo e editando campos <b>sem clicar em nenhuma ação que consulte o servidor</b> (sem lupa, sem trocar de aba, sem salvar) por 1,25×T e registrar o horário.</li><li>Clicar em uma ação que fale com o servidor (por exemplo, a lupa ou o botão de salvar de teste, com dados que a QA aceite perder) e registrar a tela e a mensagem exata.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Este CT <b>só registra</b> o comportamento. <b>Regra padrão até alguém dizer o contrário</b> (igual ao comportamento atual do sistema): tempo sem nenhuma ação que chegue ao servidor conta como parado; se a sessão expirar, o resultado é «expirou depois de T sem ação ao servidor» e <b>não reprova o card sozinho</b> (o card não define se digitar conta como atividade — registrado como ciência para Produtos). Se a sessão <b>não</b> expirar, também é anotado. O dado entra no resultado do card como observação. Evidência: capturas do formulário no início e no fim e a tela depois do clique.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-SES-009</span><span class="ct-title">Exploratório (NOR_QA_002 §11): atividade em intervalos diferentes, aba em segundo plano, botão Voltar depois de expirar</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório — 15 a 30 minutos, guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Concluídos os CTs formais. Acesso de gestor.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB do cliente em teste — único endereço digitado —, entrar com o usuário de QA deste CT e registrar a tela de módulos com a data e a hora (NA).</li><li>Clicar em «Nacional» (abre em nova aba) e registrar a tela inicial do módulo com o horário (NB).</li><li>Repetir o ciclo do CT-SES-001 com intervalos de 30 segundos e de T−2 minutos (apenas 2 ciclos de cada) e registrar se algum expira.</li><li>Deixar a aba do CITWEB em segundo plano (outra aba em primeiro) por T/2 e voltar, clicando em um item de menu; registrar a tela.</li><li>Depois de expirar, usar o botão Voltar do navegador e tentar abrir uma tela anterior; registrar se conteúdo antigo aparece sem login ou se a tela de sessão expirada reaparece.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Atividade em qualquer intervalo menor que T mantém a sessão; aba em segundo plano com menos de T parada não expira; depois de expirar, o botão Voltar <b>não mostra dados sem login</b> (mostra a tela de sessão expirada ou pede login). Nenhum caminho gera erro técnico. Achado novo fora do escopo do card é registrado à parte (com prova de pré-existência se for o caso); sem ocorrências: comentário «Exploratório executado [data] HML. Sem ocorrências.» Evidência: capturas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-SES-009"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — sessão única, usuário ativo por mais que o tempo de inatividade: não expira</td><td>CT-SES-001 · CT-SES-003 · CT-SES-004 · CT-SES-005</td><td>Pendente</td></tr><tr><td>CA2 — usuário parado por mais que o tempo configurado: expira normalmente</td><td>CT-SES-002 · CT-SES-005 · CT-SES-007</td><td>Pendente</td></tr><tr><td>CA3 — duas sessões do mesmo módulo, sem regressão no encerramento</td><td>CT-SES-006</td><td>Pendente</td></tr><tr><td>Card — «verificar se afeta outros clientes»</td><td>CT-SES-005</td><td>Pendente</td></tr><tr><td>Card — «encerra por tempo total desde o login ou por inatividade?»</td><td>CT-SES-001 · CT-SES-004</td><td>Pendente</td></tr><tr><td>Observação (sem CA): formulário longo sem ação ao servidor</td><td>CT-SES-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-SES-009</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 está coberto por três formas de atividade (páginas inteiras, carga interna de dados, alternância de módulos) e por um segundo cliente; o CA2 pela medição de T (CT-SES-002), pelo segundo cliente e pelo novo login depois de expirar; o CA3 pela abertura de duas sessões do mesmo módulo. O formulário longo sem ação ao servidor, o botão Voltar, a aba em segundo plano e intervalos extremos fecham no exploratório.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não entregue no ambiente quando a execução começar (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Médio — os CTs de uso ativo reprovariam</td><td>A execução só começa com o card em homologação; sem a correção no ar não há veredito.</td></tr><tr><td>O defeito pode depender de algo do ambiente de produção do cliente que o HML não reproduz (balanceamento, reciclagem do servidor, tempo configurado por cliente)</td><td>Média</td><td>Alto — falso aprovado em HML</td><td>O resultado não afirma «corrigido em produção»: registra o T e o ciclo medidos em HML; o card pede conferência em produção pelo time, fora da QA. Horários de cada expiração entram no resultado.</td></tr><tr><td>CTs de espera longos (mais de 2 horas) interrompidos por queda do navegador, da rede ou do servidor</td><td>Média</td><td>Médio — medição inválida</td><td>Script registra todos os horários; execução interrompida por ambiente fora do ar é retomada sem veredito (a medição recomeça), com host e hora anotados.</td></tr><tr><td>Usuário compartilhado entre CTs simultâneos misturando a regra de duas sessões com a expiração</td><td>Média</td><td>Alto — falso reprovado</td><td>Um usuário de QA por CT em andamento ao mesmo tempo e navegadores separados; só o CT-SES-006 usa duas sessões do mesmo usuário de propósito.</td></tr><tr><td>T muito curto ou muito longo em HML (diferente de 20 minutos ou 1h30)</td><td>Média</td><td>Baixo — o plano usa o T medido</td><td>Todos os tempos do plano são múltiplos de T medido; valores fora de 5 minutos a 3 horas são registrados como achado.</td></tr><tr><td>«Atividade» sem definição no card (digitar sem ação ao servidor conta?)</td><td>Média</td><td>Médio — divergência de expectativa</td><td>CT-SES-008 só observa; a regra padrão é a atual do sistema; ciência dada a Produtos no resumo do plano, sem travar a execução.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (22/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
