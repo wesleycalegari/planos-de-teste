@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10537 · [Conversor] RCTR-C: Processar não termina e não exibe mensagem quando já há averbações pendentes de fechamento na mesma competência (volume acima de ~1.500)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10537 · Sustentação</span>
+    <h1>[Conversor] RCTR-C: Processar não termina e não exibe mensagem quando já há averbações pendentes de fechamento na mesma competência (volume acima de ~1.500)</h1>
+    <div class="sub">CITWEB · Conversor › Processa Averbações › RCTR-C / RC-DC · Processar com pendentes na competência · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (24/12/2026) — Sustentação: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">9</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">9</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">4/4/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 9 executados · 9 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>9 CTs</strong> (4×P1 · 4×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 9, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 9}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No Conversor, em «Processa Averbações › RCTR-C / RC-DC», o botão <b>Processar</b> trava quando a apólice já tem averbações esperando fechamento na mesma competência (mês) e o arquivo novo é grande (mais de uns 1.500 registros). A tela não termina e não mostra nenhuma mensagem: o contador de «Averbações incluídas» fica em zero e nada novo chega na Emissão. Quando o pendente é emitido, o mesmo arquivo volta a processar. O card pede que o Processar <b>termine ou mostre o erro</b>, qualquer que seja o volume já pendente, e que o tempo seja proporcional ao tamanho do arquivo.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> No ambiente de testes (HML), vamos refazer o problema medido: arquivo de 5.000 averbações sobre 5.000 pendentes e arquivo de 2.500 sobre 1.700 pendentes (hoje não terminam), comparar com o mesmo arquivo numa competência sem pendente (hoje termina em 4 a 5 minutos), conferir que nada se perde nem se duplica na Emissão, que os volumes pequenos continuam rápidos e que, se o sistema preferir recusar, ele mostra a mensagem e não grava nada pela metade.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em «New» e a correção ainda não foi entregue no ambiente de testes. Os testes começam quando o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem importa um arquivo grande de averbações de transporte rodoviário (RCTR-C) num mês em que já existem pendentes passa a ter o arquivo processado, ou uma mensagem clara, em vez de uma tela que nunca termina.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Board Sustentação: Produtos não aprova o plano. O critério do card («concluir, ou mostrar o erro; tempo proporcional») basta para decidir cada teste; a QA fixou a regra de «proporcional» no plano (decisão DI3).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — <b>Conversor</b> de arquivos › Processa Averbações › <b>RCTR-C / RC-DC</b> (ramo 54, transporte rodoviário nacional) e, como prova, a tela de <b>Emissão</b> (fechamento mensal) do mesmo tenant.</td></tr><tr><th>Card</th><td>BUG-10537 — «[Conversor] RCTR-C: Processar não termina e não exibe mensagem quando já há averbações pendentes de fechamento na mesma competência (volume acima de ~1.500)» · board Sustentação (kanban, sem sprint) · estado <b>New</b> · tags ZURICH, conversor, achado-preexistente · relacionado ao #10440 (onde o problema foi achado) · sem tarefas filhas nem comentários.</td></tr><tr><th>Tasks</th><td>#10538 [QA] Plano de teste — BUG #10537 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board <b>Sustentação</b>: Produtos não aprova o plano (sem Gate 1 nem Gate 2). Plano publicado e liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB — tenant da <b>Zurich</b> (onde o problema foi medido), apólice RCTR-C própria da QA. <b>Produção e staging: N/A</b> (a QA não testa em produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 24/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na tela do Conversor, depois de importar e converter um arquivo de averbações de RCTR-C, o botão <b>Processar</b> grava as averbações como pendentes de fechamento (aparecem na Emissão). Medido em 24/12/2026 no tenant da Zurich: com a competência <b>sem</b> pendente, 5.000 averbações concluem em 234 a 314 s e a Emissão mostra 1 pendente de 5.000. Com pendentes <b>na mesma competência e apólice/subgrupo</b>, o Processar não termina e não mostra mensagem (contador «Averbações incluídas: 0» indefinidamente; esperas de 7 a 16 min). Limiar medido: 100 sobre 100 pendentes concluiu em 14 s; 1.500 sobre 1.700 em 54 s; 2.500 sobre 1.700 e 5.000 sobre 5.000 <b>não</b> concluem. Emitido o pendente, a mesma carga volta a concluir.</p><p>O achado foi aberto pela QA como <b>pré-existente</b> (card relacionado #10440): o caminho do Processar não passa pelo código tocado naquele card. Aqui ele é o objeto do teste, e o critério de aceite é o do próprio card.</p><p><b>Critério de aceite do card e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — Processar deve <b>concluir</b>, ou <b>mostrar o erro</b>, qualquer que seja o volume já pendente na competência</td><td>CT-CPV-001 · CT-CPV-002 · CT-CPV-005 · CT-CPV-006 · CT-CPV-007</td></tr><tr><td><b>CA2</b> — o tempo deve ser <b>proporcional ao arquivo</b></td><td>CT-CPV-001 · CT-CPV-002 · CT-CPV-003 · CT-CPV-005</td></tr><tr><td>Esperado do card — termina como termina sem pendente (5.000 em 234 a 314 s)</td><td>CT-CPV-003 (controle) · CT-CPV-001</td></tr><tr><td>Implícito — as averbações entram completas e sem duplicidade</td><td>CT-CPV-004</td></tr><tr><td>Implícito — nada piora abaixo do limiar; pendente de outra competência não interfere</td><td>CT-CPV-005 · CT-CPV-008</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CPV-009</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 24/12/2026:</b> sistema (CITWEB, Conversor) e seguradora (tag ZURICH) ✓ · ramo 54 (RCTR-C) declarado no título e nos passos ✓ · Bug com contexto, passos, cenário esperado × obtido, ambiente e build, evidências (4 imagens) e critério de aceite ✓ — as medições do ReproSteps são a repro · o card não tem tarefas filhas nem comentários (lidos) · oráculo de cada CA observável: a <b>tela do Conversor</b> (contadores e mensagem exata), o <b>tempo medido</b> do clique até o término e a tela de <b>Emissão</b> (pendentes e quantidade), com o banco como segunda fonte (leitura). <b>Não é débito técnico</b> (comportamento observável pelo usuário) e <b>não é vulnerabilidade</b>: a QA atua. Não é defeito do QA sem plano: a tag é <i>achado-preexistente</i> (não DEFEITO) e o card não tem pai com plano — o reteste usa este plano.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b>, sem responsável e sem correção entregue. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento. Se o sistema recusar o arquivo grande com uma mensagem (em vez de processar), vale o CT-CPV-006 e os CTs de conclusão ficam N/A com a mensagem como prova, porque o critério do card aceita «concluir <b>ou</b> mostrar o erro».</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card é Bug do board Sustentação: fluxo de Bug, sem Gate 2</b></td><td>Plano publicado com EXEC-PRONTO, sem menção a Produtos. Não é débito técnico nem vulnerabilidade (a QA atua). A tag «achado-preexistente» é do #10440; o reteste usa este plano porque o card não tem pai com plano.</td></tr><tr><td><b>DI2</b></td><td><b>Critério de aceite do card é o oráculo</b></td><td>«Concluir, ou mostrar o erro, qualquer que seja o volume; tempo proporcional ao arquivo.» O relato do ReproSteps (escada medida) é a linha de base para os CTs; o esperado, escrito no card, é terminar como termina sem pendente.</td></tr><tr><td><b>DI3</b></td><td><b>«Proporcional» fixado pela QA: até 2× o controle do dia, abaixo de 20 min</b></td><td>O card não dá um número. Como critério de teste de desempenho, a QA fixa a regra padrão: o tempo é comparado com o <b>controle do mesmo arquivo numa competência sem pendente, medido no mesmo dia</b> (2.500 comparado à metade do de 5.000), com tolerância de 2×, e nenhuma tentativa passa de 20 minutos. Não vai a Produtos (REGRA FIXA 10, 5a: critério de teste).</td></tr><tr><td><b>DI4</b></td><td><b>Concluir OU mostrar o erro: os dois resultados são aceitos</b></td><td>Se o sistema recusar com uma mensagem legível e sem gravação parcial, os CTs de conclusão ficam N/A e vale o CT-CPV-006. Tela parada sem mensagem reprova nos dois casos.</td></tr><tr><td><b>DI5</b></td><td><b>Regra de um ramo não é generalizada</b></td><td>A medição é de RCTR-C / RC-DC (ramo 54) no tenant da Zurich. Outros layouts, ramos e seguradoras só entram de forma exploratória, sem estender a regra.</td></tr><tr><td><b>DI6</b></td><td><b>Plano público neutro</b></td><td>Sem endereços, usuários, apólice, tabelas, arquivos de código nem dados de cliente. Medições e evidências vão ao card.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Conversor › Processa Averbações › RCTR-C / RC-DC: término do Processar com pendentes de fechamento na mesma competência e apólice/subgrupo, volumes de 100 a 5.000 averbações.</li><li>Mensagem exata de término ou de erro, contadores do Processar e tempo até o término, comparado com o controle sem pendente.</li><li>Conteúdo que chega à Emissão (quantidade pendente somada, sem perda nem duplicidade).</li><li>Volumes abaixo do limiar (regressão) e pendente em outra competência.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Fechamento e emissão de fatura</b> em si — são do card #10440 (outra entrega); aqui a Emissão é só o lugar onde se lê o que o Processar gravou.</li><li><b>Outros tipos de averbação do Conversor</b> (outros layouts e ramos) — fora do card; só o CT-CPV-009 olha um deles de forma exploratória, sem generalizar a regra de um ramo para os outros.</li><li><b>Desempenho absoluto do servidor</b> (tempo máximo aceitável em segundos) — o card pede tempo <i>proporcional</i> ao arquivo, não um limite fixo; a QA mede contra o controle (DI3).</li><li>Causa técnica da lentidão (consulta, bloqueio no banco, tempo limite): decisão de engenharia; a QA observa o resultado.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card e do conhecimento do time em 24/12/2026 (nenhum CT executado por este plano):</b> a navegação do Conversor (tile na tela inicial › Converte Arquivo › Processa Averbações › RCTR-C / RC-DC), o layout de entrada da QA e o tempo de referência (234 a 314 s para 5.000 sem pendente) vêm das medições do card e dos roteiros da QA no #10440. A QA reconfere texto exato de mensagens, nomes de botão e contadores na execução. Este plano não leu a correção (ainda não existe no repositório de HML consultado).</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, tenant da Zurich, perfil de QA com acesso ao Conversor e à Emissão; endereços e credenciais no arquivo de ambiente do time (fora deste documento). Pré-verificação antes do 1º CT: servidor fora do ar ≠ CT reprovado. Falta de usuário ou senha é massa: a QA cria ou edita o acesso e segue.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação / Em homologação a execução fica fora do ciclo (sem veredito). A QA não pergunta versão ao desenvolvimento: testa o que estiver no ambiente.</li><li><b>Massa própria da QA</b> — Apólice RCTR-C (ramo 54) própria da QA, subgrupo 1, com condição comercial já salva, e um layout de entrada da QA no Conversor. Arquivos XLSX gerados pela QA (campos sintéticos, números de documento distintos por arquivo) de 100, 1.500, 2.500 e 5.000 averbações. Cada arquivo usa uma faixa própria de documentos para não colidir com os anteriores.</li><li><b>Competências (referências) separadas</b> — A competência (mês) é parte do cenário: uma competência <b>limpa</b> para o controle (CT-CPV-003), uma para formar 5.000 pendentes (CT-CPV-001), uma para 1.700 pendentes (CT-CPV-002 e CT-CPV-005) e uma terceira, com pendente, para o CT-CPV-008. Pendentes de uma competência não são emitidos entre os CTs que dependem deles; a limpeza é feita só no fim.</li><li><b>Conferência na Emissão e no banco (leitura)</b> — Oráculo do conteúdo: a tela de Emissão lista o pendente por apólice/subgrupo com a quantidade de averbações; a QA confere a soma antes e depois. O banco (somente leitura) é a segunda fonte para a contagem de averbações pendentes na competência e a checagem de documentos duplicados. A QA não escreve no banco para dado de negócio. Banco sem resposta = VPN desligada: aciona-se o robô de VPN antes de dar pendente.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina, roteiro de carga do #10440 reaproveitado) loga e navega <b>por clique</b>, importa, converte e processa, cronometra do clique em Processar até o texto de término e captura a tela. O Playwright MCP só para explorar. Limite de espera por tentativa: 20 minutos (sem término e sem mensagem = REPROVADO, com o tempo registrado).</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b>; tela do Processar antes (arquivo e layout escolhidos), a tela depois (contadores e mensagem de término ou de erro) com o tempo medido, e a Emissão com a quantidade pendente.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML da Zurich), entrar com o usuário de QA e clicar no tile <b>Conversor de Arquivos</b> (abre nova aba).</li><li><b>NB — Importar e converter:</b> <b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b> até a confirmação de conversão do arquivo.</li><li><b>NC — Processar:</b> <b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término (ou de erro); registrar os contadores («Averbações incluídas») e o texto exato.</li><li><b>ND — Emissão:</b> menu de faturamento/Emissão do CITWEB (Fechamento): filtrar a referência (competência) e a apólice da QA e registrar a linha pendente e a quantidade de averbações.</li><li><b>O1 — Oráculo do término:</b> o Processar termina (texto de término e contadores com a quantidade do arquivo) <b>ou</b> mostra uma mensagem de erro legível; «tela parada, sem término e sem mensagem» é REPROVADO.</li><li><b>O2 — Oráculo do tempo:</b> tempo medido do clique ao término, comparado com o <b>controle</b> do mesmo arquivo numa competência sem pendente (CT-CPV-003), no mesmo dia e no mesmo ambiente.</li><li><b>O3 — Oráculo do conteúdo:</b> a Emissão passa a mostrar a quantidade anterior de pendentes <b>somada</b> à do arquivo, sem perda e sem duplicidade (banco, leitura).</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice da QA:</b> Apólice RCTR-C da QA, subgrupo 1, filial da execução registrada em cada CT (a apólice e a filial são lidas na tela da Emissão e anotadas na execução).</li><li><b>Arquivos:</b> XLSX de 100, 1.500, 2.500 e 5.000 averbações, com campos sintéticos e documentos de faixa própria; o formato das colunas é o do layout de entrada da QA (o mesmo usado no #10440).</li><li><b>Competências:</b> Quatro referências distintas, uma por situação (limpa, 5.000 pendentes, 1.700 pendentes, pendente em outra competência). A competência e a quantidade de pendentes de cada CT são registradas no resultado.</li><li><b>Limpeza:</b> Ao final, os pendentes criados pela QA são emitidos ou removidos pela própria tela de Emissão e a contagem final é lida na tela.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (login e Conversor respondem); confirmar o DoD (card em homologação). Montar a massa pela tela (arquivos e competências).</li><li>CT-CPV-003 (controle, competência limpa) primeiro: fixa o tempo de referência do dia. Depois Grupo A (001, 002), Grupo B (004 a 008, em ordem) e Grupo C (006 só se o sistema recusar; exploratório 009 por último, 15 a 30 minutos).</li><li>Cada CT faz login e navega por clique do início; o tempo é cronometrado do clique em Processar ao texto de término.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — O problema medido: Processar com pendentes na mesma competência (CA: concluir ou mostrar o erro; tempo proporcional)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-001</span><span class="ct-title">Processar 5.000 averbações sobre 5.000 pendentes na mesma competência: termina em tempo proporcional e as averbações entram na Emissão</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — cenário exato do achado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Apólice RCTR-C da QA, subgrupo 1. Competência B com <b>exatamente 5.000 averbações pendentes</b> (1 pendente de 5.000, formado por uma carga anterior e <b>não emitido</b>). Arquivo XLSX novo de 5.000 averbações, documentos distintos dos já pendentes. Controle do dia: tempo do CT-CPV-003.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Conferir na <b>Emissão</b> que a competência B tem 5.000 averbações pendentes (ND).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li><b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término ou de erro; registrar o texto exato e os contadores (NC).</li><li>Abrir a <b>Emissão</b> (menu de Fechamento), filtrar a competência e a apólice da QA e registrar a quantidade de averbações pendentes (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Processar <b>termina</b> (O1): texto de término e contadores com 5.000 averbações incluídas, sem ficar parado em zero. O tempo medido é <b>proporcional</b> ao do controle do CT-CPV-003 (regra do plano: até 2× o controle e, em qualquer caso, menos que o limite de 20 minutos; O2). A Emissão passa a mostrar 10.000 averbações pendentes na competência (5.000 anteriores + 5.000 novas; O3). Sem término e sem mensagem após 20 minutos = REPROVADO, com o tempo registrado. Se o sistema devolver uma mensagem de erro em vez de concluir, aplica-se o CT-CPV-006 (este CT fica N/A com a mensagem). Evidência: capturas desde o login, tela do Processar depois (contadores, texto, tempo) e a Emissão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-002</span><span class="ct-title">Processar 2.500 averbações sobre 1.700 pendentes: termina em tempo proporcional</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — ponto do limiar medido</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Mesma apólice e subgrupo. Competência C com <b>1.700 averbações pendentes</b> (por exemplo, 1.700 em um arquivo, não emitido). Arquivo XLSX de 2.500 averbações com documentos novos. Controle do dia: CT-CPV-003.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Conferir na <b>Emissão</b> que a competência C tem 1.700 pendentes (ND).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li><b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término ou de erro; registrar o texto exato e os contadores (NC).</li><li>Abrir a <b>Emissão</b> (menu de Fechamento), filtrar a competência e a apólice da QA e registrar a quantidade de averbações pendentes (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Processar termina (O1) com 2.500 averbações incluídas e a Emissão passa a mostrar 4.200 pendentes (1.700 + 2.500; O3). O tempo é proporcional (O2): até 2× o do controle <b>escalado ao tamanho</b> (2.500 é metade de 5.000; a base de comparação é a metade do tempo do CT-CPV-003) e abaixo de 20 minutos. Sem término e sem mensagem = REPROVADO (é o que ocorria nas medições: 2.500 sobre 1.700 não concluía).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-003</span><span class="ct-title">Controle: 5.000 averbações numa competência sem pendente terminam e fixam o tempo de referência do dia</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (esperado do card) — controle positivo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Competência A <b>sem nenhuma averbação pendente</b> para a apólice/subgrupo da QA (conferida na Emissão). Arquivo XLSX de 5.000 averbações. Executar este CT <b>antes</b> dos demais.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Conferir na <b>Emissão</b> que a competência A não tem pendente (ND).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li><b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término ou de erro; registrar o texto exato e os contadores (NC).</li><li>Abrir a <b>Emissão</b> (menu de Fechamento), filtrar a competência e a apólice da QA e registrar a quantidade de averbações pendentes (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Processar termina (O1) e a Emissão mostra 1 pendente de 5.000 averbações (O3). O tempo medido é o <b>tempo de referência</b> do dia (esperado na ordem de 234 a 314 s, valor das medições do card); ele é registrado no CT e usado nos CT-CPV-001, 002 e 005. Se o controle em si não terminar, o dia de execução está com o ambiente degradado: registrar a medição e repetir uma vez antes de qualquer veredito dos demais CTs (ambiente fora do ar não reprova o card).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-007</span><span class="ct-title">Sem término visível não existe mais: o Processar sempre devolve texto final (concluído ou erro) e libera a tela</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — o usuário nunca fica sem resposta</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Competência B (5.000 pendentes) ou outra com ≥ 2.500 pendentes. Arquivo de 2.500 averbações.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li>Acionar <b>Processar</b> e acompanhar a tela até o texto final; depois acionar o menu <b>Processa Averbações</b> de novo e conferir que o botão <b>Processar</b> e a seleção de layout voltam a responder (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela chega a um estado final (texto de término ou de erro) e fica pronta para um novo uso, sem recarregar o navegador. Contadores em «Averbações incluídas: 0» por minutos, sem texto final, é REPROVADO (é o sintoma do card). Registrar o tempo e o texto exato.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo B — Integridade do resultado e volumes abaixo do limiar (nada se perde, nada se duplica, o que já funcionava continua)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-004</span><span class="ct-title">Integridade: as averbações do arquivo entram completas, sem perda e sem duplicidade, quando já havia pendentes</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (implícito) — conteúdo gravado</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Competência B depois do CT-CPV-001 (10.000 pendentes) e competência C depois do CT-CPV-002 (4.200). Banco do HML acessível (somente leitura; sem resposta = VPN desligada, acionar o robô de VPN).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Na <b>Emissão</b>, registrar a quantidade pendente das competências B e C e conferir que correspondem a (pendentes anteriores + arquivo) (ND).</li><li>Ler no banco (somente leitura) a contagem de averbações pendentes da apólice/subgrupo nas competências B e C e a contagem de números de documento repetidos; registrar só os números.</li><li>Conferir que o contador «Averbações incluídas» do Processar de cada CT é igual à quantidade do arquivo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As contagens do banco e da Emissão batem com (anteriores + arquivo): 10.000 na competência B e 4.200 na C (O3). Nenhum número de documento aparece duplicado e nenhum do arquivo está faltando. Qualquer diferença (menos, ou mais, averbações que o esperado) é REPROVADO, mesmo que o Processar tenha terminado.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-005</span><span class="ct-title">Volumes abaixo do limiar continuam rápidos: 1.500 sobre 1.700 pendentes e 100 sobre 100 pendentes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (comportamento anterior medido) — nada piora</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Competência C (1.700 pendentes, depois do CT-CPV-002: usar uma competência própria com 1.700 pendentes novos para este CT, para não somar com o CT-CPV-002) e competência D com 100 pendentes. Arquivos XLSX de 1.500 e de 100 averbações.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Para cada arquivo (1.500 sobre 1.700; 100 sobre 100): conferir os pendentes da competência na <b>Emissão</b> (ND), importar e converter (NB), processar e cronometrar (NC), conferir a Emissão (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os dois processamentos terminam (O1) com a quantidade do arquivo incluída e a Emissão soma corretamente (3.200 e 200; O3). O tempo <b>não piora</b> em relação ao medido antes da correção (1.500 sobre 1.700: 54 s; 100 sobre 100: 14 s): aceito até 2× esses valores (O2). Mais lento que isso, ou sem término, é REPROVADO (regressão de desempenho).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-008</span><span class="ct-title">Pendente em OUTRA competência não interfere: arquivo na competência E (limpa) com pendentes só na competência B</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão / limite — a regra é por competência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Competência B com pendentes (do CT-CPV-001) e uma competência E <b>sem</b> pendente, mesma apólice e subgrupo. Arquivo de 2.500 averbações para a competência E.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Conferir na <b>Emissão</b> que a competência E não tem pendente e a B tem (ND).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li><b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término ou de erro; registrar o texto exato e os contadores (NC).</li><li>Abrir a <b>Emissão</b> (menu de Fechamento), filtrar a competência e a apólice da QA e registrar a quantidade de averbações pendentes (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Processar termina no tempo proporcional do controle (2.500 ≈ metade do CT-CPV-003; O2) e a Emissão mostra 2.500 pendentes na competência E, <b>sem alterar</b> a quantidade da competência B (10.000; O3). Se a quantidade da B mudar, é REPROVADO (gravou na competência errada).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-008"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo C — Alcance, alternativa de erro e exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-006</span><span class="ct-title">EXECUTAR SE o sistema recusar o arquivo com uma mensagem: o texto é legível e nada é gravado pela metade</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (CA1, alternativa «mostrar o erro»)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li><b>⚠️ EXECUTAR SE:</b> nos CT-CPV-001 ou 002 o Processar devolver uma mensagem de erro em vez de concluir. Mesmas competências, arquivos e pendentes dos CTs que a motivaram.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Registrar a quantidade pendente da competência na <b>Emissão</b> antes (ND).</li><li><b>Converte Arquivo</b> › <b>RCTR-C / RC-DC</b>: escolher o arquivo XLSX do CT, acionar <b>Importar</b>, escolher o layout de entrada da QA e acionar <b>Converter</b>; registrar a confirmação (NB).</li><li><b>Processa Averbações</b> › <b>RCTR-C / RC-DC</b>: escolher o layout, acionar <b>Processar</b> e cronometrar até o texto de término ou de erro; registrar o texto exato e os contadores (NC).</li><li>Registrar a mensagem exata e os contadores; conferir a <b>Emissão</b> e o banco (leitura) depois (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A mensagem é <b>legível e específica</b> (diz o que aconteceu, por exemplo o limite ou o motivo da recusa; texto exato registrado) e aparece num tempo curto (não após minutos de tela parada). A Emissão e o banco mostram a <b>mesma quantidade pendente de antes</b> (recusa sem gravação parcial). Mensagem genérica de erro inesperado sem orientação, ou gravação parcial, é REPROVADO. Quando os CT-CPV-001 e 002 concluem, este CT fica N/A (não aplicável: o sistema concluiu).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CPV-009</span><span class="ct-title">Exploratório (15 a 30 min): clique repetido, troca de tela durante o processamento e arquivo com documento já pendente</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11) — guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Competência com ≥ 1.000 pendentes; arquivos pequenos (100 a 500 averbações) para o ciclo ser curto. Se existir outro tipo de averbação no Conversor com layout da QA, uma variação sem generalizar a regra do ramo 54.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Zurich) — único endereço digitado —, entrar com o usuário de QA (Usuário/Senha › Entrar) e clicar no tile <b>Conversor de Arquivos</b> (nova aba) (NA).</li><li>Variação 1: clicar duas vezes em <b>Processar</b> com 500 averbações; registrar o que a tela mostra e a Emissão depois.</li><li>Variação 2: iniciar o Processar e trocar para outro menu do Conversor antes do término; voltar e registrar o estado.</li><li>Variação 3: arquivo com 1 número de documento que já está pendente na competência; registrar a mensagem de duplicidade e a Emissão.</li><li>Para cada variação registrar o oráculo (texto exato e quantidade pendente na Emissão).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada variação tem um oráculo e termina com texto legível; sem duplicação de averbações no clique repetido, sem tela parada sem mensagem e sem «erro inesperado» sem orientação. Achado novo: registrar com evidência; se for pré-existente e fora do escopo do card, abrir como achado (Bug na Sustentação, com a prova), sem reprovar este card. Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CPV-009"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — Processar conclui ou mostra o erro, qualquer que seja o volume pendente na competência</td><td>CT-CPV-001 · CT-CPV-002 · CT-CPV-005 · CT-CPV-006 · CT-CPV-007</td><td>Pendente</td></tr><tr><td>CA2 — tempo proporcional ao arquivo</td><td>CT-CPV-001 · CT-CPV-002 · CT-CPV-003 · CT-CPV-005</td><td>Pendente</td></tr><tr><td>Esperado do card — termina como termina sem pendente (5.000 em 234 a 314 s)</td><td>CT-CPV-003 · CT-CPV-001</td><td>Pendente</td></tr><tr><td>Implícito — averbações completas e sem duplicidade na Emissão</td><td>CT-CPV-004</td><td>Pendente</td></tr><tr><td>Implícito — volumes menores não pioram; pendente de outra competência não interfere</td><td>CT-CPV-005 · CT-CPV-008</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-CPV-009</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 tem cobertura em três pontos da escada medida (5.000 sobre 5.000, 2.500 sobre 1.700 e 1.500 sobre 1.700), na alternativa «mostrar o erro» (CT-CPV-006) e no estado final da tela; o CA2 pela comparação com o controle do dia; o conteúdo gravado pela soma na Emissão e no banco; a regressão pelos volumes pequenos e pela competência vizinha. Nenhuma pendência de regra de negócio ficou aberta para Produtos.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção mudar o comportamento só no caso medido e a lentidão reaparecer em outro volume (por exemplo, acima de 5.000 ou com mais de uma apólice pendente)</td><td>Média</td><td>Alto — o travamento volta em produção em outro porte</td><td>CT-CPV-001, 002 e 005 cobrem três pontos da escada medida; o exploratório varia a combinação. Achado em outro volume vira defeito ou achado com prova.</td></tr><tr><td>O Processar passar a terminar, mas gravar menos ou mais averbações que o arquivo</td><td>Baixa</td><td>Alto — fatura com averbação perdida ou duplicada</td><td>CT-CPV-004 confere a soma na Emissão e no banco (leitura) para cada carga.</td></tr><tr><td>Tempo de referência variar de um dia para outro (ambiente lento)</td><td>Média</td><td>Médio — veredito de «proporcional» injusto</td><td>O controle (CT-CPV-003) é medido no mesmo dia e no mesmo ambiente e repetido uma vez se destoar do esperado.</td></tr><tr><td>A correção trocar o travamento por uma mensagem genérica</td><td>Média</td><td>Médio — o card pede erro «legível»</td><td>CT-CPV-006 exige mensagem específica e nenhuma gravação parcial; mensagem sem orientação reprova.</td></tr><tr><td>Massa de pendentes emitida por engano entre os CTs (a condição do bug some)</td><td>Média</td><td>Médio — CT vira falso-aprovado por falta de pendente</td><td>Cada CT confere os pendentes na Emissão antes de processar; a limpeza só no fim.</td></tr><tr><td>Servidor de HML lento ou fora do ar na execução</td><td>Média</td><td>Médio</td><td>Pré-verificação antes do 1º CT, com host e hora registrados; ambiente fora = execução interrompida sem veredito e retomada quando voltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (24/12/2026) · Sustentação · Sustentação sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
