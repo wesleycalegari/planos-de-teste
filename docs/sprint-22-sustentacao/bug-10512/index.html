@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10512 · [Movidesk #520296] Processos do CITWEB (Faturamento, Internacional e Nacional) caem e precisam ser reiniciados diariamente</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10512 · Sustentação</span>
+    <h1>[Movidesk #520296] Processos do CITWEB (Faturamento, Internacional e Nacional) caem e precisam ser reiniciados diariamente</h1>
+    <div class="sub">CITWEB · Login e módulos Faturamento, Internacional e Nacional · conexões do banco · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (25/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">11</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">11</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 11 executados · 11 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>11 CTs</strong> (8×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 11, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 11}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Em produção, um cliente precisa reiniciar todo dia (às vezes mais de uma vez) os módulos Faturamento, Internacional e Nacional do CITWEB. Também aparece, no login, a tela «Oops! Something went wrong». Em 19/12 o time viu muitas conexões abertas e paradas no banco de dados. O card pede achar e corrigir a causa para os módulos não caírem mais, o login não dar erro e as conexões não se acumularem.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> No ambiente de testes (HML), quando a correção chegar: (1) entrar no sistema várias vezes e conferir que o login nunca mostra a tela de erro; (2) abrir os três módulos, usar cada um repetidas vezes e deixar rodando por um período, conferindo que nenhum para de responder; (3) contar as conexões abertas no banco antes e depois desses usos e conferir que o número volta ao patamar de antes, sem ir crescendo a cada rodada; (4) repetir em outro cliente e passar pelas telas principais para ver que nada piorou.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não testamos: o card está em desenvolvimento (sem correção no ambiente de testes). Os testes começam quando ele for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Se a correção funcionar, o cliente deixa de reiniciar os módulos todo dia e o login volta a entrar sem a tela de erro.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Só para ciência: a QA não testa em produção; o «Conferido em produção» e o «cliente avisado» do card ficam com o time técnico/Produtos. Em homologação a QA prova que o comportamento está correto e não piorou, mas a queda diária real só é confirmada vivendo alguns dias em produção.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — login (autenticação) e os módulos <b>Faturamento</b>, <b>Internacional</b> e <b>Nacional</b> (tiles da tela inicial), com o banco de dados do ambiente.</td></tr><tr><th>Card</th><td>BUG-10512 — «[Movidesk #520296] Processos do CITWEB (Faturamento, Internacional e Nacional) caem e precisam ser reiniciados diariamente» · board Sustentação (kanban, sem sprint) · estado <b>In Progress</b> na data deste plano.</td></tr><tr><th>Tasks</th><td>#10539 [QA] Plano de teste — BUG #10512 (este plano; fecha na entrega). O card não tem outras tarefas filhas nem comentários do desenvolvimento.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB, tenant do cliente do chamado e, no Grupo D, um segundo tenant. <b>Produção e staging não entram: N/A</b> (a QA não testa em produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 25/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>O cliente do chamado relata que os módulos <b>Faturamento, Internacional e Nacional</b> do CITWEB caem todo dia e precisam ser reiniciados à mão, às vezes mais de uma vez por dia, há cerca de 90 dias (chamado aberto em 11/12). Em 14/12 o login mostrou a tela «Oops! Something went wrong. An unexpected error occurred» no fluxo de autenticação e a tela de redirecionamento do módulo ficou carregando. Em 19/12, após reunião com o cliente, o time constatou <b>conexões em aberto no banco</b> do ambiente e recolheu logs. O card não traz passo a passo de tela e a causa ainda não foi definida; o card pede investigar e corrigir a causa raiz e verificar se afeta outros clientes.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — processos de Faturamento, Internacional e Nacional em execução ao longo do dia não caem e não exigem reinicialização manual</td><td><b>Produção é N/A para a QA.</b> Cobertura equivalente em HML: CT-PRC-003 · CT-PRC-004 · CT-PRC-005 · CT-PRC-010</td></tr><tr><td><b>CA2</b> — login do CITWEB conclui sem o erro «Oops! Something went wrong»</td><td>CT-PRC-001 · CT-PRC-002</td></tr><tr><td><b>CA3</b> — com os processos em execução, não há acúmulo de conexões em aberto no banco</td><td>CT-PRC-006 · CT-PRC-007 · CT-PRC-008 · CT-PRC-009 · CT-PRC-010</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PRC-011</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 25/12/2026</b> (registrado no card, comentário 3510066): sistema (CITWEB) e cliente pelas tags e título ✓ · Bug com contexto, comportamento atual e esperado, ambiente e frequência ✓ · três critérios de aceite com oráculo observável: a <b>tela</b> (login e módulos) e a <b>contagem somente leitura das sessões abertas do usuário da aplicação no banco do HML</b>, antes e depois de ciclos repetidos ✓ · Definition of Done pede «Validado em homologação» ✓ · como testar é decisão da QA (regra de fluxo 10, item 4). O passo a passo de tela marcado «[CONFIRMAR COM O TIME]» no card não impede o plano: cada CA vira CT próprio e independente. <b>Não é débito técnico</b> (há comportamento observável: login e módulos). <b>Não tem a tag DEFEITO</b> (incidente externo): segue o fluxo de Bug, com plano.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b> e não há nota de entrega do desenvolvimento. A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento. A causa/correção vem na nota de entrega do dev; não condiciona o teste.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Como medir «sem acúmulo de conexões»</b></td><td>Contagem somente leitura das sessões abertas do usuário da aplicação no banco do HML, com patamar de três leituras iniciais; critério escrito acima (regra de fluxo 10, item 4: como testar é da QA).</td></tr><tr><td><b>DI2</b></td><td><b>«Processos» do card</b></td><td>Interpretados como os módulos Faturamento, Internacional e Nacional (tiles do CITWEB), pelo relato de que o acesso e o redirecionamento do módulo ficam carregando; a nota de entrega do dev confirma ou corrige, sem condicionar o teste.</td></tr><tr><td><b>DI3</b></td><td><b>CA1 fala de produção</b></td><td>A QA prova o mesmo comportamento em HML; produção é N/A (A3).</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Login do CITWEB (autenticação): entrar repetidas vezes sem a tela «Oops! Something went wrong» (CA2).</li><li>Módulos Faturamento, Internacional e Nacional: abrir, consultar repetidamente e seguir respondendo ao longo de um período, sem reinício (CA1, em HML).</li><li>Contagem somente leitura das sessões abertas no banco do HML antes e depois dos ciclos (CA3).</li><li>Outro cliente e regressão das telas principais após o uso repetido.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A). O «Conferido em produção» e o «cliente avisado» do card são do time técnico/Produtos.</li><li><b>Causa técnica da queda e da conexão em aberto</b> — investigação do desenvolvimento; a QA valida o comportamento observável.</li><li>Emissão de fatura nova, escrita no banco e qualquer ação destrutiva: o plano só consulta.</li><li>Código, revisão de código e documentação técnica do desenvolvimento.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card em 25/12/2026 (nenhum CT executado por este plano):</b> os textos de tela e a massa abaixo são os do card e do mapa de navegação já validado (login por tenant, tela de tiles, menus por clique). Rótulos de menu de cada módulo e o limite de tolerância de sessões serão registrados na execução, com o texto exato da tela. <b>Critério de «sem acúmulo» fixado pela QA (item 4 da regra de fluxo 10):</b> três leituras do banco antes do uso definem o patamar inicial; depois de cada rodada de ciclos e 5 minutos sem uso, a contagem tem de voltar ao patamar inicial mais a variação normal observada nas três leituras iniciais; contagem que cresce de rodada em rodada = REPROVADO.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, tenant do cliente do chamado; endereço e usuário de QA no arquivo de ambiente do time (credenciais fora deste documento). Pré-verificação antes do 1º CT: servidor fora do ar ≠ CT reprovado. Usuário ou senha que não entra é massa: a QA renova/cria o acesso.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Ver o aviso acima: sem o card em Pronto para homologação/Em homologação a execução fica fora do ciclo (sem veredito).</li><li><b>Banco de HML (leitura)</b> — Acesso somente leitura ao banco do ambiente (VPN ligada; banco sem resposta = VPN desligada, a QA religa). A QA só <b>conta sessões abertas</b> do usuário da aplicação; não escreve no banco.</li><li><b>Usuário de QA</b> — Usuário próprio da QA com acesso aos três módulos (Faturamento, Internacional, Nacional); se faltar permissão, a QA cria/edita pela tela de usuários do tenant.</li><li><b>Massa</b> — Apólice nacional e apólice internacional existentes no tenant, consultadas pela tela de consulta de cada módulo; para Faturamento, um período já processado (consulta), sem emitir nada novo.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b>, repete os ciclos, lê o texto da página, captura a tela e imprime só veredito e caminho; script paralelo conta as sessões no banco a cada leitura. O Playwright MCP só para explorar. O único endereço digitado é o do login.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas desde o login, o texto da página quando houver erro e a tabela de leituras de sessões (hora, rodada, contagem).</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML do tenant), entrar com o usuário de QA e registrar a tela de tiles (Faturamento, Internacional, Nacional). Para repetir o login sem encerrar sessões existentes, usar um contexto de navegador novo a cada tentativa (sem usar «sair»).</li><li><b>NB — Módulos:</b> clicar no tile do módulo (abre nova aba) e registrar o menu superior carregado; módulo que fica «carregando» sem menu é falha.</li><li><b>NC — Ciclo de uso:</b> Nacional: menu de consulta de apólice, buscar a apólice da massa; Internacional: menu de consulta de apólice, buscar a apólice internacional; Faturamento: menu de consulta de fatura/fechamento, buscar o período já processado. Cada ciclo = abrir o módulo, executar a consulta e voltar à tela de tiles.</li><li><b>ND — Leitura de sessões:</b> contar (somente leitura) as sessões abertas do usuário da aplicação no banco do HML; registrar hora, rodada e contagem.</li><li><b>O1 — Oráculo de login:</b> a tela de tiles abre e a tela «Oops! Something went wrong» <b>não</b> aparece (texto exato do corpo da página registrado).</li><li><b>O2 — Oráculo dos módulos:</b> cada módulo abre com menu e responde à consulta sem tela de erro nem carregamento infinito, do primeiro ao último ciclo.</li><li><b>O3 — Oráculo de conexões:</b> a contagem de sessões volta ao patamar inicial após cada rodada (critério em «Lido do card»); crescimento rodada a rodada = REPROVADO.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice nacional (HML):</b> Uma apólice nacional ativa do tenant, escolhida pela tela de consulta e confirmada no banco antes do 1º CT; número registrado na execução.</li><li><b>Apólice internacional (HML):</b> Uma apólice internacional ativa do tenant, escolhida pela tela de consulta; número registrado na execução.</li><li><b>Período de faturamento:</b> Um mês já processado no Faturamento, usado só para consulta.</li><li><b>Segundo tenant (Grupo D):</b> Outro tenant de HML com os três módulos, com as mesmas massas consultadas pela tela do próprio tenant.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (login e módulos respondem; banco responde); confirmar o DoD (card em homologação) e registrar as três leituras iniciais de sessões.</li><li>Grupo A → B (CT-PRC-005, de longa duração, roda em paralelo aos CTs do grupo C) → C → D (exploratório por último, 15 a 30 minutos).</li><li>Cada CT faz login e navega por clique do início; as leituras de sessões entram no bloco do CT que as usa.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Login sem a tela de erro de autenticação (CA2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-001</span><span class="ct-title">Login do tenant do chamado conclui e abre a tela de tiles, sem a tela «Oops! Something went wrong»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — reprodução do chamado em HML</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; usuário de QA válido no tenant do chamado.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Ler o corpo da página após o login e registrar o texto exato.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela de tiles abre com os módulos Faturamento, Internacional e Nacional (O1). A tela «Oops! Something went wrong» ou qualquer erro de autenticação é REPROVADO. Evidência: capturas desde o login e o texto do corpo da página.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-002</span><span class="ct-title">Login repetido: 20 entradas seguidas em contextos de navegador novos, nenhuma com erro de autenticação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — repetição</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Igual ao CT-PRC-001; intervalo de 30 s entre as entradas.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Repetir 20 vezes: Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar, por tentativa, hora e resultado (tiles abriu / texto do erro); ao final, registrar de novo a leitura de sessões (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As 20 entradas chegam à tela de tiles, sem «Oops! Something went wrong» (O1) e sem que a contagem de sessões do final fuja do critério O3. Uma única falha é REPROVADO, com hora e texto exato. Evidência: tabela das 20 tentativas e captura da primeira e da última.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-002"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo B — Módulos Faturamento, Internacional e Nacional abrem e seguem respondendo, sem reinício (CA1)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-003</span><span class="ct-title">Os três módulos abrem pelo tile, com menu carregado, sem tela de erro nem carregamento infinito</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; usuário de QA com acesso aos três módulos.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Clicar no tile <b>Faturamento</b>; registrar o menu superior (NB); voltar à tela de tiles.</li><li>Repetir para <b>Internacional</b> e <b>Nacional</b>; registrar o tempo até o menu aparecer em cada um.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada módulo abre com o menu carregado em até 30 s e sem tela de erro (O2). Módulo que fica «carregando» ou mostra erro é REPROVADO, citado pelo nome. Evidência: uma captura por módulo, desde o login.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-004</span><span class="ct-title">Ciclos repetidos de uso (30 por módulo): cada consulta responde do primeiro ao último ciclo</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — repetição</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Massa de apólice nacional, apólice internacional e período de faturamento (ver Massa).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Executar 30 ciclos em cada módulo (NC): abrir o módulo pelo tile, consultar a massa, registrar a resposta e voltar à tela de tiles.</li><li>Registrar por ciclo hora e resultado; após o último ciclo e 5 min sem uso, registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os 90 ciclos respondem a consulta com o dado esperado, sem erro e sem lentidão progressiva (tempo do ciclo 30 não passa de 2× o do ciclo 1) (O2). Falha em qualquer ciclo é REPROVADO, com módulo, ciclo e texto exato. Evidência: tabela de ciclos e capturas do primeiro e do último de cada módulo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-005</span><span class="ct-title">Período prolongado: os três módulos seguem respondendo por 4 horas, com um ciclo de uso a cada 10 minutos, sem reinício</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — estabilidade ao longo do tempo</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; nenhum reinício dos módulos durante a janela (se houver deploy no ambiente na janela, reiniciar a contagem e registrar).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>A cada 10 min, durante 4 h, executar um ciclo (NC) em cada módulo e registrar hora e resultado.</li><li>Ao final, registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Os 24 ciclos de cada módulo respondem sem erro e sem necessidade de reiniciar nada (O2). Qualquer módulo que pare de responder dentro da janela é REPROVADO, com hora da primeira falha. Evidência: tabela de 24 ciclos por módulo e captura do último.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-005"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo C — Conexões abertas no banco não se acumulam (CA3)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-006</span><span class="ct-title">Conexões abertas voltam ao patamar inicial depois de uma rodada de uso dos três módulos</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — oráculo de banco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Banco do HML acessível em leitura (VPN); três leituras iniciais com 1 min de intervalo definem o patamar.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar as 3 leituras iniciais de sessões (ND).</li><li>Executar 10 ciclos em cada módulo (NC).</li><li>Esperar 5 min sem uso e registrar a leitura de sessões (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A contagem final é menor ou igual ao patamar inicial mais a variação das três leituras iniciais (O3). Contagem maior é REPROVADO. Evidência: tabela de leituras (hora, momento, contagem) e captura da última tela de ciclo.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-007</span><span class="ct-title">Sem crescimento de rodada em rodada: três rodadas de 10 ciclos, com leitura ao final de cada uma</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — tendência</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Igual ao CT-PRC-006; executar em seguida a ele, sem reiniciar nada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Executar 3 rodadas; em cada rodada, 10 ciclos por módulo (NC), 5 min sem uso e leitura de sessões (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As contagens das rodadas 2 e 3 não passam da rodada 1 mais a variação normal (O3). Contagem que sobe a cada rodada é REPROVADO — é o vazamento do card. Evidência: tabela das 3 rodadas e gráfico simples das leituras.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-008</span><span class="ct-title">Caminho de erro não deixa conexão pendurada: busca sem resultado e navegação interrompida</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (CA3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar; leituras iniciais registradas.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Em cada módulo, 10 vezes: consultar um número inexistente; iniciar uma consulta e fechar a aba antes da resposta; abrir o módulo e voltar sem consultar.</li><li>Esperar 5 min e registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A contagem volta ao patamar inicial (O3). Crescimento causado só por caminhos de erro é REPROVADO, com o caminho que cresce. Evidência: tabela de leituras por caminho e capturas das mensagens exibidas.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-009</span><span class="ct-title">Processamento automático em segundo plano: conexões voltam ao patamar depois de um intervalo do serviço</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA3) — processo em segundo plano</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Serviço de processamento automático do ambiente ativo (intervalo de cerca de 60 min); leituras iniciais registradas.</li></ul>
+      <h4>Passos</h4><ol><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Aguardar dois intervalos do serviço automático sem usar a tela e registrar a leitura de sessões depois de cada um (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As leituras após cada intervalo ficam dentro do patamar inicial (O3). Crescimento a cada intervalo é REPROVADO. Se o serviço não executar em HML na janela, registrar o horário esperado e a ausência (sem veredito para este CT).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-009"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo D — Outro cliente, regressão e exploratório (CA1, CA3 e NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-010</span><span class="ct-title">Outro cliente: login, ciclos de uso e contagem de sessões no segundo tenant</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão (CA1, CA3) — outro tenant</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Segundo tenant de HML com os três módulos; leituras iniciais registradas nele.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do outro tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li><li>Executar 10 ciclos em cada módulo (NC), esperar 5 min e registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Login sem erro, ciclos sem falha e contagem no patamar inicial (O1, O2, O3): a correção não afeta outro cliente. Se o outro tenant apresentar o problema, registrar como o mesmo defeito em outro cliente (o card pede essa verificação).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-PRC-011</span><span class="ct-title">Exploratório (15 a 30 minutos) guiado por risco</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML do tenant) — único endereço digitado —, entrar com o usuário de QA e registrar a tela de tiles (NA).</li><li>Explorar: abrir o mesmo módulo em duas abas; trocar de módulo sem voltar aos tiles; deixar a sessão ociosa e voltar; usar o botão «voltar» do navegador; abrir telas de relatório pesadas e cancelar.</li><li>Conferir cada resposta da tela e, ao final, registrar a leitura de sessões abertas no banco (hora e contagem) (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem tela de erro, sem módulo preso e sem crescimento de sessões. Achado novo gera defeito (ou Bug pré-existente, conforme prova); sem ocorrências, registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-PRC-011"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — processos de Faturamento, Internacional e Nacional em execução não caem nem exigem reinício (produção N/A)</td><td>CT-PRC-003 · CT-PRC-004 · CT-PRC-005 · CT-PRC-010</td><td>Pendente</td></tr><tr><td>CA2 — login conclui sem o erro «Oops! Something went wrong»</td><td>CT-PRC-001 · CT-PRC-002</td><td>Pendente</td></tr><tr><td>CA3 — sem acúmulo de conexões em aberto no banco com os processos em execução</td><td>CT-PRC-006 · CT-PRC-007 · CT-PRC-008 · CT-PRC-009 · CT-PRC-010</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-PRC-011</td><td>Pendente</td></tr><tr><td>DoD «Conferido em produção» e «cliente avisado» · causa técnica</td><td>— sem CT: é do time técnico/Produtos; produção e staging são N/A para a QA</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 (produção, N/A) tem cobertura equivalente em HML pela abertura, repetição e duração dos três módulos; o CA2 pelo login único e repetido; o CA3 pela contagem de sessões antes e depois, por rodada, por caminho de erro e por serviço automático; o outro cliente e o exploratório fecham a regressão.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>O problema só aparece em produção (carga, volume, tempo de vida do processo)</td><td>Média</td><td>Alto</td><td>Os CTs 004, 005 e 007 forçam repetição e duração; aprovação em HML prova ausência de piora e de acúmulo, e o resíduo fica registrado no resultado.</td></tr><tr><td>Banco sem resposta (VPN desligada) impede as leituras de sessões</td><td>Média</td><td>Alto</td><td>A QA religa a VPN pelo robô de conexão e segue; só fica pendente se o robô falhar, citando a mensagem.</td></tr><tr><td>Variação normal de sessões confunde o critério de patamar</td><td>Baixa</td><td>Médio</td><td>Três leituras iniciais definem a variação; o critério fica escrito no resultado.</td></tr><tr><td>Deploy no ambiente durante o CT de 4 horas reinicia o módulo</td><td>Média</td><td>Médio</td><td>Registrar o deploy e reiniciar a contagem da janela.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (25/12/2026) · Sustentação · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
