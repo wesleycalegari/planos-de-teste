@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-8633 · [CITNET · AIG] Importação Definitiva exibe a confirmação de garantia como erro técnico</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-8633 · Sustentação · Sprint 22</span>
+    <h1>[CITNET · AIG] Importação Definitiva exibe a confirmação de garantia como erro técnico</h1>
+    <div class="sub">CITNET (AIG) · Averbações › Importação › Definitiva · Board Sustentação · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (29/12/2026) — Bug: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">8</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">8</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">5/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 8 executados · 8 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>8 CTs</strong> (5×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 8, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 8}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No CITNET da AIG, na tela de Averbação de Importação Definitiva, quando o usuário escolhe uma garantia diferente da garantia da Importação Provisória vinculada e clica em Gravar, o sistema deveria perguntar «Sim ou Não?». Hoje aparece uma mensagem de erro («Erro no processamento!») com texto técnico, e só dá para fechar: o usuário não consegue confirmar e não conclui a averbação.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos conferir que: (1) com garantia diferente, aparece uma pergunta clara, em português, com os botões Sim e Não e sem texto técnico; (2) ao clicar Sim, a averbação é gravada com a garantia escolhida; (3) ao clicar Não, nada é gravado e o registro fica como estava; (4) com a mesma garantia da provisória, grava direto, sem pergunta; (5) os demais avisos Sim/Não da tela e as mensagens de erro de verdade continuam como antes; (6) o teste automático IMPDE-04 do Voidr passa sem ser alterado.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está no início do fluxo e a correção ainda não está no ambiente de testes. Os testes começam assim que o card for liberado para homologação.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> O usuário da AIG volta a conseguir decidir (confirmar ou cancelar) quando muda a garantia na Importação Definitiva e passa a concluir a averbação sem ver mensagem técnica.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Bug: Produtos não aprova o plano; todos os resultados esperados vêm do próprio card (critérios de aceite) e do comportamento já existente da tela.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET</b> (tenant <b>AIG</b>) — Averbações › Importação › <b>Definitiva</b> («Cadastro de Averbações de Importação»), ramo de importação (internacional).</td></tr><tr><th>Card</th><td>BUG-8633 — «[ CITNET - AIG ] Importação Definitiva exibe confirmação de garantia como erro técnico» · origem: registro do Voidr (execução EXEC-001831, caso IMPDE-04 / CIT-132) · estado na publicação do plano: <i>New</i>; na execução: <b>Em homologação</b>.</td></tr><tr><th>Tasks</th><td>#10588 [QA] Plano de teste — BUG #8633 (este plano; fecha na entrega). O card não tem outras tarefas filhas.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> do board Sustentação: sem Gate 2 — Produtos não aprova o plano. Plano publicado liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITNET, tenant AIG. Produção e staging não entram: N/A.</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 29/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No CITNET da AIG, ao gravar uma Importação Definitiva com <b>garantia diferente da garantia da Importação Provisória</b> vinculada, a confirmação prevista pela regra de negócio é exibida como erro: modal «<b>Erro no processamento!</b>» com identificador interno e o valor <code>null</code> no texto, somente com o botão Fechar. A gravação não é concluída e o usuário não pode exercer a escolha (confirmar ou cancelar).</p><p><b>Comportamento esperado (card):</b> a divergência de garantia abre uma confirmação funcional, legível, com as opções <b>Sim</b> e <b>Não</b>; ao confirmar a gravação prossegue; ao cancelar o registro permanece sem alterações.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — no AIG HML, a divergência de garantia abre um diálogo legível com as opções Sim e Não</td><td>CT-IMD-001</td></tr><tr><td><b>CA2</b> — confirmar permite concluir a gravação; cancelar mantém o registro sem alterações</td><td>CT-IMD-002 · CT-IMD-003</td></tr><tr><td><b>CA3</b> — nenhum identificador interno, delimitador técnico ou valor <code>null</code> é exibido ao usuário</td><td>CT-IMD-001 · CT-IMD-002 · CT-IMD-003 · CT-IMD-006</td></tr><tr><td><b>CA4</b> — o caso IMPDE-04 (CIT-132) conclui as variações previstas sem alteração do teste</td><td>CT-IMD-004</td></tr><tr><td>Regressão (garantia igual, demais avisos Sim/Não, erro de validação genuíno)</td><td>CT-IMD-005 · CT-IMD-006 · CT-IMD-007</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-IMD-008</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 29/12/2026:</b> sistema e seguradora pelas tags do card (CITNET · tenant AIG · ambiente HML) ✓ · Bug com contexto, ambiente, passos para reproduzir, comportamento observado, comportamento esperado, impacto e evidência (execução do Voidr) ✓ · critérios de aceite testáveis, com oráculo de tela: texto e botões do diálogo, mensagem de sucesso e registro gravado (ou não) na consulta ✓ · ramo: importação internacional, derivável da tela «Importação Definitiva» ✓ · descrição, critérios de aceite, vínculos e comentários lidos (o card não tem tarefas filhas; os comentários são notas do Voidr sobre a triagem e a abertura da correção). Relato de correção não é oráculo: a QA refaz o cenário na tela.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>New</b> e a correção ainda não está no ambiente. A execução só começa com o card em <b>Pronto para homologação</b> ou <b>Em homologação</b>. Plano publicado não confirma que a correção esteja no ar; o que estiver no HML é o que se testa: se a falha do relato persistir, o CT-IMD-001 reprova.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Oráculo</b></td><td>O comportamento esperado é o do próprio card (critérios de aceite: diálogo legível com Sim e Não; Sim conclui; Não mantém; sem texto técnico). Nada a perguntar a Produtos.</td></tr><tr><td><b>DI2</b></td><td><b>Texto da pergunta</b></td><td>O card não fixa o texto da pergunta. A QA não inventa texto: lê o da tela e confere que é legível, em português e sem termo técnico (CA1 e CA3). Divergência de texto só é defeito se contrariar esses critérios.</td></tr><tr><td><b>DI3</b></td><td><b>Massa</b></td><td>As provisórias são criadas pela tela, uma por CT que grava; apólice e filial confirmadas na execução. Aprovação não depende de dado do cliente.</td></tr><tr><td><b>DI4</b></td><td><b>Caso automático</b></td><td>O IMPDE-04 não é editado (CA4). O resultado dele complementa, mas não substitui, a conferência em tela (CT-IMD-001 a 003).</td></tr><tr><td><b>DI5</b></td><td><b>Login e senha</b></td><td>Qualquer falta ou recusa de credencial do tenant é massa: a QA cria/edita usuário do tenant e segue (regra 13), sem esperar o dev.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Confirmação de garantia diferente da provisória na Averbação de Importação Definitiva do CITNET (AIG): texto, botões Sim/Não, efeito de cada opção e ausência de texto técnico.</li><li>Caso automático IMPDE-04 (CIT-132) do Voidr e suas variações.</li><li>Regressão da mesma tela: garantia igual, outros avisos Sim/Não e erros de validação genuínos.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li>Importação Provisória, exportação e demais telas de averbação (só como massa).</li><li>Outros tenants: o card e os critérios de aceite são do AIG HML.</li><li>Cálculo de prêmio e emissão de certificado após a gravação.</li><li>Produção e staging (a QA não testa lá).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Origem das informações:</b> o cenário, as mensagens e os critérios vêm do card (execução do Voidr de 09/09/2026). O mapeamento da tela de Importação do AIG HML (campos Filial, Apólice/Subgrupo, Provisória, Origem/Destino, datas, Garantia, Mercadoria, botão Gravar e o modal Sim/Não) foi feito em novembro/2026; os <b>rótulos do menu e os dados de massa são confirmados na execução</b> e o que for lido (provisória usada, garantias, números gerados, texto exato da pergunta) entra no resultado de cada CT. O texto exato da pergunta de garantia vem da própria tela e não é presumido aqui.</div>
+  <ul><li><b>Correção no ar (DoD do dev)</b> — card em Pronto para homologação / Em homologação.</li><li><b>Perfil e acesso</b> — usuário interno de QA do tenant AIG no CITNET. Falta de usuário ou senha é massa: a QA cria/edita o usuário do tenant (regra 13) e segue, sem tratar como bloqueio.</li><li><b>Navegação</b> — somente por clique; o único endereço digitado é o do login. Evidência desde o login até o fim de cada cenário.</li><li><b>Evidência</b> — anexo por CT no card (nunca neste documento); CNPJ/CPF mascarados nos prints.</li><li><b>Referência do caso automático</b> — plataforma do Voidr: caso IMPDE-04 (CIT-132), execução de referência EXEC-001831 (falha de 09/09/2026).</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1)</h3>
+  <ol><li><b>NA — CITNET:</b> tela de login (único endereço digitado) → entrar com o usuário interno de QA do tenant AIG → menu superior <b>Averbações</b> → <b>Importação</b> → <b>Definitiva</b> (título «Cadastro de Averbações de Importação»); caminho exato dos submenus confirmado na execução.</li><li><b>NB — Campos da tela:</b> Filial · Apólice/Subgrupo · Provisória (número + combo) · Origem/Destino (com complemento) · Data de Saída · Data de Chegada · Data do Movimento · <b>Garantia</b> · Mercadoria (lupa) · Peso(K) · Embalagem (lupa) · Marcas · botão <b>Gravar</b>.</li><li><b>NC — Massa da Importação Provisória:</b> criada pela tela em Averbações › Importação › Provisória (uma provisória por CT que grava), registrando número da provisória e a garantia escolhida nela.</li><li><b>O1 — Oráculo (tela):</b> texto exato e botões do diálogo; mensagem «Gravação efetuada com sucesso!» e número da averbação; consulta de Importação Definitiva mostrando (ou não) o registro, com a garantia gravada.</li><li><b>O2 — Oráculo do caso automático:</b> resultado do IMPDE-04 na plataforma do Voidr (todas as variações previstas concluídas, teste não alterado), conferido também na tela.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice e subgrupo:</b> apólice 333, subgrupo 1 de importação, vista na tela de Importação do AIG HML em 16/11/2026; confirmar na execução e registrar apólice, subgrupo e filial.</li><li><b>Provisórias:</b> criar pela tela (Averbações › Importação › Provisória) <b>3 provisórias</b> válidas e com saldo — uma para o CT-IMD-002 (Sim), uma para o CT-IMD-003 (Não) e uma para o CT-IMD-005 (garantia igual); registrar número e garantia de cada uma.</li><li><b>Garantias:</b> para cada provisória, na Definitiva escolher uma garantia <b>diferente</b> da dela (e, no CT-IMD-005, a <b>mesma</b>); registrar os dois valores do combo Garantia.</li><li><b>Aviso Sim/Não de outro tipo (CT-IMD-006):</b> massa que provoque outro aviso Sim/Não do mesmo Gravar (ex.: faturamento no mês/ano da data do movimento, trânsito/transbordo ou idade do navio) — a QA escolhe o que a tela permitir e registra qual.</li><li><b>Erro de validação genuíno (CT-IMD-007):</b> campo obrigatório vazio ou valor inválido na própria Definitiva (ex.: sem mercadoria ou sem data); registrar o campo.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Confirmar a correção no ar e criar as provisórias de massa (NC).</li><li>CT-IMD-001 (só lê o diálogo; cancelar no final com Não ou Fechar) e CT-IMD-005, CT-IMD-006, CT-IMD-007 (regressão).</li><li>CT-IMD-002 e CT-IMD-003 (gravam), cada um com a sua provisória.</li><li>CT-IMD-004 (caso automático do Voidr) e, por último, o exploratório CT-IMD-008.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Garantia diferente da provisória: a confirmação aparece como pergunta legível (Sim / Não)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-001</span><span class="ct-title">Garantia diferente da provisória + Gravar: aparece uma confirmação legível com Sim e Não, sem «Erro no processamento!», sem identificador interno e sem null</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA3) — reprodução do cenário do card</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Provisória de massa (NC) com garantia G1 registrada. Usuário do tenant AIG.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Selecionar a Filial e a Apólice/Subgrupo da massa (apólice 333 / subgrupo 1), informar o número da <b>Provisória</b> da massa e carregá-la; preencher Origem/Destino, Data de Saída, Data de Chegada, Mercadoria (lupa), Peso(K), Embalagem (lupa) e Marcas com valores concretos e registrá-los.</li><li>No combo <b>Garantia</b>, escolher uma garantia G2 diferente da G1 da provisória e registrar G1 e G2; capturar a tela preenchida.</li><li>Clicar em <b>Gravar</b> e capturar imediatamente o diálogo; registrar o <b>texto exato</b> e os botões oferecidos.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Abre um diálogo de confirmação em português, com a pergunta sobre a garantia diferente da provisória e os botões <b>Sim</b> e <b>Não</b>. O título «Erro no processamento!», qualquer identificador interno, delimitador técnico ou o valor <code>null</code> <b>não aparecem</b>. Se aparecer erro (como no relato) ou faltar Sim ou Não = REPROVADO. Ao terminar, cancelar com Não para não gravar.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-002</span><span class="ct-title">Confirmar com Sim: a averbação é gravada com a garantia escolhida e a tela mostra a mensagem de sucesso</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — grava; massa própria</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Segunda provisória de massa (NC) com garantia G1; anotar o saldo da provisória antes.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Selecionar a Filial e a Apólice/Subgrupo da massa (apólice 333 / subgrupo 1), informar o número da <b>Provisória</b> da massa e carregá-la; preencher Origem/Destino, Data de Saída, Data de Chegada, Mercadoria (lupa), Peso(K), Embalagem (lupa) e Marcas com valores concretos e registrá-los.</li><li>Escolher a garantia G2 (diferente de G1) e clicar em Gravar; ao abrir o diálogo, registrar o texto e clicar em <b>Sim</b>.</li><li>Registrar a mensagem final e o número da averbação gerada.</li><li>Consultar a averbação gravada (consulta de Importação Definitiva, por clique) e ler a garantia gravada e o vínculo com a provisória.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Ao clicar em Sim, a gravação prossegue sem reabrir o mesmo diálogo, a tela mostra «Gravação efetuada com sucesso!» e o número da averbação, e a consulta traz o registro com a garantia <b>G2</b> escolhida, vinculado à provisória. Nenhum texto técnico ou null em momento algum. Erro ao confirmar, diálogo repetido em laço, ou garantia gravada diferente da escolhida = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-003</span><span class="ct-title">Cancelar com Não: nada é gravado, o registro permanece sem alterações e a tela continua utilizável</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA2) — contraprova do Não</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Terceira provisória de massa (NC) com garantia G1; anotar o saldo e o histórico de averbações da provisória antes.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Selecionar a Filial e a Apólice/Subgrupo da massa (apólice 333 / subgrupo 1), informar o número da <b>Provisória</b> da massa e carregá-la; preencher Origem/Destino, Data de Saída, Data de Chegada, Mercadoria (lupa), Peso(K), Embalagem (lupa) e Marcas com valores concretos e registrá-los.</li><li>Escolher a garantia G2 (diferente de G1) e clicar em Gravar; no diálogo, clicar em <b>Não</b>.</li><li>Conferir que o diálogo fecha, que a tela permanece com os campos preenchidos e sem mensagem de erro, e que nenhuma mensagem de sucesso aparece.</li><li>Consultar a Importação Definitiva e a provisória: conferir que <b>não</b> há averbação nova e que o saldo da provisória é o de antes.</li><li>Voltar à tela e clicar em Gravar de novo: o diálogo de confirmação reabre (a escolha do Não não ficou «lembrada» como Sim).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Não grava nada: sem averbação nova, saldo da provisória igual ao de antes e nenhuma mensagem de sucesso. A tela continua com os dados e um novo Gravar reabre a pergunta. Qualquer gravação após o Não, mensagem técnica ou tela travada = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Caso automático IMPDE-04 do Voidr, sem alterar o teste</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-004</span><span class="ct-title">Caso IMPDE-04 (CIT-132) do Voidr: as variações previstas concluem sem alterar o teste</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressivo automatizado (CA4)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Caso IMPDE-04 disponível na plataforma do Voidr para o ambiente AIG HML; <b>o teste não pode ser editado</b>. Execução de referência com falha: EXEC-001831.</li></ul>
+      <h4>Passos</h4><ol><li>Disparar o caso IMPDE-04 (CIT-132) na plataforma, ambiente AIG HML, sem modificar o teste; registrar o identificador da execução.</li><li>Ao fim, ler o resultado de cada variação do caso (a que usa garantia diferente e as demais) e o status final.</li><li>Abrir o quadro/gravação do passo da garantia e conferir que o diálogo exibido é de confirmação com Sim (e não de erro); anexar ao CT.</li><li>Se a execução falhar por outro motivo (ambiente, massa), registrar o motivo exato, conferir a tela à mão e decidir pelo CT-IMD-001 a 003.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A execução termina <b>aprovada em todas as variações previstas</b>, com o teste igual ao da execução EXEC-001831 e o diálogo de confirmação com Sim visível no quadro. Falha na variação de garantia diferente, ou aprovação só depois de mudar o teste = REPROVADO. Falha de ambiente é execução interrompida, nunca aprovação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-004"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Regressão: sem confirmação indevida e demais avisos e erros da tela intactos</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-005</span><span class="ct-title">Garantia IGUAL à da provisória: grava direto, sem pergunta de confirmação</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — caminho feliz anterior</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Provisória de massa própria (NC) com garantia G1 (quarta provisória, se a primeira já foi usada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Selecionar a Filial e a Apólice/Subgrupo da massa (apólice 333 / subgrupo 1), informar o número da <b>Provisória</b> da massa e carregá-la; preencher Origem/Destino, Data de Saída, Data de Chegada, Mercadoria (lupa), Peso(K), Embalagem (lupa) e Marcas com valores concretos e registrá-los.</li><li>Manter no combo Garantia a <b>mesma</b> garantia G1 da provisória e clicar em Gravar; registrar tudo o que aparecer.</li><li>Consultar a averbação gravada e ler a garantia.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Grava direto: mensagem «Gravação efetuada com sucesso!» e número da averbação, <b>sem</b> o diálogo de garantia diferente e sem erro. A consulta mostra a garantia G1. Aparecer a pergunta de garantia com garantia igual, ou erro = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-006</span><span class="ct-title">Outros avisos Sim/Não do mesmo Gravar continuam legíveis e funcionais (Sim prossegue, Não cancela) — sem texto técnico</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — mesma família de confirmações</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Massa que provoque outro aviso Sim/Não (ver «Massa»); a QA registra qual aviso conseguiu provocar. Se a tela não permitir provocar nenhum, registrar N/A com o motivo.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Selecionar a Filial e a Apólice/Subgrupo da massa (apólice 333 / subgrupo 1), informar o número da <b>Provisória</b> da massa e carregá-la; preencher Origem/Destino, Data de Saída, Data de Chegada, Mercadoria (lupa), Peso(K), Embalagem (lupa) e Marcas com valores concretos e registrá-los.</li><li>Preencher os dados que provocam o outro aviso e clicar em Gravar; registrar o texto exato do diálogo.</li><li>Clicar em Não: nada grava. Repetir e clicar em Sim: a gravação prossegue.</li><li>Conferir em ambos os casos que não aparece identificador interno nem null.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O aviso aparece como diálogo legível com Sim e Não; Não cancela sem gravar e Sim prossegue e grava. Sem texto técnico. Um aviso que passe a aparecer como erro ou com texto técnico depois da correção = REPROVADO (regressão causada pela mudança).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-007</span><span class="ct-title">Erro de validação genuíno continua aparecendo como erro, com a mensagem correta (a correção não transformou erro em confirmação)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo — contraprova</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção no ar. Provisória de massa; dado inválido escolhido pela QA (ver «Massa»).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Preencher a tela deixando <b>um</b> campo obrigatório vazio ou com valor inválido (registrar qual) e clicar em Gravar.</li><li>Registrar o texto exato da mensagem e conferir que nada foi gravado na consulta.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A tela mostra a mensagem de validação do campo (como antes da correção), sem diálogo Sim/Não e sem gravar. Erro de validação virando pergunta de confirmação, ou gravando mesmo assim = REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-007"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-IMD-008</span><span class="ct-title">Exploratório (15–30 min): variações da Definitiva em torno da garantia — sem gravar além da massa própria</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11) — guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Depois dos CTs formais; somente em massa própria da QA.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITNET — único endereço digitado —, entrar com o usuário interno de QA do tenant AIG e registrar a versão exibida.</li><li>Clicar em Averbações › Importação › Definitiva e confirmar o título «Cadastro de Averbações de Importação».</li><li>Variar: trocar a garantia mais de uma vez antes do Gravar; clicar em Gravar duas vezes seguidas; Sim seguido de novo Gravar na mesma tela; fechar o diálogo pelo X ou pela tecla Esc; ampliar/reduzir a janela.</li><li>Provisória sem saldo ou já usada com garantia diferente; registrar qualquer comportamento inesperado (texto técnico, tela travada, gravação duplicada).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem ocorrências: comentar no card «Exploratório executado [data HML]. Sem ocorrências.». Se houver, cada achado vira defeito do card (se causado pela mudança) ou Bug pré-existente no board da Sustentação (com prova da QA), conforme a regra do time.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Bug: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-IMD-008"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — diálogo legível com Sim e Não para garantia divergente</td><td>CT-IMD-001</td><td>Pendente</td></tr><tr><td>CA2 — Sim conclui a gravação; Não mantém o registro sem alterações</td><td>CT-IMD-002 · CT-IMD-003</td><td>Pendente</td></tr><tr><td>CA3 — nenhum identificador interno, delimitador técnico ou null exibido</td><td>CT-IMD-001 · CT-IMD-002 · CT-IMD-003 · CT-IMD-006</td><td>Pendente</td></tr><tr><td>CA4 — IMPDE-04 (CIT-132) conclui as variações sem alterar o teste</td><td>CT-IMD-004</td><td>Pendente</td></tr><tr><td>Regressão: garantia igual, outros avisos Sim/Não, erro de validação genuíno</td><td>CT-IMD-005 · CT-IMD-006 · CT-IMD-007</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11)</td><td>CT-IMD-008</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 4 critérios de aceite do card mapeados a CTs (100%) com oráculo de tela (diálogo, mensagem de sucesso, consulta do registro) e do caso automático; 8 CTs (5 P1, 2 P2, 1 P3); gravam apenas o CT-IMD-002 e o CT-IMD-005 (e eventualmente o Sim do CT-IMD-006), sempre em massa própria da QA. Produção e staging: N/A.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção ainda não está no ambiente quando o card chegar a homologação</td><td>Média</td><td>Alto</td><td>Pré-condição de execução: a regra é testar o que está no HML; se a falha persistir, o CT-IMD-001 reprova.</td></tr><tr><td>A mesma falha afetar outros avisos Sim/Não da tela (a correção cobrir só o aviso de garantia)</td><td>Média</td><td>Alto</td><td>CT-IMD-006 provoca outro aviso Sim/Não do mesmo Gravar e confere o texto e os botões.</td></tr><tr><td>Provisória sem saldo ou já consumida atrapalhar a repetição dos CTs</td><td>Média</td><td>Médio</td><td>Uma provisória nova por CT que grava; registrar número e garantia.</td></tr><tr><td>Caso automático falhar por ambiente, e não por produto</td><td>Baixa</td><td>Médio</td><td>Falha de ambiente = execução interrompida (registrada com host e hora), nunca aprovação; a decisão vem dos CTs de tela.</td></tr><tr><td>Texto exato da pergunta de garantia não estar descrito no card</td><td>Alta</td><td>Baixo</td><td>O oráculo é funcional (legível, em português, Sim/Não, sem termo técnico); o texto lido na tela é registrado no resultado.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (29/12/2026) · Sprint 22 · Bug sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
