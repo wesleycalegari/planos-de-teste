@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-8270 · [CITWEB - Suhai] Apólice pode ser salva sem taxa básica aplicável; a recusa só aparece ao gravar a averbação (validação tardia)</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-8270 · Sustentação</span>
+    <h1>[CITWEB - Suhai] Apólice pode ser salva sem taxa básica aplicável; a recusa só aparece ao gravar a averbação (validação tardia)</h1>
+    <div class="sub">CITWEB · Apólice Transporte Nacional · Tabelas › Taxas · Averbação · validação de taxa básica · Ambiente: HML · Autor QA: Wesley Moreira · versão 1.0 (29/12/2026) — Sustentação: sem aprovação de Produtos; plano liberado para execução e nenhum CT executado (execução assim que o card estiver em homologação)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">7</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">7</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/3/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 7 executados · 7 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>7 CTs</strong> (3×P1 · 3×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 7, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 7}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Hoje o sistema deixa criar e salvar uma apólice de Transporte Nacional mesmo quando não existe taxa básica cadastrada para a combinação escolhida (cobertura, tipo de transporte, mercadoria e embalagem). O usuário só descobre o problema no último passo, ao gravar a averbação, quando aparece «Taxa Básica não cadastrada». O card pede que a validação aconteça <b>na criação da apólice</b> ou, no mínimo, que o sistema <b>avise naquele momento</b> que não há taxa para essa combinação.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> No ambiente de testes (HML) vamos refazer o caminho do problema: salvar uma apólice com combinação sem taxa e conferir se o sistema bloqueia ou avisa na hora; conferir que a averbação dessa combinação continua sendo recusada com a mesma mensagem; conferir que combinações com taxa cadastrada continuam salvando e averbando sem aviso; e olhar outras combinações e modais.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nenhum teste: o card está em desenvolvimento (In Progress) e a correção ainda não foi liberada para homologação. Os testes começam quando o card estiver em «Pronto para homologação».</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quem cadastra uma apólice (por exemplo, na entrada de um cliente novo) passa a saber na hora que falta cadastrar a taxa, em vez de montar a apólice e a averbação inteiras para só então receber a recusa.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Bug da Sustentação: Produtos não aprova o plano. O critério do card aceita «bloquear <b>ou</b> avisar» na criação da apólice; os dois resultados são aceitos no plano (decisão DI3).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — <b>Nacional › Cadastros › Apólice</b> (Transporte Nacional), <b>Tabelas › Taxas</b> e <b>Averbação</b> do mesmo ramo.</td></tr><tr><th>Card</th><td>BUG-8270 — «[CITWEB - Suhai] Apólice pode ser salva sem taxa básica aplicável; a recusa só aparece ao gravar a averbação (validação tardia)» · board Sustentação (kanban, sem sprint) · estado <b>In Progress</b> · tags citweb, tenant Suhai, importado do Voidr (DEF-24) · build de origem do relato registrado no card.</td></tr><tr><th>Tasks</th><td>#10586 [QA] Plano de teste — BUG #8270 (este plano; fecha na entrega). Tarefa de desenvolvimento «Análise e desenvolvimento» (#10561) é do dev.</td></tr><tr><th>Fluxo</th><td>Card do tipo <b>Bug</b> no board <b>Sustentação</b>: Produtos não aprova o plano (sem Gate 1 nem Gate 2). Plano publicado e liberado para execução (EXEC-PRONTO); a execução começa quando o card estiver em homologação e a correção estiver no ar.</td></tr><tr><th>Ambiente</th><td>HML do CITWEB — tenant da <b>Suhai</b> (onde o problema foi reproduzido). <b>Produção e staging: N/A</b> (a QA não testa em produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 29/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No cadastro de uma apólice de Transporte Nacional, o sistema salva sem avisar quando <b>não há taxa básica cadastrada</b> em <b>Tabelas › Taxas</b> para a combinação (cobertura básica, tipo de transporte, mercadoria e embalagem). Só ao <b>Gravar</b> a averbação aparece a crítica «Taxa Básica não cadastrada». Antes da recusa, a própria tela de averbação já exibe <b>Taxa básica = 0,000000</b> (Condições Referenciais e Condições Comerciais) e <b>Prêmio Final = 0,01</b> para valor segurado de 10.000,00, sem sinalizar nada. Reproduzido em 20 e 21/08/2026 (reprodutibilidade: sempre). O dado em si foi cadastrado depois e o fluxo passou a funcionar naquele ambiente: o defeito é sobre o <b>momento da validação</b>, e continua reproduzível em qualquer tenant novo ou combinação sem taxa.</p><p>As taxas vivem em três tabelas por escopo (menu Tabelas › Taxas): RCTR-C / RCTF-C / Transporte Nacional rodoviário; Transporte Nacional Fluvial, Marítimo e Aéreo (demais modais nacionais); Transporte Internacional (Importação e Exportação).</p><p><b>Critério de aceite do card (Esperado) e como o plano o cobre:</b></p><table><tr><th>Critério</th><th>CTs</th></tr><tr><td><b>CA1</b> — a validação ocorre na criação da apólice, <b>ou ao menos avisa naquele momento</b> que não há taxa aplicável para a configuração escolhida</td><td>CT-TXB-001 · CT-TXB-004 · CT-TXB-005</td></tr><tr><td><b>CA2</b> (relato) — a apólice não pode mais salvar sem qualquer aviso (o «Resultado atual» deixa de existir)</td><td>CT-TXB-001 · CT-TXB-004</td></tr><tr><td>Implícito — a recusa na averbação continua valendo (rede de segurança)</td><td>CT-TXB-002</td></tr><tr><td>Implícito — combinação com taxa cadastrada salva e averba sem aviso (nada piora)</td><td>CT-TXB-003 · CT-TXB-006</td></tr><tr><td>Exploratório (NOR_QA_002 §11), inclusive o sintoma adjacente (taxa 0,000000 / prêmio 0,01)</td><td>CT-TXB-007</td></tr></table>
+  <div class="warn-box"><b>DoR (NOR_QA_002 6.5) — atendido em 29/12/2026:</b> sistema (CITWEB) e tenant (Suhai) identificados nas tags e no título ✓ · ramo: Transporte Nacional (rodoviário no exemplo), declarado no relato ✓ · Bug com contexto, passos, esperado × atual, build, evidência de execuções de referência e impacto ✓ — os passos do relato são a repro · lidos: descrição, 4 comentários (automáticos do Voidr e menção de PR) e a tarefa filha de desenvolvimento (sem descrição) · oráculo de cada CA observável: a <b>tela de Dados da Apólice</b> ao Salvar (mensagem/aviso, texto exato) e a <b>tela de Averbação</b> ao Gravar («Taxa Básica não cadastrada»), com a tela de Tabelas › Taxas como prova de que a combinação não tem taxa. <b>Não é débito técnico</b> (comportamento observável) e <b>não é vulnerabilidade</b>: a QA atua. Bug importado do Voidr sem pai com plano: plano enxuto pelo fluxo de Bug.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev):</b> o card está em <b>In Progress</b> com o desenvolvimento em curso (PR da correção citado no card). A execução começa quando o card estiver em <b>Pronto para homologação</b> (ou Em homologação). Nesse momento a QA testa o que estiver no ambiente: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento. Se o sistema <b>avisar</b> (e permitir salvar) em vez de bloquear, vale igualmente: o card aceita «ao menos avisa naquele momento».</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Card é Bug do board Sustentação: fluxo de Bug, sem Gate 2</b></td><td>Plano publicado com EXEC-PRONTO, sem menção a Produtos. Não é débito técnico nem vulnerabilidade (a QA atua). Bug importado do Voidr sem pai com plano: plano enxuto.</td></tr><tr><td><b>DI2</b></td><td><b>Critério de aceite do card é o oráculo</b></td><td>«A validação ocorre na criação da apólice, ou ao menos avisa naquele momento que não há taxa aplicável.» O «Resultado atual» (salva sem aviso) é o que não pode mais ocorrer.</td></tr><tr><td><b>DI3</b></td><td><b>Bloquear OU avisar: os dois são aceitos</b></td><td>O card escreve «ou ao menos avisa»; a QA não escolhe a forma. Sucesso silencioso reprova; aviso legível ou bloqueio aprovam (REGRA FIXA 10: o CA decide). Não vai a Produtos.</td></tr><tr><td><b>DI4</b></td><td><b>Sintoma adjacente (taxa 0,000000 / prêmio 0,01 sem alerta) não é critério</b></td><td>O relato o descreve como «sintoma adjacente» e o esperado trata da validação ao criar a apólice; é observado no exploratório sem reprovar o card.</td></tr><tr><td><b>DI5</b></td><td><b>Regra de uma tabela não é generalizada</b></td><td>O relato é do rodoviário (exemplo); cada tabela de taxas é provada à parte (CT-TXB-004).</td></tr><tr><td><b>DI6</b></td><td><b>Plano público neutro</b></td><td>Sem endereços, usuários, números reais de apólice/averbação, tabelas, arquivos de código nem dados de cliente. Medições e evidências vão ao card.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Nacional › Cadastros › Apólice (Transporte Nacional): comportamento ao Salvar com combinação sem taxa básica (bloqueio ou aviso) e com combinação com taxa.</li><li>Averbação do mesmo ramo: recusa «Taxa Básica não cadastrada» e gravação com taxa cadastrada.</li><li>Variação por tabela de taxas: rodoviário e demais modais nacionais (conforme o relato, as três tabelas existem).</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Cadastro de taxas</b> em si (Tabelas › Taxas) — o card trata do momento da validação, não do cadastro.</li><li><b>Cálculo do prêmio</b> com taxa válida — fora do card; só se confere que a taxa chega maior que zero na averbação.</li><li><b>Outros ramos e Transporte Internacional</b> — só de forma exploratória, sem generalizar a regra de um ramo para os outros.</li><li>Causa técnica e forma da correção (onde a validação foi colocada): decisão de engenharia; a QA observa o resultado na tela.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Lido do card em 29/12/2026 (nenhum CT executado por este plano):</b> os nomes de tela (Tabelas › Taxas, Averbação), a mensagem «Taxa Básica não cadastrada», os valores 0,000000 e 0,01 e o fluxo vêm do relato do Voidr. A QA reconfere, na execução, o caminho exato de menu, os campos da combinação na apólice e o texto exato de qualquer aviso novo. Este plano não leu a correção.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do CITWEB, tenant da Suhai, perfil de QA com acesso a Apólice, Averbação e Tabelas › Taxas; endereços e credenciais no arquivo de ambiente do time (fora deste documento). Pré-verificação antes do 1º CT: servidor fora do ar ≠ CT reprovado. Falta de usuário ou senha é massa: a QA cria ou edita o acesso e segue.</li><li><b>⛔ DoD do dev — card em homologação e correção no ar</b> — Sem o card em Pronto para homologação / Em homologação a execução fica fora do ciclo (sem veredito). A QA não pergunta versão ao desenvolvimento: testa o que estiver no ambiente.</li><li><b>Massa própria da QA — combinação SEM taxa</b> — Combinação (cobertura básica, tipo de transporte, mercadoria, embalagem) <b>sem taxa cadastrada</b>, provada em <b>Tabelas › Taxas</b> (captura da consulta vazia). Não cadastrar taxa para ela: se o ambiente já tiver taxa cadastrada para as combinações do relato, a QA escolhe outra combinação ainda sem taxa (por exemplo, outra mercadoria/embalagem) e registra qual.</li><li><b>Massa própria da QA — combinação COM taxa</b> — Uma combinação <b>com</b> taxa cadastrada (consulta em Tabelas › Taxas mostrando a linha), para o controle positivo (CT-TXB-003, 006).</li><li><b>Apólices</b> — Apólices de Transporte Nacional <b>criadas pela QA</b> a cada CT (número registrado no resultado). Para o CT-TXB-002, se a correção bloquear a criação, usar apólice que já exista com a combinação sem taxa (levantada pela QA no ambiente) ou criada com o aviso, se for o caso.</li><li><b>Conferência no banco (leitura)</b> — Segunda fonte, só leitura: existência (ou não) da apólice após o Salvar e da taxa para a combinação. A QA não escreve no banco para dado de negócio. Banco sem resposta = VPN desligada: aciona-se o robô de VPN antes de dar pendente.</li><li><b>Ferramentas</b> — Script local (Playwright instalado na máquina) loga e navega <b>por clique</b> e captura a tela; o Playwright MCP só para explorar. Máx. 2 tentativas por passo.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): capturas <b>desde o login</b>; Tabelas › Taxas (combinação sem taxa), a tela ao Salvar a apólice (mensagem exata) e, quando houver, a averbação.</li></ul>
+  <h3>Navegação base e oráculos (NA, NB e O1 a O3)</h3>
+  <ol><li><b>NA — Acesso:</b> abrir a tela de login do CITWEB (HML da Suhai) e entrar com o usuário de QA.</li><li><b>NB — Taxas:</b> menu <b>Tabelas</b> › <b>Taxas</b> › escopo da tabela (rodoviário / demais modais nacionais / internacional): consultar a combinação e registrar se há linha de taxa.</li><li><b>NC — Apólice:</b> menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › Transporte Nacional: preencher com dados válidos, escolher a combinação do CT, acionar <b>Salvar</b> (e confirmar, se pedir) e registrar mensagem/aviso exatos.</li><li><b>ND — Averbação:</b> menu <b>Nacional</b> › <b>Averbação</b> do mesmo ramo: selecionar a apólice/subgrupo, preencher filial, documento, data de saída, tipo de transporte, veículo, cobertura básica, estado de origem e destino, mercadoria e valor segurado (10.000,00) e acionar <b>Gravar</b>.</li><li><b>O1 — Oráculo da apólice:</b> ao Salvar uma apólice com combinação sem taxa, a tela <b>bloqueia</b> (não grava) ou <b>avisa de forma legível</b> que não há taxa aplicável; «Inclusão dos dados efetuada com sucesso» sem qualquer aviso é REPROVADO.</li><li><b>O2 — Oráculo da averbação:</b> sem taxa, o Gravar da averbação mostra «Taxa Básica não cadastrada»; com taxa, grava com taxa maior que zero.</li><li><b>O3 — Oráculo do dado:</b> consulta de Tabelas › Taxas (linha existe ou não) e, em leitura, a existência da apólice.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Combinação sem taxa:</b> Registrar no CT: cobertura básica, tipo de transporte, mercadoria e embalagem usados e a captura da consulta de Taxas sem linha para ela.</li><li><b>Combinação com taxa:</b> Registrar no CT a combinação usada e a linha de taxa (valor da taxa lido na tela).</li><li><b>Apólice e averbação:</b> Número da apólice/subgrupo e da averbação gerados pela QA, anotados no resultado de cada CT; documento de averbação de faixa própria.</li><li><b>Limpeza:</b> Não cadastrar nem alterar taxas do ambiente; apólices e averbações da QA ficam identificadas como massa de teste.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente (login responde); confirmar o DoD (card em homologação). Provar em Tabelas › Taxas as duas combinações (sem taxa e com taxa).</li><li>Grupo A (CT-TXB-001, 004, 005) primeiro: é o objeto do card. Depois Grupo B (002, 003, 006). Exploratório (007) por último, 15 a 30 minutos.</li><li>Cada CT faz login e navega por clique desde o início.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — O problema do card: apólice com combinação sem taxa (CA: validar ao criar a apólice, ou ao menos avisar naquele momento)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-001</span><span class="ct-title">Salvar apólice de Transporte Nacional rodoviário com combinação SEM taxa: o sistema bloqueia ou avisa na hora</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1 e CA2) — cenário exato do relato</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Combinação <b>sem taxa</b> (cobertura básica AMPLA A, tipo de transporte rodoviário e mercadoria/embalagem sem taxa, ou outra equivalente sem taxa) provada em Tabelas › Taxas. Dados da apólice válidos.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Tabelas</b> › <b>Taxas</b>: consultar a combinação do CT e registrar (captura) se existe linha de taxa (NB).</li><li>Menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › Transporte Nacional: preencher todos os dados válidos, escolher a combinação do CT, acionar <b>Salvar</b> (confirmar, se pedir) e registrar a mensagem/aviso exatos (NC).</li><li>Consultar o banco (leitura) e a Relação de Apólices: registrar se a apólice foi gravada (O3).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Ao Salvar, o sistema <b>bloqueia</b> (a apólice não é gravada) <b>ou avisa de forma legível</b>, nesse momento, que não há taxa básica aplicável para a combinação escolhida (O1; texto exato registrado). «Inclusão dos dados efetuada com sucesso» <b>sem nenhum aviso</b> é REPROVADO (é o «Resultado atual» do card). Regra padrão do plano enquanto não houver outra decisão escrita: bloquear ou avisar são ambos aceitos (DI3).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-004</span><span class="ct-title">Combinação nos demais modais nacionais (Fluvial, Marítimo ou Aéreo) sem taxa: mesmo tratamento ao salvar a apólice</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional (CA1) — variação por tabela de taxas</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Combinação sem taxa na tabela de <b>Transporte Nacional Fluvial / Marítimo / Aéreo</b> (provada em Tabelas › Taxas, escopo correspondente). Não generalizar a regra do rodoviário: cada tabela é comprovada à parte.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Tabelas</b> › <b>Taxas</b> › escopo dos demais modais nacionais: consultar a combinação e registrar que não há linha (NB).</li><li>Menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › Transporte Nacional: preencher todos os dados válidos, escolher a combinação do CT, acionar <b>Salvar</b> (confirmar, se pedir) e registrar a mensagem/aviso exatos (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mesmo oráculo do CT-TXB-001 (O1): bloqueio ou aviso legível ao Salvar, nunca sucesso silencioso. Se a correção cobre só o rodoviário, o resultado é registrado por modal e, como o card diz «qualquer combinação sem taxa cadastrada», o modal sem aviso é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-005</span><span class="ct-title">Combinação parcial: taxa existe para cobertura e transporte, mas não para a mercadoria/embalagem escolhida</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Limite — a validação é pela combinação completa</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Combinação em que <b>há taxa</b> para cobertura básica + tipo de transporte com outras mercadorias, mas <b>não há</b> para a mercadoria/embalagem escolhida (provado em Tabelas › Taxas).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Tabelas</b> › <b>Taxas</b>: consultar a combinação do CT e registrar (captura) se existe linha de taxa (NB).</li><li>Menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › Transporte Nacional: preencher todos os dados válidos, escolher a combinação do CT, acionar <b>Salvar</b> (confirmar, se pedir) e registrar a mensagem/aviso exatos (NC).</li><li>Menu <b>Nacional</b> › <b>Averbação</b> do mesmo ramo: selecionar a apólice/subgrupo, preencher a averbação completa (valor segurado 10.000,00) e acionar <b>Gravar</b>; registrar taxa básica, prêmio final e a mensagem exata (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Ao Salvar a apólice: bloqueio ou aviso legível (O1). Na averbação (se a apólice existir): «Taxa Básica não cadastrada» (O2). Aprovar a apólice sem aviso só porque existe taxa para outra mercadoria é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-005"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo B — Rede de segurança e regressão: a averbação continua recusando e o que tem taxa continua funcionando</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-002</span><span class="ct-title">Rede de segurança: averbar na combinação sem taxa continua recusando com «Taxa Básica não cadastrada»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo (comportamento anterior medido) — a recusa não pode sumir</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Apólice de Transporte Nacional com a combinação sem taxa: a criada no CT-TXB-001 se o sistema só avisou e permitiu salvar; se o sistema bloqueou, uma apólice já existente com essa combinação, levantada pela QA no ambiente (registrar qual).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Tabelas</b> › <b>Taxas</b>: consultar a combinação do CT e registrar (captura) se existe linha de taxa (NB).</li><li>Menu <b>Nacional</b> › <b>Averbação</b> do mesmo ramo: selecionar a apólice/subgrupo, preencher a averbação completa (valor segurado 10.000,00) e acionar <b>Gravar</b>; registrar taxa básica, prêmio final e a mensagem exata (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O Gravar da averbação é <b>recusado</b> com «Taxa Básica não cadastrada» e a averbação não é criada (O2). Se a averbação gravar com taxa 0,000000 e prêmio 0,01, é REPROVADO (a recusa deixou de existir). Se a apólice não puder existir (bloqueio no CT-TXB-001 e nenhuma apólice antiga com a combinação), o CT fica N/A com a justificativa.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-003</span><span class="ct-title">Controle positivo: combinação COM taxa cadastrada salva a apólice sem aviso e a averbação grava com taxa maior que zero</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Funcional / regressão — o que já funcionava continua</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Combinação <b>com taxa</b> cadastrada (linha visível em Tabelas › Taxas). Dados da apólice válidos.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Tabelas</b> › <b>Taxas</b>: consultar a combinação do CT e registrar (captura) se existe linha de taxa (NB).</li><li>Menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b> › Transporte Nacional: preencher todos os dados válidos, escolher a combinação do CT, acionar <b>Salvar</b> (confirmar, se pedir) e registrar a mensagem/aviso exatos (NC).</li><li>Menu <b>Nacional</b> › <b>Averbação</b> do mesmo ramo: selecionar a apólice/subgrupo, preencher a averbação completa (valor segurado 10.000,00) e acionar <b>Gravar</b>; registrar taxa básica, prêmio final e a mensagem exata (ND).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A apólice salva com «Inclusão dos dados efetuada com sucesso» e <b>sem</b> aviso de taxa (O1). A averbação grava com sucesso e mostra taxa básica <b>maior que zero</b> e prêmio final coerente com o valor segurado (O2). Aviso ou bloqueio indevido para combinação com taxa é REPROVADO (falso positivo).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-006</span><span class="ct-title">Regressão: editar e salvar de novo uma apólice existente com taxa cadastrada continua sem aviso</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão — edição de apólice existente</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Apólice criada no CT-TXB-003 (combinação com taxa).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Menu <b>Nacional</b> › <b>Cadastros</b> › <b>Apólice</b>: localizar a apólice do CT-TXB-003, alterar um campo não relacionado a taxa (por exemplo, uma observação), acionar <b>Salvar</b> e registrar a mensagem (NC).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A alteração salva com a mensagem de sucesso de atualização, <b>sem aviso de taxa</b> (O1). Qualquer bloqueio ou aviso sobre taxa numa apólice cuja combinação tem taxa é REPROVADO.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-006"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo C — Alcance e exploratório (NOR_QA_002 seção 11)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-TXB-007</span><span class="ct-title">Exploratório (15 a 30 min): sintoma adjacente (taxa 0,000000 / prêmio 0,01), troca de combinação e edição de apólice</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 §11) — guiado por risco</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Mudança no ar. Combinações com e sem taxa já provadas em Tabelas › Taxas.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela de login do CITWEB (HML da Suhai) — único endereço digitado — e entrar com o usuário de QA (NA).</li><li>Variação 1: abrir a averbação de uma apólice sem taxa e registrar o que a tela mostra <b>antes</b> de Gravar (taxa básica, prêmio final) e se há sinalização — o relato cita 0,000000 e 0,01 como valores sem alerta (observação, não é critério do card).</li><li>Variação 2: salvar a apólice com combinação com taxa, depois trocar para combinação sem taxa e salvar de novo; registrar o resultado.</li><li>Variação 3: apólice com mais de uma condição/subgrupo, uma com taxa e outra sem; registrar o resultado ao Salvar e ao averbar.</li><li>Para cada variação registrar o oráculo (texto exato e se a apólice/averbação foi gravada).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Cada variação tem um oráculo registrado e termina com texto legível; sem sucesso silencioso para combinação sem taxa. A Variação 1 é observação: se a tela segue mostrando 0,000000 / 0,01 sem alerta, registrar como observação (não reprova o card, porque o CA pede a validação ao salvar a apólice). Achado novo: registrar com evidência; se for pré-existente e fora do escopo do card, abrir como achado (Bug na Sustentação, com a prova). Sem ocorrências: registrar «Exploratório executado, sem ocorrências».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — Sustentação: sem aprovação de Produtos; a execução começa assim que o card estiver em homologação e a correção estiver no ar. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-TXB-007"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA1 — validar ao criar a apólice, ou ao menos avisar naquele momento</td><td>CT-TXB-001 · CT-TXB-004 · CT-TXB-005</td><td>Pendente</td></tr><tr><td>CA2 — a apólice não salva mais sem qualquer aviso</td><td>CT-TXB-001 · CT-TXB-004</td><td>Pendente</td></tr><tr><td>Implícito — a recusa na averbação continua valendo</td><td>CT-TXB-002</td><td>Pendente</td></tr><tr><td>Implícito — combinação com taxa salva e averba sem aviso; edição de apólice com taxa</td><td>CT-TXB-003 · CT-TXB-006</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 §11) e sintoma adjacente</td><td>CT-TXB-007</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. O CA1 e o CA2 têm cobertura no rodoviário (CT-TXB-001), nos demais modais (CT-TXB-004) e na combinação parcial (CT-TXB-005); a rede de segurança da averbação pelo CT-TXB-002; a regressão pela combinação com taxa e pela edição de apólice existente. Nenhuma pendência de regra de negócio ficou aberta para Produtos.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção valida só o modal rodoviário e deixa os demais modais com salvamento silencioso</td><td>Média</td><td>Alto — o problema persiste em outra tabela de taxas</td><td>CT-TXB-004 prova cada tabela à parte; resultado registrado por modal.</td></tr><tr><td>Validação nova bloquear combinação que TEM taxa (falso positivo)</td><td>Média</td><td>Alto — impede cadastro legítimo de apólice</td><td>CT-TXB-003 e CT-TXB-006 (controle positivo e edição).</td></tr><tr><td>Correção trocar a recusa da averbação pelo bloqueio na apólice e perder a rede de segurança</td><td>Baixa</td><td>Médio — apólice antiga sem taxa averba com prêmio 0,01</td><td>CT-TXB-002 confere que a recusa continua.</td></tr><tr><td>Aviso presente mas ilegível ou genérico</td><td>Média</td><td>Médio — o card pede aviso naquele momento que diga que não há taxa</td><td>CT-TXB-001 exige texto específico sobre a taxa.</td></tr><tr><td>Ambiente já com taxa cadastrada para as combinações do relato (condição do bug some)</td><td>Alta</td><td>Médio — CT vira falso-aprovado</td><td>A QA escolhe e prova, em Tabelas › Taxas, combinação sem taxa antes de cada CT; não cadastra taxa.</td></tr><tr><td>Servidor de HML lento ou fora do ar na execução</td><td>Média</td><td>Médio</td><td>Pré-verificação antes do 1º CT, com host e hora registrados; ambiente fora = execução interrompida sem veredito e retomada quando voltar.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (29/12/2026) · Sustentação · Sustentação sem aprovação de Produtos · execução com o card em homologação · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
