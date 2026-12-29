@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-10624 · Averbação RCTR-C › Exclusão — exclusão em massa de alto volume (lotes de 10.000) sem «Erro ao Validar Apólice/Subgrupo!» e sem queda de sessão</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-10624 · Sprint 22 Sustentação</span>
+    <h1>Averbação RCTR-C › Exclusão — exclusão em massa de alto volume (lotes de 10.000) sem «Erro ao Validar Apólice/Subgrupo!» e sem queda de sessão</h1>
+    <div class="sub">CITWEB Nacional · Averbação RCTR-C › Exclusão · Zurich · «Erro ao Validar Apólice/Subgrupo!» e queda de sessão · Ambiente: HML Zurich · Autor QA: Wesley Moreira · versão 1.0 (29/12/2026) — Bug — sem aprovação de Produtos; nenhum CT executado (a execução começa assim que o card estiver em homologação e a correção publicada no HML Zurich)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">13</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">13</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">6/6/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 13 executados · 13 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>13 CTs</strong> (6×P1 · 6×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 13, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 13}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> O cliente Zurich precisa apagar cerca de 200 mil averbações de novembro e não consegue: a tela de Exclusão de Averbação (RCTR-C) trabalha com lotes de até 10.000, mas no fim do processamento mostra «Erro ao Validar Apólice/Subgrupo!», a sessão cai («Sessão Expirada») e só uns 3 mil registros são realmente apagados. O card pede corrigir isso para que cada lote de até 10.000 seja apagado por inteiro, sem erro e sem perder a sessão, sem afetar outros clientes.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos refazer o passo a passo do chamado no ambiente de testes: pesquisar mais de 10.000 averbações, apagar o lote de 10.000 e conferir três coisas — a mensagem final, que a tela continua funcionando para o próximo lote, e que a quantidade de averbações realmente caiu em 10.000. Depois, repetimos em vários lotes seguidos (cerca de 31 mil averbações), por mês, nos limites de 10.000 e 10.001 e conferimos que lotes pequenos, mês já fechado, exclusão em bloco, outro ramo e outro usuário usando ao mesmo tempo continuam normais.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos os testes do plano: o card está em «Pronto para desenvolvimento». Só conferimos hoje (29/12) no ambiente de testes que a tela e as mensagens existem como no chamado e que ainda não há uma apólice com mais de 10.000 averbações (vamos montar essa massa). <b>Observação:</b> o teste valida apenas o ambiente de testes (HML); a conferência em produção, o aviso ao cliente e a escolha técnica entre aumentar o limite ou apagar em segundo plano ficam com o desenvolvimento.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, o cliente poderá apagar as averbações em lotes de 10.000 sem erro e sem perder a sessão, e as averbações apagadas deixarão de contar de verdade.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Seguimos o que está escrito no card (critérios de aceite com lotes de até 10.000 e passo a passo); a escolha da solução técnica é do desenvolvimento.</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB Nacional</b> — menu <b>Averbação › RCTR-C</b>, janela <b>Exclusão Averbação – RCTRC</b> (Filial, Apólice, Subgrupo, Tipo de Exclusão «Seleção» ou «Em bloco», Mês/Ano opcional; botões Pesquisar, Excluir e Fechar), ramo <b>RCTR-C (código 54)</b>, seguradora Zurich.</td></tr><tr><th>Card</th><td>BUG-10624 — «[Movidesk #526827] Falha ao excluir averbações em massa - alto volume» · board Sustentação · Sprint_22_Sustentacao · tags citweb, main, ZURICH · estado <b>Pronto para desenvolvimento</b> na publicação do plano.</td></tr><tr><th>Relacionados</th><td>Chamado de origem Movidesk #526827 (relato de 23/12/2026): cerca de 200 mil averbações de novembro/2026 a excluir; só ~3 mil saem por tentativa, apesar do limite de 10 mil por lote. O card pede investigar a causa (erro ao validar apólice/subgrupo, queda de sessão, exclusão parcial) e corrigir.</td></tr><tr><th>Tasks de QA</th><td>#10625 [QA] Plano de teste — BUG #10624 (este plano; fecha na entrega). Bug: sem Gate 2 e sem aprovação de Produtos — execução assim que o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML Zurich (CITWEB Nacional; build medido em 29/12/2026: V 1.0.261228.2034). Produção e staging: N/A (a QA não testa em produção; a conferência lá é do desenvolvimento/operações).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 29/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Um cliente da Zurich precisa excluir cerca de 200 mil averbações RCTR-C de novembro/2026 (correção de importância segurada e prêmio) e não consegue: na janela <b>Exclusão Averbação – RCTRC</b>, ao pesquisar um conjunto com mais de 10.000 averbações o sistema avisa que mostrará só as primeiras 10.000 e que, para ver as demais, é preciso excluir as da tela e pesquisar de novo. Ao selecionar o lote e clicar em <b>Excluir</b>, o processamento demora e, no fim, aparece «Erro ao Validar Apólice/Subgrupo!»; ao pesquisar o lote seguinte a página trava e, ao atualizar, mostra «Sessão Expirada». O sistema diz que excluiu, mas ao conferir as averbações continuam sendo contabilizadas: só cerca de 3 mil saem por tentativa.</p><p><b>Leitura do card (e base do time):</b> o limite de 10.000 por pesquisa é comportamento conhecido e <i>mantido</i> pelo critério de aceite («um lote de até 10.000»); o defeito é o lote de até 10.000 não ser excluído por inteiro e a sessão cair. O card traz um ponto «a confirmar com o time» sobre o limite ideal (aumentar o limite ou processar em segundo plano): é decisão de arquitetura do desenvolvimento e <b>não é necessária para testar</b> — os critérios de aceite estão escritos com o limite atual de 10.000 por lote. A causa e a correção são do desenvolvimento; a QA valida o que o usuário vê e o que fica gravado.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-1</b> — Pesquisar e excluir um lote de até 10.000 averbações conclui sem «Erro ao Validar Apólice/Subgrupo!» e sem queda de sessão</td><td>CT-EXM-001 · CT-EXM-002 · CT-EXM-005 · CT-EXM-006 · CT-EXM-007</td></tr><tr><td><b>CA-2</b> — Depois de concluir a exclusão, pesquisar um novo lote não trava e não exibe «sessão expirada»</td><td>CT-EXM-004 · CT-EXM-005</td></tr><tr><td><b>CA-3</b> — Confirmada a exclusão, todas as averbações do lote deixam de ser contabilizadas (sem persistência indevida)</td><td>CT-EXM-003 · CT-EXM-005 · CT-EXM-006</td></tr><tr><td><b>CA-4</b> — Uso normal de outros clientes/segurados sem regressão</td><td>CT-EXM-008 · CT-EXM-009 · CT-EXM-010 · CT-EXM-011 · CT-EXM-012</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-EXM-013</td></tr><tr><td>Itens de engenharia/DoD do card (investigar causas, conferir em produção, avisar o cliente e orientá-lo a refazer a exclusão, verificar se afeta outros clientes)</td><td>— não geram CT: engenharia, DoD do desenvolvimento e comunicação</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (29/12/2026).</b> Descrição, passos para reproduzir, comportamento atual/esperado, o que precisa ser feito, critérios de aceite, o comentário do card (robô de triagem da Voidr, sem informação de regra) e as 5 imagens do chamado lidos por inteiro; o card não tem tarefas filhas. <b>Tags:</b> citweb · main · ZURICH — sistema e seguradora identificados; o ramo (RCTR-C, código 54) deriva da tela do print (Averbação RCTR-C). Bug com contexto, passos, cenário atual (mensagens exatas), cenário esperado e evidências. Os 4 critérios têm <b>oráculo observável</b>: a mensagem de erro e a página «Sessão Expirada» não aparecem (tela), a grade/consulta seguinte responde (tela) e a contagem de averbações do lote cai pelo número excluído (tela + consulta de leitura ao banco do HML). O ponto «[CONFIRMAR COM O TIME]» (limite ideal / processamento assíncrono) não trava o plano: não muda nenhum critério escrito. <b>Não é débito técnico:</b> a falha é visível ao usuário (exclusão que não conclui e derruba a sessão).</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — correção publicada no HML Zurich:</b> Sem a correção publicada o cenário do card ainda deve falhar e os CTs de alto volume não têm o que exercitar (sem veredito). Em cada CT a QA registra o build do rodapé.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Limite de 10.000 por lote × «limite ideal» do card</b></td><td>O card pergunta qual deveria ser o limite/solução ideal (aumentar o limite, processar em segundo plano, exclusão server-side). <b>Posição do QA:</b> os critérios de aceite escritos fixam «lote de até 10.000», então o limite atual e o aviso de limite são a regra conhecida e o oráculo dos CTs; a escolha da solução técnica é do desenvolvimento e não muda o que a QA valida. Se o desenvolvimento entregar outro limite ou outro modelo, o plano é ajustado com a decisão escrita no card.</td></tr><tr><td><b>DI2</b></td><td><b>O que prova «sem persistência indevida» (CA-3)</b></td><td><b>Posição do QA:</b> a contagem de averbações abertas do critério antes e depois (consulta de leitura ao banco do HML) mais a nova pesquisa na janela; mensagem de sucesso sozinha não basta (o próprio card relata que o sistema dizia ter excluído).</td></tr><tr><td><b>DI3</b></td><td><b>Volume de teste × 200 mil do cliente</b></td><td><b>Posição do QA:</b> o cliente exclui por lotes de 10.000; basta provar lotes cheios e a sequência repetida (CT-EXM-005, ≈31.000), pois a falha relatada acontece por lote e na repetição.</td></tr><tr><td><b>DI4</b></td><td><b>Massa de alto volume</b></td><td>Não existe hoje apólice RCTR-C com mais de 10.000 averbações abertas no HML Zurich (máximo 9.206). <b>Posição do QA:</b> massa é trabalho da QA — completa pela tela Conversor de Arquivos até o volume dos CTs; sem pergunta a ninguém.</td></tr><tr><td><b>DI5</b></td><td><b>Produção e «conferido em produção» do DoD</b></td><td>A QA não testa produção. <b>Posição do QA:</b> CA-1 a CA-4 são verificados no HML Zurich; o relato do cliente em produção é informação para o desenvolvimento.</td></tr><tr><td><b>DI6</b></td><td><b>Build do HML antes da entrega</b></td><td><b>Posição do QA:</b> o discriminador de que a correção chegou é a mudança do build do rodapé <i>e</i> o lote de 10.000 sair por inteiro (CT-EXM-002/003); com build novo no ar e o erro ou a queda de sessão persistindo = REPROVADO.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Exclusão de averbações RCTR-C pela janela «Exclusão Averbação – RCTRC» (Tipo de Exclusão Seleção) em lotes de até 10.000: conclusão sem erro, sem queda de sessão, sem travar a pesquisa seguinte e com o lote inteiro deixando de ser contabilizado.</li><li>Volume equivalente ao relatado: lotes consecutivos até zerar um conjunto de ≈31.000, por competência e nos limites 10.000/10.001; aviso de limite mantido.</li><li>Sem regressão: lote pequeno, competência fechada, exclusão em bloco, outro ramo (RCV) e outra apólice, e uso simultâneo por outro usuário do mesmo segurado.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A). A conferência lá e o aviso ao cliente são do desenvolvimento/operações.</li><li><b>Investigar causa, decidir entre aumentar o limite ou processar em segundo plano, verificar se afeta outros clientes</b> — engenharia/DoD; o que a QA valida é o resultado publicado no HML.</li><li><b>Excluir 200 mil averbações de uma vez</b> — fora do critério escrito (lotes de até 10.000); a QA prova a sequência em ≈31.000, que exercita o mesmo caminho.</li><li><b>Exclusão em Bloco RCF</b> — fora do chamado (tela RCTR-C).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Mapeamento em tela (29/12/2026, HML Zurich, build V 1.0.261228.2034; nenhum CT deste card foi executado):</b> login (título da página: «ZURICH HOMOLOGAÇÃO - MÓDULO Login CIT») → tela de tiles (Tabelas, Internacional, <b>Nacional</b>, Conversor de Arquivos, Importar/Exportar, Interface WI / Siscomex, Liberação de Cobertura, Gestão, CITNET) → tile <b>Nacional</b> → menu superior <b>Averbação · Fechamento Mensal · Cadastros · Relatórios</b> → <b>Averbação › RCTR-C</b>. Na tela de averbação RCTR-C existem os botões <b>Exclusão em Bloco</b> e <b>Exclusão em Bloco RCF</b>; <b>Exclusão em Bloco</b> abre a janela <b>«Exclusão Averbação – RCTRC»</b> com: Filial (lista «Selecione…»), Apólice, Subgrupo, <b>Tipo de Exclusão</b> (rádio «Seleção», marcado por padrão, e «Em bloco»), <b>Mês/Ano (opcional)</b>, botões <b>Pesquisar</b>, <b>Excluir</b> e <b>Fechar</b>. <b>Textos exatos do chamado (imagens do card):</b> aviso de limite — «Existem mais de 10.000 averbações para os criterios informados, serão mostrados os primeiros 10.000, para ver as demais averbações, excluir as que estão na tela e realizar a pesquisa novamente.»; erro — «Erro ao Validar Apólice/Subgrupo!»; página — «Sessão Expirada / Clique aqui para fazer login novamente.». <b>Comportamento já documentado em outro ambiente (feature validada em 13/11/2026):</b> mês fechado → «Existem Averbações fechadas na competência MM/AAAA, para efetuar a exclusão deve-se primeiro cancelar o fechamento…»; em bloco com faixa só de fechadas → «Não existe averbação para o critério informado.»; sucesso → «Exclusão efetuada com sucesso!». A QA reconfirma esses textos no HML Zurich na execução. <b>Massa medida (consulta de leitura ao banco do HML Zurich, 29/12/2026):</b> não existe hoje apólice RCTR-C com mais de 10.000 averbações abertas; o maior volume é de <b>9.206</b> abertas (filial 65, apólice 1, subgrupo 1). O volume dos CTs de alto volume é montado pela QA (ver «Massa»). <b>Não mapeado:</b> a mensagem de sucesso da exclusão por Seleção e o tempo de processamento de um lote de 10.000 — a QA os registra na execução.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML Zurich (CITWEB Nacional › Averbação › RCTR-C › Exclusão em Bloco); usuário próprio da QA no tenant (credenciais no arquivo de ambiente do time, nunca neste documento), com permissão de exclusão. Pré-verificação de ambiente (tela de login responde, build do rodapé) registrada com host e hora.</li><li><b>Massa de alto volume</b> — Montada pela QA em apólice RCTR-C própria no HML: partir da apólice 1 (filial 65, subgrupo 1, 9.206 abertas medidas em 29/12) e completar pela tela <b>Conversor de Arquivos</b> (arquivo gerado com as linhas necessárias, em mês aberto) até: <b>10.500</b> abertas na competência do CT-EXM-001 a 004; <b>≈31.000</b> abertas para o CT-EXM-005; massa de 10.000 exatos e 10.001 para o CT-EXM-007. A contagem antes e depois de cada CT é lida por consulta de leitura ao banco do HML e conferida na tela (número no guia privado). A QA não escreve no banco do HML (massa de negócio sempre pela tela).</li><li><b>Contagem (oráculo de persistência)</b> — Antes e depois de cada exclusão a QA registra o número de averbações abertas do critério (apólice/subgrupo/competência) por consulta de leitura ao banco do HML e pela própria janela (nova pesquisa). Diferença esperada = número de averbações do lote confirmado.</li><li><b>Ferramentas</b> — Navegação por clique com script local (login → tile Nacional → Averbação → RCTR-C → Exclusão em Bloco); o script imprime só veredito, mensagens exibidas, tempo, build e o caminho do print. Sessão e tempo de processamento medidos no próprio script.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da janela com os critérios e o número de linhas, da confirmação, da mensagem final (legível) e da pesquisa seguinte; contagem antes/depois. Desde o login até o fim do cenário.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Janela de exclusão:</b> login no CITWEB do HML Zurich → tela de tiles → tile <b>Nacional</b> → menu <b>Averbação</b> → <b>RCTR-C</b> → botão <b>Exclusão em Bloco</b> (abre «Exclusão Averbação – RCTRC») → registrar o build do rodapé e a hora.</li><li><b>N2 — Pesquisa por Seleção:</b> escolher a <b>Filial</b>, digitar <b>Apólice</b> e <b>Subgrupo</b>, deixar <b>Tipo de Exclusão = Seleção</b>, preencher o <b>Mês/Ano</b> quando o CT pedir e clicar em <b>Pesquisar</b>; registrar o texto exato de qualquer aviso e o número de linhas da grade.</li><li><b>N3 — Excluir o lote:</b> marcar a caixa de seleção do cabeçalho da grade (todas as linhas), clicar em <b>Excluir</b>, confirmar («Sim») e medir o tempo até a mensagem final; registrar o texto exato.</li><li><b>N4 — Pesquisa seguinte:</b> sem recarregar a página, clicar em <b>Pesquisar</b> de novo com os mesmos critérios e registrar se a janela responde, o número de linhas e qualquer aviso.</li><li><b>O1 — Oráculo:</b> lote de até 10.000 excluído por inteiro, sem «Erro ao Validar Apólice/Subgrupo!», sem «Sessão Expirada» e sem travar; a contagem do critério cai exatamente pelo número de averbações do lote; o aviso de limite continua aparecendo quando há mais de 10.000.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Volume do lote (CT-EXM-001 a 004):</b> Apólice RCTR-C própria, subgrupo 1, competência em mês aberto, com 10.500 averbações abertas; as 10.000 primeiras entram na grade e as 500 ficam para a pesquisa seguinte.</li><li><b>Volume da sequência (CT-EXM-005):</b> ≈31.000 abertas em uma competência/apólice (4 lotes: 10.000 + 10.000 + 10.000 + resto).</li><li><b>Limite (CT-EXM-007):</b> Duas competências com 10.000 exatas e 10.001 abertas, respectivamente.</li><li><b>Mês fechado (CT-EXM-009):</b> Competência com fechamento já emitido e averbações fechadas; a QA localiza na tela (Fechamento Mensal › Consulta) e fixa no guia privado.</li><li><b>RCV e outra apólice (CT-EXM-011):</b> Uma apólice RCV (ramo 59) e outra apólice RCTR-C com volume moderado (≤ 2.000 abertas), consultadas pela QA; números no guia privado.</li><li><b>Uso simultâneo (CT-EXM-012):</b> Dois usuários da QA no mesmo tenant (um exclui o lote, o outro consulta/pesquisa outra apólice); usuários criados ou editados pela QA no HML (senhas só no arquivo de ambiente).</li><li><b>Dados fixos:</b> Números de apólice, filial e competência ficam no guia privado e são reconfirmados na tela no instante do CT; nada além do necessário vai para este plano público.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar build; montar a massa de alto volume e contar antes de cada CT. Primeira checagem: reproduzir o baseline do card (CT-EXM-002) antes de qualquer veredito, para confirmar que a correção chegou (build novo × comportamento).</li><li>Grupo A: CT-EXM-001 (aviso e 10.000 linhas), CT-EXM-002 (excluir), CT-EXM-003 (contagem) e CT-EXM-004 (pesquisa seguinte) na mesma sequência de tela.</li><li>Grupo B: CT-EXM-007 (limite), CT-EXM-006 (por competência) e, por último, CT-EXM-005 (sequência de ≈31.000, o mais demorado).</li><li>Grupo C: CT-EXM-008, 009, 010, 011 e 012 (uso simultâneo).</li><li>Exploratório por último (CT-EXM-013).</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Exclusão de um lote de 10.000 averbações (CA-1, CA-2, CA-3)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-001</span><span class="ct-title">Pesquisar uma competência com 10.500 averbações abertas: aparece o aviso de limite e a grade traz as primeiras 10.000</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1 (limite mantido)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Apólice própria com 10.500 abertas na competência do CT.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Em Tipo de Exclusão «Seleção», escolher Filial, digitar Apólice e Subgrupo, preencher Mês/Ano e clicar em <b>Pesquisar</b> (N2).</li><li>Registrar o texto exato do aviso e contar as linhas da grade.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Aviso «Existem mais de 10.000 averbações para os criterios informados, serão mostrados os primeiros 10.000, para ver as demais averbações, excluir as que estão na tela e realizar a pesquisa novamente.» e grade com 10.000 linhas, sem erro. <b>Reprovado se</b> a pesquisa der erro, a janela travar ou a grade vier com número diferente de 10.000.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-002</span><span class="ct-title">Excluir o lote de 10.000 (todas marcadas): a exclusão conclui sem «Erro ao Validar Apólice/Subgrupo!» e sem queda de sessão</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1 (reprodução do cenário do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Pesquisa do CT-EXM-001 feita; massa própria do HML (a exclusão grava).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Repetir a pesquisa do CT-EXM-001, marcar a caixa do cabeçalho (todas as linhas), clicar em <b>Excluir</b> e confirmar (N3).</li><li>Medir o tempo até a mensagem final, registrar o texto exato e verificar, na mesma tela, que a sessão segue ativa (a janela continua respondendo ao clicar em Fechar).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de sucesso (texto exato registrado) sem «Erro ao Validar Apólice/Subgrupo!»; nenhuma página «Sessão Expirada»; a janela segue utilizável. <b>Reprovado se</b> aparecer «Erro ao Validar Apólice/Subgrupo!», «Sessão Expirada», travamento ou erro de servidor.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-003</span><span class="ct-title">Persistência: depois do CT-EXM-002 as 10.000 averbações deixam de ser contabilizadas (a contagem cai em 10.000)</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo / persistência · CA-3 (DI2)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Contagem das abertas do critério antes da exclusão registrada (10.500).</li></ul>
+      <h4>Passos</h4><ol><li>Registrar a contagem antes (consulta de leitura ao banco do HML e pesquisa na janela).</li><li>Executar a exclusão do CT-EXM-002.</li><li>Registrar a contagem depois (consulta de leitura) e pesquisar de novo na janela (N4).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Contagem depois = 500 (10.500 − 10.000); a nova pesquisa mostra só as 500 restantes e não exibe mais o aviso de limite. <b>Reprovado se</b> a contagem cair menos que 10.000 (por exemplo ≈3.000, como no chamado) ou se a janela disser que excluiu e a contagem não mudar.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-003"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-004</span><span class="ct-title">Depois de concluir a exclusão, pesquisar um novo lote não trava e não exibe «Sessão Expirada»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-2</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Exclusão do CT-EXM-002 concluída na mesma sessão do navegador.</li></ul>
+      <h4>Passos</h4><ol><li>Sem recarregar a página, clicar em <b>Pesquisar</b> com os mesmos critérios (N4) e medir o tempo de resposta.</li><li>Fechar a janela e abri-la de novo; pesquisar outro critério; registrar qualquer aviso e a tela final.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>A pesquisa responde (500 linhas, sem aviso de limite), a janela reabre e responde, sem «Sessão Expirada» e sem precisar atualizar a página. <b>Reprovado se</b> a página travar, exigir atualização ou mostrar «Sessão Expirada / Clique aqui para fazer login novamente.».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-004"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Volume equivalente ao relatado: vários lotes seguidos, por competência e no limite (CA-1 a CA-3)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-005</span><span class="ct-title">Sequência de lotes (volume equivalente ao relatado): ≈31.000 averbações excluídas em 4 lotes seguidos, sem erro, sem queda de sessão, até zerar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo / volume · CA-1, CA-2 e CA-3 (DI3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Apólice própria com ≈31.000 abertas em uma competência; contagem inicial registrada.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Repetir quatro vezes: Pesquisar → marcar todas → Excluir → confirmar → registrar mensagem, tempo e contagem (consulta de leitura), sem recarregar a página nem refazer o login entre os lotes.</li><li>Ao final, pesquisar de novo o critério e registrar o resultado.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Em cada lote: mensagem de sucesso, contagem caindo pelo número do lote (10.000, 10.000, 10.000, resto); ao final a contagem do critério é 0 e a pesquisa mostra «Não existe averbação para o critério informado.» (texto a reconfirmar); sessão ativa do início ao fim. <b>Reprovado se</b> qualquer lote der «Erro ao Validar Apólice/Subgrupo!», a sessão cair ou o total excluído for menor que o inicial.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-006</span><span class="ct-title">Exclusão por competência (Mês/Ano preenchido) em volume acima de 10.000 conclui por inteiro</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo / variação · CA-1 e CA-3</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Apólice própria com 10.500 abertas em competência X e poucas em outra competência Y (para provar que só X é afetada).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Pesquisar com Mês/Ano = competência X, marcar todas e Excluir; registrar mensagem e contagem de X e de Y antes e depois.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As 10.000 da competência X saem (contagem de X cai em 10.000) e a competência Y permanece intacta; sem erro e sem queda de sessão. <b>Reprovado se</b> a exclusão afetar a competência Y, ficar parcial ou der erro/queda de sessão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-007</span><span class="ct-title">Limite: com exatamente 10.000 averbações não aparece o aviso de limite e todas saem; com 10.001 o aviso aparece</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Limite · CA-1 (DI1)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Duas competências: 10.000 exatas e 10.001 abertas.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Pesquisar a competência de 10.000: registrar se há aviso e o número de linhas; marcar todas e Excluir; registrar contagem.</li><li>Pesquisar a competência de 10.001: registrar o aviso e o número de linhas (10.000).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Com 10.000: sem aviso de limite, 10.000 linhas, exclusão completa (contagem 0). Com 10.001: aviso de limite (texto do CT-EXM-001), 10.000 linhas e 1 averbação restante depois da exclusão. <b>Reprovado se</b> o aviso aparecer com 10.000 exatas ou deixar de aparecer com 10.001, ou se a exclusão ficar parcial.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-007"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Sem regressão: lote pequeno, mês fechado, exclusão em bloco, outro ramo/apólice e uso simultâneo (CA-4)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-008</span><span class="ct-title">Regressão: lote pequeno (até 50 averbações) é excluído normalmente e a contagem cai pelo número exato</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão · CA-4</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Apólice própria com 50 abertas em competência aberta.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Pesquisar por Seleção com Mês/Ano da competência, marcar 10 linhas (não todas), Excluir e confirmar; registrar mensagem e contagem antes/depois.</li><li>Pesquisar de novo e conferir que as 10 sumiram e as 40 restantes continuam.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>As 10 averbações marcadas saem e só elas (contagem 50 → 40), com mensagem de sucesso e sem erro. <b>Reprovado se</b> sair mais ou menos averbações que as marcadas ou houver erro.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-009</span><span class="ct-title">Regressão: competência com averbações fechadas mantém o bloqueio «…para efetuar a exclusão deve-se primeiro cancelar o fechamento»</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo / regressão · CA-4</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Competência com fechamento emitido (guia privado).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Pesquisar por Seleção com Mês/Ano de mês fechado e tentar excluir; registrar o texto exato da mensagem; conferir a contagem (não pode mudar).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de bloqueio por fechamento (texto exato reconfirmado: «Existem Averbações fechadas na competência MM/AAAA, para efetuar a exclusão deve-se primeiro cancelar o fechamento…») e nenhuma averbação fechada excluída. <b>Reprovado se</b> averbação fechada for excluída ou a mensagem mudar sem decisão escrita.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-010</span><span class="ct-title">Regressão: Tipo de Exclusão «Em bloco» (faixa inicial/final de averbações abertas) continua excluindo só a faixa informada</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão · CA-4</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Apólice própria com faixa de 20 averbações abertas consecutivas.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCTR-C › Exclusão em Bloco por clique, a partir do login (N1), e registrar o build do rodapé e a hora.</li><li>Marcar Tipo de Exclusão «Em bloco», informar Inicial e Final de 10 averbações consecutivas, Excluir e confirmar; registrar mensagem e contagem antes/depois.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de sucesso e saem exatamente as 10 da faixa (contagem 20 → 10); sem erro e sem queda de sessão. <b>Reprovado se</b> sair fora da faixa, falhar ou derrubar a sessão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-011</span><span class="ct-title">Regressão em outro ramo e outra apólice: exclusão pelo ramo RCV (59) e em apólice RCTR-C de volume moderado (≤ 2.000) funcionam como antes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão · CA-4 (outros clientes/segurados)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); apólice RCV e outra apólice RCTR-C com volume moderado (guia privado). A regra do card é da tela RCTR-C; o ramo RCV é medido à parte, sem generalizar de um ramo para o outro.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir Averbação › RCV › Exclusão em Bloco por clique, a partir do login, e registrar o build (parte RCV).</li><li>RCV: pesquisar por Seleção, marcar 5 averbações abertas, Excluir; registrar mensagem e contagem.</li><li>RCTR-C: apólice de volume moderado, pesquisar, marcar todas (≤ 2.000) e Excluir; registrar mensagem, tempo e contagem.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Nos dois casos a exclusão conclui sem erro e a contagem cai exatamente pelo número excluído. <b>Reprovado se</b> houver erro, queda de sessão ou contagem divergente.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-011"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-012</span><span class="ct-title">Uso simultâneo: enquanto um usuário exclui um lote grande, outro usuário do mesmo tenant segue navegando e pesquisando sem perder a sessão</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Concorrência · CA-4</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Dois usuários da QA no mesmo tenant, em dois navegadores.</li></ul>
+      <h4>Passos</h4><ol><li>Usuário A: iniciar a exclusão de um lote de 10.000 (N3). Durante o processamento, usuário B: pesquisar outra apólice e navegar entre telas de Averbação.</li><li>Registrar o tempo e qualquer erro nos dois usuários; depois pesquisar o critério do lote no usuário B.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>O lote do usuário A conclui por inteiro e o usuário B navega e pesquisa sem «Sessão Expirada» nem lentidão que trave a tela; B enxerga o lote já excluído. <b>Reprovado se</b> qualquer sessão cair, o usuário B travar ou o lote ficar parcial.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-012"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo D — Exploratório</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-EXM-013</span><span class="ct-title">Exploratório: duplo clique em Excluir, fechar a janela durante o processamento, voltar do navegador, outra aba aberta e tempos de espera</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 seção 11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML Zurich (DoD); pré-verificação do ambiente registrada; usuário próprio da QA no tenant; ramo <b>RCTR-C (código 54)</b>; massa de alto volume montada pela QA e contada (valores no guia privado). Sessão de 15 a 30 minutos guiada por risco.</li></ul>
+      <h4>Passos</h4><ol><li>Duplo clique em Excluir; fechar a janela com o X durante o processamento e reabrir; botão Voltar do navegador e nova pesquisa.</li><li>Abrir uma segunda aba do módulo Nacional durante o processamento do lote e navegar nela.</li><li>Pesquisa sem Mês/Ano, filial inexistente, apólice e subgrupo vazios: observar as mensagens.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem erro de servidor nem página de erro; ações repetidas não excluem em duplicidade nem fora do lote; mensagens claras. Qualquer achado é registrado: se fizer parte do card, é defeito; se já existia e o card não pede, segue a regra de achado pré-existente (Bug na Sustentação).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-EXM-013"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-1 — Pesquisar e excluir lote de até 10.000 conclui sem «Erro ao Validar Apólice/Subgrupo!» e sem queda de sessão</td><td>CT-EXM-001 · CT-EXM-002 · CT-EXM-005 · CT-EXM-006 · CT-EXM-007</td><td>Pendente</td></tr><tr><td>CA-2 — Depois de concluir, pesquisar novo lote não trava nem exibe «sessão expirada»</td><td>CT-EXM-004 · CT-EXM-005</td><td>Pendente</td></tr><tr><td>CA-3 — Lote confirmado deixa de ser contabilizado (sem persistência indevida)</td><td>CT-EXM-003 · CT-EXM-005 · CT-EXM-006</td><td>Pendente</td></tr><tr><td>CA-4 — Uso normal de outros clientes/segurados sem regressão</td><td>CT-EXM-008 · CT-EXM-009 · CT-EXM-010 · CT-EXM-011 · CT-EXM-012</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-EXM-013</td><td>Pendente</td></tr><tr><td>Itens de engenharia do card (investigar causas, conferir em produção, avisar e orientar o cliente, verificar outros clientes)</td><td>— não geram CT: engenharia/DoD do desenvolvimento e comunicação</td><td>N/A</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 4 critérios de aceite do card mapeados a CTs (100%); oráculo = mensagens exatas na tela (ausência de «Erro ao Validar Apólice/Subgrupo!» e de «Sessão Expirada»), pesquisa seguinte respondendo e contagem de averbações antes/depois (consulta de leitura), com discriminadores (build do rodapé novo × comportamento; limite 10.000 e 10.001; contagem pelo número exato do lote) e regressão em lote pequeno, mês fechado, exclusão em bloco, outro ramo e uso simultâneo. Itens de engenharia do card ficam fora por decisão do plano (princípio zero do QA: CT exige oráculo no produto).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção não publicada no HML no início da execução (card em Pronto para desenvolvimento)</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação e build novo no rodapé; o CT-EXM-002 reproduz o baseline antes de qualquer veredito.</td></tr><tr><td>Massa de 10.500 e ≈31.000 averbações demorar para ser montada pelo Conversor</td><td>Média</td><td>Média</td><td>Montagem antecipada pela QA e contagem por consulta de leitura; a massa fica reutilizável para o reteste.</td></tr><tr><td>Aprovar por «mensagem de sucesso» sem a contagem cair (o card relata exatamente isso)</td><td>Média</td><td>Alta</td><td>CT-EXM-003 e CT-EXM-005 exigem a contagem antes/depois e a nova pesquisa; mensagem sozinha não aprova.</td></tr><tr><td>Correção reduzir o limite ou mudar o modelo (segundo plano) e alterar as mensagens</td><td>Baixa</td><td>Média</td><td>DI1: decisão escrita no card ajusta o plano antes da execução; aviso de limite medido no CT-EXM-001.</td></tr><tr><td>Queda de sessão depender do tempo de ociosidade/ambiente do HML e não reproduzir com lote menor</td><td>Média</td><td>Média</td><td>Lotes cheios de 10.000 e sequência de 4 lotes (CT-EXM-002 e CT-EXM-005) com tempo medido; CT-EXM-012 cobre uso simultâneo.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (29/12/2026) · Sprint 22 Sustentação · card em Pronto para desenvolvimento · Bug, sem aprovação de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
