@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-8713 · Justificativa de SLA — salvar sem erro interno: cadastro válido grava e referência/período inválidos são rejeitados com mensagem clara</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-8713 · Sprint 22 Sustentação</span>
+    <h1>Justificativa de SLA — salvar sem erro interno: cadastro válido grava e referência/período inválidos são rejeitados com mensagem clara</h1>
+    <div class="sub">CITWEB · Gestão › Relatórios › Justificativa de SLA · AXA · «Ocorreu um erro inesperado!» ao Salvar · Ambiente: HML AXA · Autor QA: Wesley Moreira · versão 1.0 (30/12/2026) — Bug — sem aprovação de Produtos; nenhum CT executado (a execução começa assim que o card estiver em homologação e a correção publicada no HML AXA)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">14</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">14</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">8/5/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 14 executados · 14 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>14 CTs</strong> (8×P1 · 5×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 14, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 14}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> Na tela de Justificativa de SLA (AXA), ao clicar em Salvar o sistema mostra uma página de erro («Ocorreu um erro inesperado!») e não grava. O teste automático que achou o problema usava uma apólice de outro tipo (Exportação) com o ramo 22, ou seja, dados que não combinam. O card pede: salvar normalmente quando os dados estão certos e, quando não estão, avisar com uma mensagem clara — sem página de erro e sem travar a tela.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos salvar justificativas com dados certos (uma apólice com um grupo e outra com todos os grupos) e conferir a mensagem de sucesso e a linha no histórico. Depois vamos tentar dados errados — apólice de outro ramo (incluindo o caso do card), apólice que não existe, apólice que não aceita justificativa, grupo inválido, mês fora da vigência, no futuro ou em branco — e conferir que cada um é recusado com uma mensagem e que nada é gravado. Também conferimos que a tela continua funcionando depois do erro e que a justificativa em apólice nacional segue normal.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos os testes: o card está em andamento com o desenvolvimento. Só mapeamos o ambiente de testes (30/12). <b>Observação sobre o ambiente de testes:</b> hoje o item Justificativa de SLA não aparece no menu do ambiente AXA e a lista de motivos está vazia; isso é preparação de ambiente (pedimos ao desenvolvimento o item de menu; os motivos a QA cadastra) e não é resultado de teste.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando corrigido, quem usa a tela salva a justificativa sem ver erro interno e, se errar algum dado, recebe uma mensagem explicando o que ajustar.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> Seguimos o que está escrito no card e as mensagens que a própria tela já tem; sem mensagem definida para um caso, vale «recusa com aviso claro, sem erro e sem gravar».</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITWEB</b> — tela <b>Justificativa de SLA</b> (menu Gestão › Relatórios): Filial, Ramo, Apólice, Subgrupo, Mês/Ano, Motivo da justificativa, Recebido de, Data de inclusão, Descrição complementar, opção «aplicar para todos os subgrupos» e botão <b>Salvar</b>; ramos internacionais <b>22 e 32</b> (e nacional, em regressão). Seguradora AXA.</td></tr><tr><th>Card</th><td>BUG-8713 — «[ CITWEB - AXA ] Justificativa da SLA apresenta erro interno ao salvar» · board Sustentação · Sprint_22_Sustentacao · tags citweb, tenant axa, importado do Voidr (execução EXEC-001848) · estado <b>In Progress</b> na publicação do plano.</td></tr><tr><th>Relacionados</th><td>Task do desenvolvimento «Análise e desenvolvimento» (filha do card, em andamento). Comentários do card: apenas robô de triagem (Voidr Hero) — nenhuma decisão de Produtos.</td></tr><tr><th>Tasks de QA</th><td>#0 [QA] Plano de teste — BUG #8713 (este plano; fecha na entrega). Bug: sem Gate 2 e sem aprovação de Produtos — execução assim que o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML AXA (CITWEB; build medido em 30/12/2026: V 1.0.261230.0038). Produção e staging: N/A (a QA não testa em produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 30/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>Na tela <b>Justificativa de SLA</b>, ao clicar em <b>Salvar</b> com ramo 22, filial e número de uma apólice, o sistema abre a página de erro «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.» e a inclusão não é confirmada (o navegador registra uma resposta de erro de servidor). O cenário nasceu de um teste automatizado do Voidr que criou uma apólice de <b>Exportação</b> mas informou o <b>ramo 22</b> na justificativa — referência incompatível — e por isso o card não afirma que o cadastro válido está quebrado: pede que (1) uma justificativa com referência válida seja salva e (2) ramo/apólice incompatíveis sejam <b>rejeitados com mensagem clara</b>, sem erro interno e sem travar a tela.</p><p><b>Leitura do card:</b> o card não traz o texto da mensagem de rejeição; vale a regra conhecida da própria tela (mensagens de validação já existentes na consulta e no salvar — ver DI1). A causa e a correção são do desenvolvimento; a QA valida o que o usuário vê e o que fica gravado.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-1</b> — Salvar justificativa com referência válida; rejeitar ramo/apólice incompatíveis com mensagem clara, preservando a tela sem erro interno</td><td>CT-JSL-001 · CT-JSL-002 · CT-JSL-003 · CT-JSL-004 · CT-JSL-005 · CT-JSL-006 · CT-JSL-007 · CT-JSL-008 · CT-JSL-009 · CT-JSL-010 · CT-JSL-011</td></tr><tr><td><b>CA-2</b> — Validar cenários positivo e negativo e ausência de bloqueio da interface</td><td>CT-JSL-001 · CT-JSL-002 · CT-JSL-003 · CT-JSL-010 · CT-JSL-012 · CT-JSL-013</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-JSL-014</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (30/12/2026).</b> Descrição (resultado observado/esperado, passos, causa observável, hipóteses), critérios de aceite, imagem e rastro anexos, a task filha do desenvolvimento e os 4 comentários do card (robô de triagem do Voidr) lidos por inteiro. <b>Tags:</b> citweb · tenant axa — sistema e seguradora identificados; ramos 22 e 32 (internacional) derivam do card e da regra da tela. Bug com contexto, passos, cenário atual (mensagem exata), esperado e evidências. Os 2 critérios têm <b>oráculo observável</b>: a mensagem exibida na tela (sucesso ou rejeição) e a linha gravada no histórico da tela. <b>Não é débito técnico:</b> a falha é visível ao usuário (página de erro ao salvar). Bug de origem Voidr: plano enxuto, sem Gate 2.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — correção publicada no HML AXA:</b> O card está em andamento (In Progress) com uma correção vinculada no card; a execução só começa com o card em <b>Pronto para homologação</b> (ou Em homologação) e a correção publicada no HML AXA. Antes disso é espera legítima, sem veredito. Com a correção publicada, a QA testa o que estiver no ar: passou = aprovado; falhou = reprovado com defeito para o desenvolvimento.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Texto da mensagem de rejeição</b></td><td>O card pede «mensagem clara» sem dizer o texto. <b>Posição do QA:</b> vale a regra conhecida da tela (mensagens de validação já existentes — lista na seção de pré-requisitos, reconfirmada em tela). Quando um cenário inválido não tem mensagem própria hoje, o oráculo é o critério do card: mensagem de validação em tela, sem erro interno e sem gravar; o texto exibido é registrado no CT. Não é decisão de Produtos.</td></tr><tr><td><b>DI2</b></td><td><b>Ramo 32</b></td><td>Não há apólice ajustável de ramo 32 no HML AXA. <b>Posição do QA:</b> o ramo 32 é medido só na rejeição de apólice não ajustável e o limite fica registrado, sem criar massa de ramo 32 por banco.</td></tr><tr><td><b>DI3</b></td><td><b>Apólice não ajustável: depende do indicador do tenant</b></td><td>A rejeição «somente para apólices ajustáveis» existe quando o indicador de módulo ajustável está ativo no tenant. <b>Posição do QA:</b> o resultado é registrado como medido; se o indicador estiver inativo, a tela permite justificar apólice não ajustável e isso é registrado como comportamento atual (não é defeito do card).</td></tr><tr><td><b>DI4</b></td><td><b>Menu ausente e motivos vazios</b></td><td>São pré-condições de ambiente (a QA resolve a massa; o item de menu é pedido curto ao desenvolvimento do card). Não são pergunta a Produtos.</td></tr><tr><td><b>DI5</b></td><td><b>Produção</b></td><td>A QA não testa produção. CA-1 e CA-2 são verificados no HML AXA.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Gravação de justificativa de SLA em apólice internacional (ramo 22), subgrupo único e todos os subgrupos, com a mensagem de sucesso e a linha no histórico.</li><li>Rejeição, com mensagem clara e sem erro interno, de: apólice de outro ramo, apólice inexistente na filial, apólice não ajustável, subgrupo inválido, Mês/Ano fora da vigência, futuro, ano inválido ou vazio.</li><li>Tela seguindo utilizável após rejeição; regressão da justificativa em apólice nacional.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Carga de justificativas por arquivo (TXT/XLSX)</b> — fora do card.</li><li><b>Investigar a causa do erro de servidor</b> (logs/stack trace) — engenharia; o card pede validar comportamento e mensagem.</li><li><b>Cadastro do item de menu e da lista de motivos</b> — pré-condição de ambiente, não escopo de teste (ver Pré-requisitos).</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Mapeamento (30/12/2026, HML AXA, build V 1.0.261230.0038; nenhum CT deste card foi executado):</b> login → tela de tiles (Tabelas, Internacional, Nacional, Conversor de Arquivos, Importar/Exportar, Interface WI / Siscomex, Gestão, CITNET). <b>Textos exatos das rejeições existentes na tela (leitura do código vigente; a QA reconfirma cada um em tela na execução):</b> «Apólice não cadastrada para a Filial selecionada.» · «Justificativa de SLA somente para apólices ajustáveis.» · «Apólice com agrupamento de Subgrupos. Somente pode ser utilizado o Subgrupo 001.» · «Subgrupo não cadastrado.» · «Apólice não cadastrada!» · «Informar o Ano Corretamente.» · «Período informado não pode ser maior que a data corrente.» · «Mês/Ano Informado menor que o Inicio de vigência da apólice (dd/MM/aaaa).» · «Mês/Ano Informado maior que o Final de vigência da apólice (dd/MM/aaaa).»; sucesso: «Inclusão efetuada com sucesso para o Subgrupo informado.» ou «Inclusão efetuada com sucesso para todos os Subgrupos da Apólice.». <b>Achado de ambiente (medido em 30/12/2026):</b> (1) o item <b>Justificativa de SLA</b> <u>não aparece</u> nos menus Gestão, Internacional e Nacional do HML AXA neste momento — sem o item de menu não há como abrir a tela por clique; (2) a lista de <b>motivos de justificativa</b> está <u>vazia</u> no HML AXA (e o histórico de justificativas também). Os dois pontos são pré-condição de execução (ver «Pré-requisitos») e não são resultado de teste. <b>Massa medida (consulta de leitura ao banco do HML AXA):</b> ramo 22 ajustável e vigente existe (6 apólices); ramo 32 <u>não tem</u> apólice ajustável (só não ajustável/definitiva); ramo 28 (Exportação) não tem apólice vigente — a apólice do cenário do card é criada pela QA.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML AXA (CITWEB); usuário próprio da QA no tenant, com acesso ao módulo Gestão e permissão de gravação (credenciais no arquivo de ambiente do time, nunca neste documento). Pré-verificação de ambiente (tela de login responde, build do rodapé) registrada com host e hora.</li><li><b>Menu da tela disponível</b> — Em 30/12 o item Justificativa de SLA não aparece nos menus do HML AXA. A QA abre a tela <b>por clique</b> (Gestão › Relatórios › Justificativa de SLA). Se o item continuar ausente na execução, é pré-condição de ambiente, <u>não</u> CT reprovado: pedido curto e dirigido ao desenvolvimento do card (disponibilizar o item/configuração no HML), registrado com host e hora; os CTs ficam sem veredito até o item aparecer.</li><li><b>Motivos de justificativa</b> — A lista de motivos está vazia no HML AXA (medido em 30/12). A QA cadastra ao menos 1 motivo ativo pela tela de cadastro correspondente (caminho mapeado na execução) antes do CT-JSL-001; massa de negócio sempre pela tela.</li><li><b>Massa</b> — Valores em «Massa e valores de teste». Números de apólice, filial e subgrupo são reconfirmados na tela no instante do CT.</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela com os dados informados, da mensagem exibida (legível) e do histórico/grade após Salvar; desde o login até o fim do cenário.</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Abrir a tela:</b> login no CITWEB do HML AXA → tela de tiles → tile <b>Gestão</b> → menu <b>Relatórios</b> → <b>Justificativa de SLA</b> (por clique, sem digitar endereço); registrar o build do rodapé e a hora.</li><li><b>N2 — Consultar a referência:</b> escolher a <b>Filial</b>, o <b>Ramo</b>, informar <b>Apólice</b> e <b>Subgrupo</b> e consultar; registrar o texto exato de qualquer aviso e, se aceito, os dados que a tela traz.</li><li><b>N3 — Preencher e salvar:</b> selecionar o <b>Motivo</b> (massa da QA), informar <b>Mês/Ano</b>, <b>Recebido de</b> = S, a data e uma descrição sintética; marcar «aplicar para todos os subgrupos» quando o CT pedir; clicar em <b>Salvar</b>; registrar a mensagem exibida (texto exato), a grade/histórico e se a tela continua utilizável.</li><li><b>O1 — Oráculo:</b> nunca aparece «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.»; entradas válidas gravam e aparecem no histórico com a mensagem de sucesso; entradas inválidas são rejeitadas com mensagem clara e <u>nada</u> é gravado; a tela segue respondendo.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Apólice ajustável, 1 subgrupo (ramo 22):</b> Filial 1 · apólice 106220003588 · subgrupo 1 · vigência 31/01/2026 a 31/01/2028 (CTs de gravação com subgrupo único).</li><li><b>Apólice ajustável com vários subgrupos (ramo 22):</b> Filial 51 · apólice 5106220003348 · 11 subgrupos · vigência 30/09/2025 a 30/09/2028 (aplicar para todos os subgrupos; subgrupo inexistente).</li><li><b>Apólice com agrupamento de subgrupos (ramo 22):</b> Filial 1 · apólice 1 · 10 subgrupos · vigência 07/04/2026 a 07/04/2027 (subgrupo diferente de 001 deve ser rejeitado).</li><li><b>Apólice não ajustável (ramo 22):</b> Filial 1 · apólice 4891202601 · vigência 22/10/2026 a 22/10/2027 (não ajustável).</li><li><b>Apólice com vigência encerrada (ramo 22):</b> Filial 41 · apólice 1 · vigência 31/07/2024 a 28/07/2026 (Mês/Ano = 10/2026 fica depois do fim e não é futuro).</li><li><b>Apólice de outro ramo (referência incompatível):</b> Apólice nacional RCTR-C filial 1 · número 5022026 informada com ramo 22; e a apólice de <b>Exportação criada pela QA</b> (como no cenário do card) informada com ramo 22.</li><li><b>Ramo 32:</b> Não existe apólice ajustável de ramo 32 no HML AXA: o ramo 32 é medido só na rejeição de apólice não ajustável (DI2); a QA registra o limite sem inventar massa.</li><li><b>Regressão nacional:</b> Filial 1 · apólice 5022026 (ramo 54 RCTR-C ajustável, vigência 01/12/2026 a 01/12/2027).</li><li><b>Dados fixos:</b> Mês/Ano do CT = mês corrente (12/2026) quando o CT pede «mês atual»; datas e descrições sintéticas; nada além do necessário vai para este plano público.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente; registrar build; abrir a tela por clique (N1); cadastrar o motivo (massa) se a lista estiver vazia.</li><li>Grupo A: CT-JSL-001 (gravação, 1 subgrupo), CT-JSL-002 (todos os subgrupos) e CT-JSL-003 (cenário do card: apólice de Exportação com ramo 22).</li><li>Grupo B: CT-JSL-004 a CT-JSL-011 (referência e período inválidos).</li><li>Grupo C: CT-JSL-012 (nacional), CT-JSL-013 (rejeição seguida de gravação na mesma tela) e exploratório CT-JSL-014 por último.</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — Salvar com referência válida e o cenário do card (CA-1 e CA-2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-001</span><span class="ct-title">Salvar justificativa com referência válida (ramo 22, subgrupo único): grava, mostra a mensagem de sucesso e a linha aparece no histórico</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1 e CA-2</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice 106220003588, subgrupo 1, mês corrente (12/2026) dentro da vigência.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 1, Ramo 22, Apólice 106220003588 e Subgrupo 1 e consultar (N2).</li><li>Selecionar o motivo, Mês/Ano = 12/2026, Recebido de = S, data de hoje e descrição sintética; clicar em <b>Salvar</b> (N3).</li><li>Registrar a mensagem exata, a linha nova do histórico (mês, motivo, data) e pesquisar de novo a apólice para confirmar que a linha persiste.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Inclusão efetuada com sucesso para o Subgrupo informado.» (texto exato registrado), linha nova no histórico com o mês e o motivo escolhidos, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> aparecer a página de erro, a inclusão não for gravada ou a linha não persistir.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-002</span><span class="ct-title">Salvar com «aplicar para todos os subgrupos» em apólice com vários subgrupos: grava uma linha por subgrupo e mostra a mensagem de sucesso</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1 e CA-2</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 51, apólice 5106220003348 (11 subgrupos), subgrupo 1, mês corrente.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 51, Ramo 22, Apólice 5106220003348, Subgrupo 1 e consultar (N2).</li><li>Preencher motivo, Mês/Ano = 12/2026, Recebido de = S, data e descrição; marcar «aplicar para todos os subgrupos»; <b>Salvar</b> (N3).</li><li>Registrar a mensagem e contar as linhas novas do histórico por subgrupo.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Inclusão efetuada com sucesso para todos os Subgrupos da Apólice.» e uma linha nova para cada um dos 11 subgrupos no mês escolhido, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver erro interno, linhas faltando/duplicadas ou mensagem de «subgrupo informado».</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-002"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-003</span><span class="ct-title">Cenário do card: apólice de Exportação criada pela QA informada com ramo 22 — rejeitada com mensagem clara, sem erro interno e sem gravar</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1 e CA-2 (reprodução do cenário do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: apólice de Exportação criada pela QA pelo cadastro (como no cenário do card), filial e número fixados no guia privado; ramo informado = 22.</li></ul>
+      <h4>Passos</h4><ol><li>Criar a apólice de Exportação pela tela de cadastro e anotar filial e número.</li><li>Abrir a tela (N1), informar a filial, Ramo 22 e o número da apólice de Exportação e consultar (N2); se a consulta aceitar, preencher os demais campos e <b>Salvar</b> (N3).</li><li>Registrar a mensagem exata, conferir o histórico (nenhuma linha nova) e que a tela segue utilizável.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Rejeição com mensagem de validação em tela («Apólice não cadastrada para a Filial selecionada.» na consulta, ou «Apólice não cadastrada!» ao salvar — texto exato registrado), nenhuma linha gravada e sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> aparecer a página de erro (o defeito do card), a justificativa for gravada para a apólice de outro ramo ou a tela travar.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo B — Referência ou período inválidos: rejeitar com mensagem clara, sem erro interno (CA-1)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-004</span><span class="ct-title">Apólice de outro ramo (nacional RCTR-C) informada com ramo 22: rejeitada com mensagem clara, sem erro interno</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice nacional 5022026 (ramo 54) informada com Ramo 22.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 1, Ramo 22, Apólice 5022026, Subgrupo 1 e consultar (N2).</li><li>Se a consulta aceitar, completar os campos e <b>Salvar</b> (N3). Registrar a mensagem exata e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Apólice não cadastrada para a Filial selecionada.» (ou «Apólice não cadastrada!» ao salvar), nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro, gravação ou travamento.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-005</span><span class="ct-title">Apólice inexistente na filial (número que não existe): rejeitada com mensagem clara, sem erro interno</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, ramo 22, apólice 999999999 (não existe).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 1, Ramo 22, Apólice 999999999, Subgrupo 1 e consultar (N2); se aceitar, preencher e <b>Salvar</b> (N3).</li><li>Registrar a mensagem exata e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Apólice não cadastrada para a Filial selecionada.» (ou «Apólice não cadastrada!»), nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou gravação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-006</span><span class="ct-title">Apólice não ajustável (ramo 22): rejeição «somente para apólices ajustáveis», sem erro interno (resultado conforme o indicador do tenant — DI3)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1 (DI3)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, ramo 22, apólice 4891202601 (não ajustável, vigente).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 1, Ramo 22, Apólice 4891202601, Subgrupo 1 e consultar (N2).</li><li>Se a consulta aceitar, preencher e <b>Salvar</b> (N3). Registrar a mensagem exata e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Justificativa de SLA somente para apólices ajustáveis.» e nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». Se a tela aceitar a consulta (indicador inativo no tenant), registrar a gravação normal como comportamento atual (DI3) — o que nunca pode aparecer é a página de erro. <b>Reprovado se</b> houver página de erro.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-006"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-007</span><span class="ct-title">Mês/Ano anterior ao início da vigência da apólice: rejeitado com «Mês/Ano Informado menor que o Inicio de vigência da apólice (data)»</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo / limite · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice 106220003588 (início de vigência 31/01/2026), Mês/Ano = 12/2025.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar a apólice, consultar (N2), preencher Mês/Ano = 12/2025 e <b>Salvar</b> (N3).</li><li>Registrar a mensagem exata (com a data de início exibida) e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem «Mês/Ano Informado menor que o Inicio de vigência da apólice (31/01/2026).» (texto exato registrado), nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou a justificativa for gravada fora da vigência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-007"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-008</span><span class="ct-title">Mês/Ano posterior ao fim da vigência da apólice: rejeitado com «Mês/Ano Informado maior que o Final de vigência da apólice (data)»</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo / limite · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 41, apólice 1 (ramo 22, vigência até 28/07/2026), Mês/Ano = 10/2026 (depois do fim e não futuro).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 41, Ramo 22, Apólice 1, Subgrupo 1, consultar (N2), preencher Mês/Ano = 10/2026 e <b>Salvar</b> (N3).</li><li>Registrar a mensagem exata (com a data de fim exibida) e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem «Mês/Ano Informado maior que o Final de vigência da apólice (28/07/2026).» (texto exato registrado), nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou gravação fora da vigência.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-008"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-009</span><span class="ct-title">Mês/Ano futuro e ano inválido: rejeitados com «Período informado não pode ser maior que a data corrente.» e «Informar o Ano Corretamente.»</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice 106220003588.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), consultar a apólice (N2); preencher Mês/Ano = 01/2027 e <b>Salvar</b>; registrar a mensagem.</li><li>Preencher Mês/Ano = 12/2008 e <b>Salvar</b>; registrar a mensagem e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Futuro: «Período informado não pode ser maior que a data corrente.»; ano inválido: «Informar o Ano Corretamente.» — nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou gravação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-009"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-010</span><span class="ct-title">Mês/Ano vazio ou incompleto: a tela rejeita com mensagem de validação, sem erro interno</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo / limite · CA-1 e CA-2</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice 106220003588.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), consultar a apólice (N2); deixar Mês/Ano vazio e <b>Salvar</b>; registrar o que a tela mostra.</li><li>Repetir com Mês/Ano incompleto (somente o mês, sem o ano). Registrar a mensagem e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de validação em tela (texto exato registrado: campo obrigatório/formato), nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> aparecer a página de erro ou a tela travar com Mês/Ano em branco.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-010"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-011</span><span class="ct-title">Subgrupo inválido: diferente de 001 em apólice com agrupamento, e inexistente em apólice sem agrupamento — rejeitados com mensagem clara</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo · CA-1</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1 apólice 1 (agrupa subgrupos; usar subgrupo 2) e filial 51 apólice 5106220003348 (usar subgrupo 99).</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1); consultar a apólice 1 (filial 1) com Subgrupo 2 (N2); registrar a mensagem.</li><li>Consultar a apólice 5106220003348 (filial 51) com Subgrupo 99; registrar a mensagem e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>«Apólice com agrupamento de Subgrupos. Somente pode ser utilizado o Subgrupo 001.» e «Subgrupo não cadastrado.» — nada gravado, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou gravação.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-011"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo C — Tela segue utilizável, regressão em outro ramo e exploratório (CA-2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-012</span><span class="ct-title">Regressão em apólice nacional (ramo 54): justificativa válida continua gravando como antes</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão · CA-2 (sem generalizar regra de ramo)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice nacional 5022026 (ramo 54, ajustável, vigente), Mês/Ano = 12/2026. A regra do card é do fluxo internacional; o nacional é medido à parte.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1), informar Filial 1, Ramo 54, Apólice 5022026, Subgrupo 1 e consultar (N2).</li><li>Preencher e <b>Salvar</b> (N3); registrar a mensagem e a linha do histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de sucesso («Inclusão efetuada com sucesso para o Subgrupo informado.») e linha no histórico, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> houver página de erro ou a gravação nacional deixar de funcionar.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-012"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-013</span><span class="ct-title">Ausência de bloqueio da interface: depois de uma rejeição, corrigir os dados e salvar com sucesso na mesma tela</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo após negativo · CA-2</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Massa: filial 1, apólice 106220003588.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a tela (N1) e provocar a rejeição do CT-JSL-009 (Mês/Ano futuro); registrar a mensagem.</li><li>Sem recarregar a página nem refazer o login, corrigir Mês/Ano para o mês corrente, <b>Salvar</b> e registrar a mensagem e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Após a rejeição a tela segue respondendo; a correção grava com a mensagem de sucesso e a linha aparece no histórico, sem «Ocorreu um erro inesperado! Por favor contacte o administrador do sistema.». <b>Reprovado se</b> a tela travar, perder a sessão ou exigir recarregar a página.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-013"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-JSL-014</span><span class="ct-title">Exploratório: duplo clique em Salvar, motivo não selecionado, descrição longa/caracteres especiais, data de inclusão diferente de hoje</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 seção 11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML AXA (DoD); pré-verificação do ambiente registrada; usuário próprio da QA; tela aberta por clique (N1); ao menos 1 motivo de justificativa cadastrado (massa da QA). Sessão de 15 a 30 minutos guiada por risco; massa 106220003588.</li></ul>
+      <h4>Passos</h4><ol><li>Duplo clique em <b>Salvar</b> com dados válidos; contar as linhas novas.</li><li>Salvar sem selecionar o motivo; salvar com descrição longa e com caracteres especiais (acentos, aspas); alterar a data de inclusão.</li><li>Observar mensagens e o histórico.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem página de erro; ação repetida não grava em duplicidade; entradas inválidas rejeitadas com mensagem clara. Qualquer achado é registrado: se fizer parte do card, é defeito; se já existia e o card não pede, segue a regra de achado pré-existente (Bug na Sustentação).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-JSL-014"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-1 — Salvar com referência válida; rejeitar ramo/apólice incompatíveis com mensagem clara, sem erro interno</td><td>CT-JSL-001 · CT-JSL-002 · CT-JSL-003 · CT-JSL-004 · CT-JSL-005 · CT-JSL-006 · CT-JSL-007 · CT-JSL-008 · CT-JSL-009 · CT-JSL-010 · CT-JSL-011</td><td>Pendente</td></tr><tr><td>CA-2 — Cenários positivo e negativo; sem bloqueio da interface</td><td>CT-JSL-001 · CT-JSL-002 · CT-JSL-003 · CT-JSL-010 · CT-JSL-012 · CT-JSL-013</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-JSL-014</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: os 2 critérios de aceite do card mapeados a CTs (100%); oráculo = mensagem exata exibida (sucesso ou rejeição), ausência da página de erro interno, linha gravada (ou não) no histórico e tela seguindo utilizável, com discriminadores (ramo incompatível, inexistente, não ajustável, subgrupo, vigência, futuro/ano, vazio) e regressão em apólice nacional e rejeição seguida de gravação.</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Item de menu da tela ausente no HML AXA na execução (medido em 30/12)</td><td>Alta</td><td>Alta</td><td>Pré-condição: pedido curto ao desenvolvimento do card; CTs sem veredito até o item aparecer; nunca abrir a tela por endereço direto.</td></tr><tr><td>Lista de motivos vazia</td><td>Alta</td><td>Média</td><td>QA cadastra motivo pela tela antes do CT-JSL-001 (massa).</td></tr><tr><td>Correção ainda não publicada quando o card entrar em homologação</td><td>Média</td><td>Média</td><td>Execução só com build novo no rodapé e card em homologação; falhou = REPROVADO + defeito.</td></tr><tr><td>Ramo 32 sem apólice ajustável</td><td>Alta</td><td>Baixa</td><td>DI2: limite registrado; sem criar massa de ramo 32 por banco.</td></tr><tr><td>Mensagem de rejeição sem texto definido para algum cenário</td><td>Média</td><td>Média</td><td>DI1: oráculo = mensagem de validação em tela, sem erro interno e sem gravar; texto registrado no CT.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (30/12/2026) · Sprint 22 Sustentação · card In Progress · Bug, sem aprovação de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
