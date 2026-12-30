@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plano de Teste — BUG-8635 · CITNET (AIG): a Consulta de Averbações nacional não conclui a listagem e interrompe a sessão</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --text:#c9d1d9; --text-muted:#8b949e; --accent:#58a6ff;
+  --ok:#3fb950; --erro:#f85149; --bloq:#d29922; --pend:#8b949e;
+  --p1:#d13438; --p2:#ca5010; --p3:#605e5c; --grpB:#2ea043;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,Arial,sans-serif;margin:0;padding:0 0 80px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 20px}
+header{background:linear-gradient(120deg,#161b22,#0d1117);border-bottom:2px solid var(--accent);padding:22px 0}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:26px 0 10px;color:var(--accent);border-bottom:1px solid var(--border);padding-bottom:5px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--text)}
+.sub{color:var(--text-muted);font-size:13px;margin-top:4px}
+.hidden{display:none}
+.info-box{background:#122132;border:1px solid #1f4b73;border-left:4px solid var(--accent);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.warn-box{background:#2a2410;border:1px solid #6b5312;border-left:4px solid var(--bloq);border-radius:6px;padding:10px 14px;margin:12px 0;font-size:13px}
+.group-header{background:var(--accent);color:#02121f;font-weight:700;padding:8px 14px;border-radius:6px;margin:22px 0 8px}
+.group-header.alt{background:var(--grpB);color:#02160a}
+.ct-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin:10px 0;overflow:hidden}
+.ct-head{cursor:pointer;user-select:none;padding:11px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ct-id{font-family:monospace;font-weight:700;color:var(--accent)}
+.ct-title{flex:1;min-width:200px}
+.ct-toggle{transition:transform .2s;font-size:12px;color:var(--text-muted)}
+.ct-block.expanded .ct-toggle{transform:rotate(90deg)}
+.ct-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.ct-block.expanded .ct-body{display:block}
+.ct-body h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+.ct-body ol,.ct-body ul{margin:4px 0;padding-left:22px}
+.ct-body li{margin:3px 0}
+.badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.prio.bloqueante{background:var(--p1);color:#fff}
+.prio.importante{background:var(--p2);color:#fff}
+.prio.desejavel{background:var(--p3);color:#fff}
+.badge-pendente{background:var(--surface2);color:var(--pend);border:1px solid var(--border)}
+.badge-ok{background:var(--ok);color:#02160a}
+.badge-erro{background:var(--erro);color:#2a0402}
+.badge-bloqueado{background:var(--bloq);color:#241a02}
+.badge-na{background:var(--surface2);color:var(--pend);border:1px dashed var(--border)}
+.ev-section{margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface2);color:var(--accent)}
+tr:nth-child(even) td{background:var(--surface)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;overflow-x:auto;white-space:pre-wrap}
+.sig{position:fixed;right:12px;bottom:10px;z-index:90;pointer-events:none;opacity:.92;font:10px monospace;letter-spacing:.08em;padding:4px 11px;border-radius:999px;background:rgba(22,27,34,.85);border:1px solid var(--border);color:var(--text-muted)}
+.pbi-badge{display:inline-block;background:#58a6ff;color:#0a1628;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.5px;margin-bottom:10px}
+.dash{display:flex;flex-wrap:wrap;gap:10px;padding:18px 20px 20px;border-bottom:1px solid #30363d;margin:0 auto 6px;max-width:1080px}
+.dash-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;min-width:104px;text-align:center}
+.dash-card .val{font-size:26px;font-weight:700;line-height:1}
+.dash-card .lbl{font-size:11px;color:#8b949e;margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+.dash-wide{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;flex:1;min-width:260px}
+.dash-wide .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.pb-track{height:8px;background:#22262e;border-radius:4px;overflow:hidden}
+.pb-fill{height:100%;background:#8b949e;border-radius:4px;width:0%;transition:width .4s}
+.pb-pct{font-size:12.5px;color:#8b949e;font-weight:600;margin-top:7px;line-height:1.5}
+.pb-pct strong{color:#c9d1d9}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="pbi-badge">BUG-8635 · Sprint 22 Sustentação</span>
+    <h1>CITNET (AIG): a Consulta de Averbações nacional não conclui a listagem e interrompe a sessão</h1>
+    <div class="sub">CITNET (legado) · Relatórios › Nacional › Consulta · Ambiente: HML AIG · Autor QA: Wesley Moreira · versão 1.0 (30/12/2026) — Bug — sem aprovação de Produtos; nenhum CT executado (a execução começa assim que o card estiver em homologação e a correção publicada)</div>
+  </div>
+</header>
+
+<div class="dash">
+  <div class="dash-card"><div class="val" id="exec-total" style="color:#58a6ff">6</div><div class="lbl">Total CTs</div></div>
+  <div class="dash-card"><div class="val" id="exec-aprovados" style="color:#3fb950">0</div><div class="lbl">Aprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-reprovados" style="color:#f85149">0</div><div class="lbl">Reprovados</div></div>
+  <div class="dash-card"><div class="val" id="exec-bloqueados" style="color:#d29922">0</div><div class="lbl">Bloqueados</div></div>
+  <div class="dash-card"><div class="val" id="exec-pendentes" style="color:#8b949e">6</div><div class="lbl">Pendentes</div></div>
+  <div class="dash-card"><div class="val" style="color:#c9d1d9;font-size:19px">3/2/1</div><div class="lbl">P1 / P2 / P3</div></div>
+  <div class="dash-wide">
+    <div class="lbl">Progresso da execução</div>
+    <div class="pb-track"><div class="pb-fill" id="pb-fill" style="width:0.0%;background:#8b949e"></div></div>
+    <div class="pb-pct" id="pb-pct"><strong>0 de 6 executados · 6 pendentes</strong> — plano publicado, Bug — sem aprovação de Produtos; execução assim que o card estiver em homologação (nenhum CT executado ainda). Falta testar: <strong>6 CTs</strong> (3×P1 · 2×P2 · 1×P3).</div>
+    <span id="exec-json" style="display:none">EXEC_JSON:{"total": 6, "aprovados": 0, "reprovados": 0, "bloqueados": 0, "pendentes": 6}</span>
+  </div>
+</div>
+<div class="wrap">
+
+  <div class="info-box"><b>📌 Resumo para Produtos</b> <span class="sub">— em linguagem simples; o detalhe técnico está nas seções abaixo</span>
+    <p style="margin:6px 0"><b>O que o card pede:</b> No CITNET do AIG, ao abrir Relatórios › Consulta de Averbações (nacional), a página fica carregando e depois o sistema deixa de responder e derruba o login. Com isso não dá para consultar averbações nem emitir os certificados do RC-V. O card pede que a tela carregue a lista, continue respondendo e não derrube a sessão.</p>
+    <p style="margin:6px 0"><b>Vamos testar:</b> Vamos abrir a consulta pelo menu, consultar com e sem resultado, conferir se a lista aparece em tempo razoável (até 30 segundos) e se o usuário continua logado ao navegar; gerar o certificado do RC-V e conferir o PDF; e confirmar que a Consulta Internacional continua funcionando.</p>
+    <p style="margin:6px 0"><b>Resultado:</b> Ainda não executamos nada: o card está em «In Progress» e a correção ainda não está no ambiente de testes. Conferimos que o login e o menu do AIG de testes funcionam; o travamento em si ainda não foi reproduzido por nós nesta etapa.</p>
+    <p style="margin:6px 0"><b>O que muda para quem usa:</b> Quando entregue, o usuário do AIG volta a consultar averbações e a gerar certificados sem a tela travar e sem perder o login.</p>
+    <p style="margin:6px 0"><b>O que precisamos de Produtos:</b> <ul style="margin:4px 0"><li><b>Nada por enquanto.</b> O comportamento esperado está descrito no card; o tempo «esperado» da lista a QA fixou em até 30 segundos (critério de teste).</li></ul></p>
+  </div>
+
+  <h2>1. Identificação</h2>
+  <table>
+    <tr><th>Projeto / Módulo</th><td><b>CITNET (legado) — Relatórios › Nacional › Consulta</b> (Consulta de Averbações nacional): filtros, listagem em grade, certificado do RC-V e a sessão do usuário. Comparação de regressão com Relatórios › Internacional › Consulta.</td></tr><tr><th>Card</th><td>BUG-8635 — «[ CITNET - AIG ] Consulta de Averbações nacional não conclui a listagem e interrompe a sessão» · board CITWEB SUSTENTAÇÃO · Sprint_22_Sustentacao (kanban) · tenant AIG · estado <b>In Progress</b> na publicação do plano · tarefa de desenvolvimento #10646.</td></tr><tr><th>Origem</th><td>Bug importado do Voidr (identificado em 09/09/2026, observado manualmente) — bloqueava os casos automatizados de consulta (4) e de certificado (18), 22 no total.</td></tr><tr><th>Tasks de QA</th><td>#10664 [QA] Plano de teste — BUG #8635 (este plano; fecha na entrega). Bug: sem Gate 2 e sem aprovação de Produtos — execução assim que o card estiver em homologação.</td></tr><tr><th>Ambiente</th><td>HML AIG (CITNET legado). Produção e staging: N/A (a QA não testa em produção).</td></tr><tr><th>Autor / Data</th><td>Wesley Moreira · 30/12/2026 — v1.0</td></tr>
+  </table>
+
+  <h2>2. Descrição</h2>
+  <p>No AIG HML, ao abrir a Consulta de Averbações nacional, a página fica travada carregando a listagem e a sessão deixa de responder; por isso a Consulta Nacional e a geração de Certificados do RC-V não conseguem prosseguir. O card traz o registro de rede (a página e os arquivos estáticos carregam, a listagem não conclui, sem status nem erro capturado) e <b>não</b> traz a causa — ela depende de logs do servidor e do console do navegador, que o desenvolvimento ainda vai correlacionar. O plano testa o <b>comportamento visível</b>, não a causa.</p><p><b>Critérios de aceite do card e como o plano os cobre:</b></p><table><tr><th>Critério de aceite</th><th>CTs</th></tr><tr><td><b>CA-1</b> — a Consulta de Averbações nacional conclui o carregamento da listagem e permanece responsiva</td><td>CT-CAN-001 · CT-CAN-002</td></tr><tr><td><b>CA-2</b> — a sessão autenticada não é interrompida durante a consulta</td><td>CT-CAN-001 · CT-CAN-002 · CT-CAN-006</td></tr><tr><td><b>CA-3</b> — os filtros retornam resultados, ou um estado vazio tratado, dentro do tempo esperado</td><td>CT-CAN-002 · CT-CAN-003</td></tr><tr><td><b>CA-4</b> — consulta e geração de certificados concluem os fluxos, sem regressão na Consulta Internacional</td><td>CT-CAN-004 · CT-CAN-005</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-CAN-006</td></tr></table>
+  <div class="warn-box"><b>Verificação de DoR (30/12/2026).</b> Bug lido por inteiro: ambiente, tela, reprodutibilidade, resumo, passos para reproduzir, comportamento observado e esperado, impacto, evidência e limitação (registro de rede anexado) e 4 critérios de aceite; tarefa filha #10646 (sem descrição) e os 7 comentários do card (todos automáticos do Voidr, pedindo logs e console ao desenvolvimento) lidos. <b>Tags:</b> Citnet + tenant AIG — sistema e seguradora identificados; ramo derivável (consulta nacional, ramos nacionais; o certificado é do RC-V, ramo 59). <b>Oráculo observável na tela:</b> a tela abre e a listagem termina, o grid ou o estado vazio aparecem, o menu continua respondendo sem pedir novo login, o PDF do certificado é gerado. <b>Não é débito técnico</b> (o usuário fica sem a consulta). Não há pergunta a Produtos: o comportamento esperado é o da própria tela (e o da Consulta Internacional, que já funciona), e o card não deixa valor em aberto.</div>
+  
+  <div class="warn-box"><b>⛔ Pré-condição de execução (DoD do dev) — correção publicada no HML do AIG:</b> Sem a correção publicada o comportamento é o do card (tela travada) e os CTs só confirmariam o defeito. Com o card em Pronto para homologação a QA testa o que estiver no ar: qualquer travamento, erro ou queda de sessão = reprovado, com a evidência anexada.</div>
+  <h3>Decisões e inferências do QA (cada uma com a posição do QA; nenhuma trava a execução)</h3>
+  <table>
+    <tr><th>#</th><th>Tema</th><th>Posição do QA e o que ratificar</th></tr>
+    <tr><td><b>DI1</b></td><td><b>Tempo «esperado» da listagem</b></td><td>O CA-3 diz «dentro do tempo esperado» sem número. É critério de teste, não decisão de produto: a QA fixa <b>até 30 s</b> e usa a Consulta Internacional (que o card diz funcionar) como referência na mesma hora. <b>Posição do QA:</b> sem pergunta; o CT registra o tempo medido.</td></tr><tr><td><b>DI2</b></td><td><b>Causa raiz (hipóteses do Voidr)</b></td><td>Os comentários automáticos pedem aos desenvolvedores console, registro de rede e logs para decidir entre exceção na página, problema de requisição/servidor e estado vazio. É trabalho do desenvolvimento. <b>Posição do QA:</b> o plano não depende da causa; ao executar, a QA anexa o console, o registro de rede e o horário para a correlação.</td></tr><tr><td><b>DI3</b></td><td><b>Massa e usuário</b></td><td>Apólice, período e usuário são decisão da QA (regras de massa e de acesso): consulta pela própria tela, usuário INTERNO de teste do AIG; se faltar certificado do RCV, a QA cria a averbação pela tela. Registrado em cada CT.</td></tr><tr><td><b>DI4</b></td><td><b>Escopo dos 22 casos do Voidr</b></td><td>O card cita RELAT-01..04 e CERTI-01..18 como bloqueados. Esses são casos da suíte automatizada do Voidr, não da homologação manual: o plano cobre o <b>comportamento</b> (consulta e certificado); o reteste da suíte automatizada fica com quem a mantém. <b>Posição do QA:</b> o CT-CAN-004 prova o certificado individual e o lote pela tela.</td></tr>
+  </table>
+
+  <h2>3. Escopo</h2>
+  <h3>In scope</h3>
+  <ul><li>Abertura da Consulta de Averbações nacional pelo menu, conclusão da listagem em grade, tempo de resposta e responsividade da página.</li><li>A sessão do usuário durante e depois da consulta (sem queda para o login).</li><li>Filtros: consulta com resultado, estado vazio e paginação.</li><li>Certificado do RC-V gerado a partir da consulta (arquivo PDF) e regressão da Consulta Internacional.</li></ul>
+  <h3>Out of scope</h3>
+  <ul><li><b>Produção e staging</b> — a QA não testa em produção (N/A).</li><li><b>Causa no código ou na base</b> — a QA mede o comportamento visível e entrega ao desenvolvimento o registro de rede, o console e o horário para correlacionar nos logs; não investiga a implementação.</li><li><b>Outros tenants/seguradoras</b> — o card é do AIG; outros tenants só entram se o desenvolvimento ou a Produtos pedirem.</li><li><b>CITNET Novo</b> (nova interface) — outra tela; este card é do CITNET legado.</li></ul>
+
+  <h2>4. Pré-requisitos e massa de dados</h2>
+  <div class="warn-box"><b>Conferido em tela em 30/12/2026 (antes do plano):</b> o login do AIG HML responde (cerca de 15 s) e o menu <b>Relatórios</b> tem dois itens «Consulta» — um do grupo Nacional e um do Internacional — além de «Fatura Mensal» nos dois grupos. A abertura da Consulta nacional <b>por clique</b> não foi concluída na pré-verificação (o submenu aninhado não abriu em duas tentativas do script; o protocolo manda parar), portanto o travamento do card <b>não foi reproduzido nem descartado</b> nesta etapa — o CT-CAN-001 mede isso no instante da execução. Nenhum CT foi executado; campos e mensagens são confirmados na tela no instante de cada CT.</div>
+  <ul><li><b>Ambiente e acesso</b> — HML do AIG (CITNET legado, perfil INTERNO de teste da QA; credenciais no arquivo de ambiente do time, nunca neste documento). Pré-verificação de ambiente (tela de login responde) registrada com host e hora.</li><li><b>Massa</b> — Apólice nacional do AIG com averbações no HML — consulta feita pela própria tela (Averbações / Consulta) para escolher um filtro com resultado; para o certificado, apólice do <b>RCV (ramo 59)</b> com ao menos uma averbação processada. Se não houver, a QA cria a averbação pela tela. Para o estado vazio, um período sem movimento. Nenhum dado real de cliente; números concretos ficam no guia privado.</li><li><b>Ferramentas</b> — Navegação por clique desde o login, com script local (reaproveitando os auxiliares do time); o script imprime só o veredito, o tempo medido e o caminho do print. Em caso de falha, a QA registra o console do navegador e o registro de rede e consulta os logs do servidor do horário (para o desenvolvimento correlacionar).</li><li><b>Evidência</b> — Por CT, no bloco do próprio CT e anexada ao card (nunca neste repositório público): captura da tela desde o login até o resultado, com o tempo de carregamento medido; no certificado, o próprio arquivo PDF gerado, validado (tamanho e conteúdo do certificado).</li></ul>
+  <h3>Navegação base e oráculos</h3>
+  <ol><li><b>N1 — Login:</b> abrir o endereço do CITNET do AIG HML → informar usuário e senha de teste → <b>Acessar</b> (sem escolha de filial); confirmar a página inicial «CitNet Home Page» e anotar a hora.</li><li><b>N2 — Consulta nacional:</b> menu superior <b>Relatórios</b> → grupo <b>Nacional</b> → <b>Consulta</b> (a página da Consulta de Averbações; nada de digitar o endereço na barra).</li><li><b>N3 — Filtros e listagem:</b> preencher <b>Ramo</b>, <b>Apólice</b>, <b>Subgrupo</b> e o período (dd/mm/aaaa) → <b>Consultar</b> → aguardar o grid (10 linhas por página, paginação abaixo); anotar o tempo até o grid aparecer.</li><li><b>N4 — Consulta internacional:</b> menu <b>Relatórios</b> → grupo <b>Internacional</b> → <b>Consulta</b> (mesmo roteiro de filtros).</li><li><b>O1 — Oráculo da sessão:</b> depois de cada consulta, clicar em outro item do menu (ex.: Relatórios › Fatura Mensal ou a página inicial) e confirmar que a página abre <b>sem voltar ao login</b>; o usuário («QA INTERNO») segue exibido no topo.</li><li><b>O2 — Tempo esperado:</b> o card não fixa um número («dentro do tempo esperado»). Regra padrão da QA: a tela e o grid concluem em até <b>30 s</b>; a referência é a Consulta Internacional do mesmo tenant, medida na mesma hora. Acima disso, ou sem fim, é reprovado.</li></ol>
+  <h3>Massa e valores de teste (registrar a data e o valor lido no resultado de cada CT)</h3>
+  <ul><li><b>Consulta com resultado (CT-CAN-001, 002 e 006):</b> Ramo nacional, apólice e período que retornem averbações; escolhido pela tela e registrado no CT (consulta feita no instante da execução).</li><li><b>Consulta sem resultado (CT-CAN-003):</b> Mesma apólice com um período sem averbações (ex.: período futuro), para ver o estado vazio.</li><li><b>Certificado do RC-V (CT-CAN-004):</b> Apólice do RCV (ramo 59) com ao menos uma averbação processada; uma averbação individual e, se a tela oferecer, uma seleção em lote.</li><li><b>Regressão internacional (CT-CAN-005):</b> Apólice internacional com averbações no mesmo tenant; escolhida pela tela.</li><li><b>Dados fixos nos CTs:</b> Apólice, filial e números de averbação ficam no guia privado e são reconfirmados na tela no instante do CT; nada disso vai para este plano público.</li></ul>
+  <h3>Ordem de execução</h3>
+  <ol><li>Pré-verificação do ambiente e login (N1); ler o build/hora e medir a Consulta Internacional (CT-CAN-005) como referência de tempo na mesma hora.</li><li>Grupo A primeiro (CT-CAN-001 e 002) — reproduz o cenário do card.</li><li>Grupo B (CT-CAN-003) e Grupo C (CT-CAN-004).</li><li>Exploratório por último (CT-CAN-006).</li></ol>
+
+  <h2>5. Casos de Teste</h2>
+
+  <div class="group-header">Grupo A — A tela abre, a listagem conclui e a sessão continua ativa (CA-1 e CA-2)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-001</span><span class="ct-title">A Consulta de Averbações nacional abre, conclui o carregamento e a página continua responsiva, sem derrubar a sessão</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1 e CA-2 (reprodução do cenário do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Perfil INTERNO; nenhuma outra aba aberta no sistema.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer login (N1), anotar a hora e o build visível, e abrir <b>Relatórios › Nacional › Consulta</b> (N2).</li><li>Cronometrar o tempo até a tela de filtros aparecer completa (campos Ramo, Apólice, Subgrupo, período e botão Consultar habilitados) e confirmar que não há indicador de carregamento preso.</li><li>Clicar em um campo e abrir uma lista do filtro (ex.: <b>Ramo</b>) para provar que a página responde; capturar a tela com o tempo medido.</li><li>Clicar em outro item do menu (O1) e confirmar que abre sem pedir login.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Tela completa em até <b>30 s</b> (O2), lista do filtro abre, menu seguinte abre e o usuário continua logado. <b>Reprovado se</b> a página ficar carregando sem fim, os filtros não responderem, aparecer erro ou o sistema voltar ao login — com tempo, hora e console/rede anexados.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-001"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-002</span><span class="ct-title">Consultar com filtro que tem resultado: o grid conclui, mostra as linhas e a sessão continua ativa</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo · CA-1, CA-2 e CA-3</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Ramo nacional, apólice e período com averbações (consulta pela tela, N3).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer login (N1), anotar a hora e o build visível, e abrir <b>Relatórios › Nacional › Consulta</b> (N2).</li><li>Preencher Ramo, Apólice, Subgrupo e período (N3) e clicar em <b>Consultar</b>; cronometrar até o grid aparecer.</li><li>Conferir o grid: linhas com protocolo, documento e status, contador de linhas e paginação; capturar a tela legível.</li><li>Mudar para a página 2 (se houver) e voltar; depois clicar em outro item do menu (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Grid completo em até <b>30 s</b> com linhas coerentes com o filtro (período e apólice escolhidos), paginação funcionando e sessão ativa ao navegar. <b>Reprovado se</b> o grid não concluir, vier vazio com massa conhecida, aparecer erro ou a sessão cair.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-002"></div>
+    </div>
+  </div>
+  <div class="group-header">Grupo B — Filtros: resultado, estado vazio e paginação (CA-3)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-003</span><span class="ct-title">Consultar com filtro sem resultado: aparece o estado vazio tratado, dentro do tempo, sem travar</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Negativo / limite · CA-3</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Mesma apólice do CT-CAN-002 com um período sem averbações.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer login (N1), anotar a hora e o build visível, e abrir <b>Relatórios › Nacional › Consulta</b> (N2).</li><li>Preencher os filtros com o período sem movimento e clicar em <b>Consultar</b>; cronometrar.</li><li>Ler a mensagem ou o grid vazio exibido (texto exato) e capturar a tela; em seguida repetir a consulta com o período do CT-CAN-002 para confirmar que a tela volta a listar.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Mensagem de nenhum registro (ou grid vazio) em até <b>30 s</b>, sem erro e sem spinner preso; consulta seguinte funciona normalmente. <b>Reprovado se</b> travar, mostrar erro técnico ou derrubar a sessão.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-003"></div>
+    </div>
+  </div>
+  <div class="group-header alt">Grupo C — Fluxos que dependiam da tela: Certificado RC-V e regressão da Consulta Internacional (CA-4)</div>
+
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-004</span><span class="ct-title">Certificado do RC-V: gerar o certificado individual (e em lote, se a tela oferecer) a partir da consulta e validar o PDF</span><span class="badge prio bloqueante">P1</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Positivo / arquivo · CA-4 (fluxo dos casos de certificado do card)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Apólice do <b>RCV (ramo 59)</b> com ao menos uma averbação processada; a geração de certificado é exclusiva do RC-V (a regra não vale para os outros ramos).</li></ul>
+      <h4>Passos</h4><ol><li>Fazer login (N1), anotar a hora e o build visível, e abrir <b>Relatórios › Nacional › Consulta</b> (N2).</li><li>Filtrar pelo ramo <b>59 — RCV</b>, apólice e período com averbação processada → <b>Consultar</b> (N3).</li><li>Na linha processada, clicar em <b>Certificado</b> (ação da linha) e salvar o PDF; se houver seleção de várias linhas, repetir em lote e salvar o arquivo gerado.</li><li>Abrir o PDF: conferir que não está vazio, tem o título de certificado do RC-V e os dados da averbação escolhida (documento, apólice, vigência); anotar nome, tamanho e páginas.</li></ol>
+      <h4>Resultado esperado</h4><ul><li>PDF gerado, não vazio e com o conteúdo da averbação escolhida; a tela segue responsiva e a sessão ativa depois da geração. <b>Reprovado se</b> o certificado não for gerado, vier vazio ou de outra averbação, ou a tela travar.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-004"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-005</span><span class="ct-title">Regressão: a Consulta Internacional continua carregando, consultando e mantendo a sessão (sem regressão pela correção)</span><span class="badge prio importante">P2</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Regressão · CA-4</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Apólice internacional com averbações no mesmo tenant.</li></ul>
+      <h4>Passos</h4><ol><li>Fazer login (N1), anotar a hora e o build visível, e abrir <b>Relatórios › Internacional › Consulta</b> (N2). (N4)</li><li>Preencher os filtros e clicar em <b>Consultar</b>; cronometrar até o grid.</li><li>Conferir as linhas e a paginação; clicar em outro item do menu (O1).</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Grid em tempo equivalente ao do CT-CAN-002 (mesma ordem de grandeza), dados coerentes e sessão ativa. <b>Reprovado se</b> a consulta internacional piorar (travar, erro) ou a sessão cair.</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-005"></div>
+    </div>
+  </div>
+  <div class="ct-block"><div class="ct-head"><span class="ct-id">CT-CAN-006</span><span class="ct-title">Exploratório: abrir e fechar a consulta várias vezes, ficar parado e voltar, trocar de ramo — sessão e página estáveis</span><span class="badge prio desejavel">P3</span><span class="badge badge-pendente">PENDENTE</span><span class="ct-toggle">▶</span></div>
+    <div class="ct-body"><h4>Tipo</h4><ul><li>Exploratório (NOR_QA_002 seção 11)</li></ul>
+      <h4>Pré-condições e massa</h4><ul><li>Correção publicada no HML do AIG (DoD); usuário INTERNO de teste da QA; pré-verificação do ambiente registrada; navegação por clique desde o login. Valores concretos e números no guia privado. Sessão de 15 a 30 minutos guiada por risco.</li></ul>
+      <h4>Passos</h4><ol><li>Abrir a Consulta nacional, consultar, voltar ao menu e reabrir pelo menos 5 vezes seguidas: o tempo de carregamento se mantém?</li><li>Consultar com ramos diferentes (21, 54, 59) e com períodos longos (1 ano): a grade conclui em todos?</li><li>Deixar a tela aberta alguns minutos sem usar e consultar de novo: a sessão ainda vale, ou volta ao login de forma tratada (aviso de sessão expirada) em vez de ficar travada?</li><li>Redimensionar a janela e usar a rolagem do grid: o navegador continua fluido?</li></ol>
+      <h4>Resultado esperado</h4><ul><li>Sem travamento, sem página de erro e sem queda de sessão inesperada; tempos estáveis entre as repetições. Qualquer achado é registrado: se fizer parte do card, é defeito; se já existia e o card não pede, segue a regra de achado pré-existente (Bug na Sustentação).</li></ul>
+      <h4>Resultado da execução</h4><ul><li><b>PENDENTE</b> — a execução começa com o card em homologação e a funcionalidade publicada. Evidência por CT: anexo do CT no card (nunca neste documento).</li></ul>
+      <div class="ev-section" id="ev-CT-CAN-006"></div>
+    </div>
+  </div>
+
+  <h2>6. Matriz de Rastreabilidade</h2>
+  <table>
+    <tr><th>Critério / origem</th><th>CT(s)</th><th>Resultado</th></tr>
+    <tr><td>CA-1 — a Consulta nacional conclui o carregamento da listagem e permanece responsiva</td><td>CT-CAN-001 · CT-CAN-002</td><td>Pendente</td></tr><tr><td>CA-2 — a sessão autenticada não é interrompida durante a consulta</td><td>CT-CAN-001 · CT-CAN-002 · CT-CAN-006</td><td>Pendente</td></tr><tr><td>CA-3 — filtros retornam resultados ou estado vazio tratado, dentro do tempo esperado</td><td>CT-CAN-002 · CT-CAN-003</td><td>Pendente</td></tr><tr><td>CA-4 — consulta e certificados concluem os fluxos, sem regressão na Consulta Internacional</td><td>CT-CAN-004 · CT-CAN-005</td><td>Pendente</td></tr><tr><td>Exploratório (NOR_QA_002 seção 11)</td><td>CT-CAN-006</td><td>Pendente</td></tr>
+  </table>
+
+  <p><b>Métricas e cobertura:</b> as métricas (total, P1/P2/P3, executados, aprovados, reprovados, bloqueados, pendentes e o que falta testar) ficam no <b>painel do topo</b>. Cobertura: 4 critérios de aceite do card mapeados a CTs (100%). Oráculo = tela concluída e responsiva, grid/estado vazio, menu navegável sem novo login e PDF do certificado, com o tempo medido (limite padrão de 30 s, referência = Consulta Internacional). O card é Bug importado do Voidr: plano enxuto (3 a 6 CTs: cenário do bug, vizinhos e regressão).</p>
+
+  <h2>7. Riscos</h2>
+  <table>
+    <tr><th>Risco</th><th>Probabilidade</th><th>Impacto</th><th>Mitigação</th></tr>
+    <tr><td>Correção não publicada no HML do AIG no início da execução (card em In Progress)</td><td>Alta</td><td>Média</td><td>Execução só com o card em homologação (DoD do dev); o CT-CAN-001 mede o tempo logo no início.</td></tr><tr><td>Travamento intermitente (depende de volume, horário ou da base do tenant): passar uma vez não prova a correção</td><td>Média</td><td>Alta</td><td>CT-CAN-002 e o exploratório repetem a consulta várias vezes; tempos registrados em cada rodada.</td></tr><tr><td>Perfil INTERNO sem massa de averbação na apólice escolhida</td><td>Média</td><td>Média</td><td>A QA escolhe a apólice pela tela e, se faltar, cria a averbação pela tela (massa é decisão da QA).</td></tr><tr><td>Sem certificado do RC-V para provar o CA-4</td><td>Média</td><td>Média</td><td>Criar averbação processada do RCV pela tela; registrar a massa criada.</td></tr><tr><td>Causa em log/servidor que a tela não mostra</td><td>Média</td><td>Média</td><td>Em falha, anexar console, registro de rede e horário para o desenvolvimento correlacionar nos logs.</td></tr>
+  </table>
+
+  <p class="sub" style="margin-top:26px">Documento gerado por QA (Wesley Moreira) · versão 1.0 (30/12/2026) · Sprint 22 Sustentação · card em In Progress · Bug, sem aprovação de Produtos · evidências de execução: anexo por CT no card (nunca no repositório público).</p>
+</div>
+
+<div class="sig">Wesley Moreira</div>
+
+<script>
+document.querySelectorAll('.ct-head').forEach(h=>{
+  h.addEventListener('click',()=>h.closest('.ct-block').classList.toggle('expanded'));
+});
+</script>
+</body>
+</html>
